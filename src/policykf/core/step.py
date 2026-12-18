@@ -114,27 +114,26 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
         # innovation equals wrap(z - b - h(x⁻)), even across the branch cut.
         nu_b = obs.residual(z_eff - hx)
         z_eff = m.mv(H, kf.xk) + nu_b
-    #    Guardrail c (eval only): S_tilde = diag(H P_infl H^T) + diag(s_R R0), nu_b = z - b - H x_hat-;
-    #    for channels with nu_b^2 / S_tilde > c^2: R <- max(R_net, nu_b^2 / c^2 - P_diag), and
-    #    effective log lam_act = log(R_s_diag / R) enters outputs and next-step feedback.
+    #    Guardrail c (eval only), per channel i: S_tilde_i = (H P_infl H^T)_ii, R_i = (s_R R0)_ii,
+    #    nu_b = z - b - H x_hat-, d_g = nu_b^2 / (S_tilde_i + R_i); where d_g > c^2,
+    #    R_g = max(R_net, nu_b^2 / c^2 - S_tilde_i), and log lam_act = log(R_i / R_g)
+    #    enters outputs and next-step feedback.
     guard_changed = None
     if cfg.influence_cap is not None:
         if polar:
-            P_diag = (H @ P_infl @ m.T(H)).diagonal(dim1=-2, dim2=-1)
+            S_tilde = (H @ P_infl @ m.T(H)).diagonal(dim1=-2, dim2=-1)
         else:
-            P_diag = P_infl.diagonal(dim1=-2, dim2=-1)[..., :2]
+            S_tilde = P_infl.diagonal(dim1=-2, dim2=-1)[..., :2]
             nu_b = z_eff - m.mv(H, kf.xk)
-        R_s_diag = R_s.diagonal(dim1=-2, dim2=-1)
-        S_tilde = P_diag + R_s_diag
-        cap = cfg.influence_cap
-        cap2 = cap * cap
+        R_i = R_s.diagonal(dim1=-2, dim2=-1)
+        cap2 = cfg.influence_cap * cfg.influence_cap
         R_net = R_eff.diagonal(dim1=-2, dim2=-1)
-        exceeds_cap = nu_b.square() / S_tilde > cap2
+        d_g = nu_b.square() / (S_tilde + R_i)
         R_guard = torch.where(
-            exceeds_cap, torch.maximum(R_net, nu_b.square() / cap2 - P_diag), R_net
+            d_g > cap2, torch.maximum(R_net, nu_b.square() / cap2 - S_tilde), R_net
         )
         guard_changed = R_guard > R_net
-        log_lam = torch.where(guard_changed, torch.log(R_s_diag / R_guard), log_lam)
+        log_lam = torch.where(guard_changed, torch.log(R_i / R_guard), log_lam)
         if bool(guard_changed.any()):
             R_eff = R_eff + torch.diag_embed(R_guard - R_net)
 
