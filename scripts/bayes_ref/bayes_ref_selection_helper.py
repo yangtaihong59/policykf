@@ -41,8 +41,9 @@ def main(workers: int) -> None:
 
     def weight(it):
         c = it["cfg"]
-        w = 4 ** c.get("L", 0) * (300 * c.get("Kp", 1) * c.get("Kk", 1) / 25
-                                  if c["kind"] == "gpb_rprior" else 1)
+        w = 4 ** c.get("L", 0) * (
+            300 * c.get("Kp", 1) * c.get("Kk", 1) / 25 if c["kind"] == "gpb_rprior" else 1
+        )
         if it["key"] == "YH13" and c["kind"] == "gpb_rgen":
             w = 16 ** c["L"] * 4
         if it["key"] == "YH07" and c["kind"] == "gpb_rgen":
@@ -67,24 +68,49 @@ def main(workers: int) -> None:
                 try:
                     f.result()
                 except Exception as e:
-                    failures.append(dict(key=it["key"], config=it["cfg"]["id"],
-                                         chunk=it["chunk"], error=repr(e)))
+                    failures.append(
+                        dict(
+                            key=it["key"], config=it["cfg"]["id"], chunk=it["chunk"], error=repr(e)
+                        )
+                    )
                 done += 1
                 # Only submit still-incomplete chunks; skip any already finished by the main runner
                 while True:
                     nxt = next(it_iter, None)
                     if nxt is None:
                         break
-                    d = (S.SEL / "results" / nxt["key"] / nxt["cfg"]["id"]
-                         / f"c{nxt['chunk']:02d}.json")
+                    d = (
+                        S.SEL
+                        / "results"
+                        / nxt["key"]
+                        / nxt["cfg"]["id"]
+                        / f"c{nxt['chunk']:02d}.json"
+                    )
                     if not d.exists():
                         pending[pool.submit(S.job, nxt)] = nxt
                         break
-            write(state, dict(status="running", done=done, queued=len(items), workers=workers,
-                              seconds=time.monotonic() - start, failures=failures))
-    write(state, dict(status="complete" if not failures else "failed", done=done,
-                      queued=len(items), workers=workers, seconds=time.monotonic() - start,
-                      failures=failures))
+            write(
+                state,
+                dict(
+                    status="running",
+                    done=done,
+                    queued=len(items),
+                    workers=workers,
+                    seconds=time.monotonic() - start,
+                    failures=failures,
+                ),
+            )
+    write(
+        state,
+        dict(
+            status="complete" if not failures else "failed",
+            done=done,
+            queued=len(items),
+            workers=workers,
+            seconds=time.monotonic() - start,
+            failures=failures,
+        ),
+    )
 
 
 if __name__ == "__main__":

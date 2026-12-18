@@ -1,4 +1,5 @@
 """Paired smoke evaluation on fresh range-bearing measurements, no pool reader."""
+
 from __future__ import annotations
 
 import argparse
@@ -39,8 +40,11 @@ def score(truth, x, P):
     err2 = fixed_errors(np.square(error).sum(-1), np.isfinite(x).all((1, 2)))
     values = nees(error, P[..., ::2, ::2])
     stats = position_metrics(err2)
-    stats.update(rmse_mean_m=np.sqrt(err2.mean(1)).mean(),
-                 position_nees=values.mean(), invalid_nees=int((~np.isfinite(values)).sum()))
+    stats.update(
+        rmse_mean_m=np.sqrt(err2.mean(1)).mean(),
+        position_nees=values.mean(),
+        invalid_nees=int((~np.isfinite(values)).sum()),
+    )
     return stats, err2, values
 
 
@@ -56,8 +60,13 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed):
     d = fixed_set(model, (sensor_family,), N, STEPS, cell_seed, p0_profile="random_p0_v1")
     truth = d.x_true
     radii = np.linalg.norm(truth[..., ::2], axis=-1)
-    if (truth.shape != (N, STEPS, 4) or not np.isfinite(radii).all() or radii.min() < 100
-            or not np.isfinite(d.z).all() or not np.all(np.abs(d.z[..., 1]) <= np.pi)):
+    if (
+        truth.shape != (N, STEPS, 4)
+        or not np.isfinite(radii).all()
+        or radii.min() < 100
+        or not np.isfinite(d.z).all()
+        or not np.all(np.abs(d.z[..., 1]) <= np.pi)
+    ):
         raise ValueError(f"bad geometry or observations in {family}")
     inputs = (model, d.z, d.x0_hat)
     arrays = dict(truth=truth, z=d.z, x0_hat=d.x0_hat, P0=d.P0_filter)
@@ -77,10 +86,11 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed):
             obs = model.measurement
             prior = np.concatenate([d.x0_hat[:, None], result.x[:, :-1]], axis=1) @ model.F.T
             tangent = (obs.jacobian(prior, model.H) @ (truth - prior)[..., None])[..., 0]
-            arrays["remainder"] = obs.residual(obs.h(truth, model.H) - obs.h(prior, model.H)
-                                                - tangent) / np.sqrt(model.R0.diagonal())
+            arrays["remainder"] = obs.residual(
+                obs.h(truth, model.H) - obs.h(prior, model.H) - tangent
+            ) / np.sqrt(model.R0.diagonal())
             arrays["state_nees"] = nees(result.x - truth, result.P)
-    policy = run(net, *inputs, RunConfig(influence_cap=100.), P0=d.P0_filter)
+    policy = run(net, *inputs, RunConfig(influence_cap=100.0), P0=d.P0_filter)
     if policy.status.any():
         raise ArithmeticError(f"KF solve failed in {family}")
     x = policy.x.numpy()
@@ -106,8 +116,13 @@ def main(argv=None):
     if len({args.seed, args.clean_seed, cfg["seed"], cfg["recipe"]["val"]["seed"]}) != 4:
         raise ValueError("training, validation, prior and clean seeds must be distinct")
     args.out.mkdir(parents=True, exist_ok=False)
-    cell = partial(evaluate_cell, checkpoint=args.checkpoint, out=args.out,
-                   seed=args.seed, clean_seed=args.clean_seed)
+    cell = partial(
+        evaluate_cell,
+        checkpoint=args.checkpoint,
+        out=args.out,
+        seed=args.seed,
+        clean_seed=args.clean_seed,
+    )
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         results = list(pool.map(cell, FAMILIES))
     rows = [row for cell_rows, _ in results for row in cell_rows]
@@ -115,7 +130,12 @@ def main(argv=None):
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    meta = dict(checkpoint_sha256=sha256_file(args.checkpoint),
-                seed=args.seed, clean_seed=args.clean_seed, n=N, steps=STEPS,
-                files={f: result[1] for f, result in zip(FAMILIES, results, strict=True)})
+    meta = dict(
+        checkpoint_sha256=sha256_file(args.checkpoint),
+        seed=args.seed,
+        clean_seed=args.clean_seed,
+        n=N,
+        steps=STEPS,
+        files={f: result[1] for f, result in zip(FAMILIES, results, strict=True)},
+    )
     (args.out / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")

@@ -27,6 +27,7 @@ two consecutive windows < 2% relative improvement) and saves best-es.pt up to th
 to resuming RKN after early stop (indexed stream, continuous optimizer state).
 Nonfinite loss or grad: skip update and count; stop after 20 total or 3 consecutive skips (status=failed_nonfinite).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -63,9 +64,11 @@ from policykf.datagen.gpu_gen_graph import DeviceGenerator, sample_batch
 from policykf.datagen.model import trackset
 from policykf.datagen.noise import FAMILY_IDS
 
-METHODS = {"kalmannet": (kalmannet, kalmannet.KNetNet, 1e-4),
-           "adaptive_kalmannet": (adaptive_kalmannet, adaptive_kalmannet.AdaptiveNet, 1e-3)}
-WARM_EPOCHS, BASE_LR = 12, 1e-3   # Per warm-start stage: 10 curriculum epochs + 2 epochs at T=400
+METHODS = {
+    "kalmannet": (kalmannet, kalmannet.KNetNet, 1e-4),
+    "adaptive_kalmannet": (adaptive_kalmannet, adaptive_kalmannet.AdaptiveNet, 1e-3),
+}
+WARM_EPOCHS, BASE_LR = 12, 1e-3  # Per warm-start stage: 10 curriculum epochs + 2 epochs at T=400
 CURRICULUM = (8, 16, 32, 64, 128)
 
 
@@ -85,8 +88,11 @@ def validate(mod, net, c, val: dict) -> dict:
     for f in torch.unique(fam).tolist():
         v = float(torch.sqrt(err2[fam == f].mean(0)).mean())
         per[inv[int(f)]] = v if math.isfinite(v) else float("inf")
-    return {"armse_macro_m": float(np.mean(list(per.values()))), "armse_m": per,
-            "norm_mse": float(nmse.mean())}
+    return {
+        "armse_macro_m": float(np.mean(list(per.values()))),
+        "armse_m": per,
+        "norm_mse": float(nmse.mean()),
+    }
 
 
 def lr_at(u: int, base: float, schedule: str, total: int) -> float:
@@ -105,8 +111,25 @@ def curriculum(rel_epoch: int) -> int:
     return CURRICULUM[(rel_epoch - 1) // 2] if rel_epoch <= 2 * len(CURRICULUM) else T
 
 
-def train_updates(a, mod, net, c, gen, model, opt, out, log, state, epochs, lr_base, schedule,
-                  total, family, val, on_epoch) -> None:
+def train_updates(
+    a,
+    mod,
+    net,
+    c,
+    gen,
+    model,
+    opt,
+    out,
+    log,
+    state,
+    epochs,
+    lr_base,
+    schedule,
+    total,
+    family,
+    val,
+    on_epoch,
+) -> None:
     """Shared update loop: advances state['update'/'phase_update'/'epoch'];
     on_epoch(ev) handles best tracking, early-stop logging, and checkpointing."""
     dev = c.d.device
@@ -121,12 +144,23 @@ def train_updates(a, mod, net, c, gen, model, opt, out, log, state, epochs, lr_b
                 g["lr"] = lr_at(state["phase_update"], lr_base, schedule, total)
             Te = T
             if family is None:
-                d = sample_batch(model, B, T, a.seed, epoch - 1, step, mix=MIX,
-                                 p0_profile=P0_PROFILE, device=dev, generator=gen).to_torch(dev)
+                d = sample_batch(
+                    model,
+                    B,
+                    T,
+                    a.seed,
+                    epoch - 1,
+                    step,
+                    mix=MIX,
+                    p0_profile=P0_PROFILE,
+                    device=dev,
+                    generator=gen,
+                ).to_torch(dev)
             else:
                 gen.rng.manual_seed(device_seed(a.seed, epoch - 1, step))
-                d = gen.batch(gen.params(B, T, family=family), T,
-                              p0_profile=P0_PROFILE).to_torch(dev)
+                d = gen.batch(gen.params(B, T, family=family), T, p0_profile=P0_PROFILE).to_torch(
+                    dev
+                )
                 Te = curriculum(epoch - start)
             opt.zero_grad(set_to_none=True)
             total_loss, ok = 0.0, True
@@ -162,33 +196,65 @@ def train_updates(a, mod, net, c, gen, model, opt, out, log, state, epochs, lr_b
                 state["consec"] += 1
                 skipped_epoch += 1
                 with (out / "skipped.jsonl").open("a") as f:
-                    f.write(json.dumps(dict(update=u, epoch=epoch, step=step, loss_finite=ok,
-                                            grad_norm=float(gn))) + "\n")
+                    f.write(
+                        json.dumps(
+                            dict(
+                                update=u,
+                                epoch=epoch,
+                                step=step,
+                                loss_finite=ok,
+                                grad_norm=float(gn),
+                            )
+                        )
+                        + "\n"
+                    )
                 if state["skipped"] >= 20 or state["consec"] >= 3:
                     state["status"] = "failed_nonfinite"
                     break
             state["update"] = u + 1
             state["phase_update"] += 1
             if progress:
-                write_json(Path(progress), dict(status="training", epoch=epoch,
-                                                updates=state["update"], loss=total_loss,
-                                                pid=os.getpid(), utc=time.time()))
+                write_json(
+                    Path(progress),
+                    dict(
+                        status="training",
+                        epoch=epoch,
+                        updates=state["update"],
+                        loss=total_loss,
+                        pid=os.getpid(),
+                        utc=time.time(),
+                    ),
+                )
         if state["status"] != "training":
             break
         ev = validate(mod, net, c, val)
         state["epoch"] = epoch
-        row = dict(epoch=epoch, phase=getattr(net, "phase", "base"), updates=state["update"],
-                   lr=opt.param_groups[0]["lr"],
-                   train_loss_mean=float(np.mean(losses)) if losses else None,
-                   grad_norm_mean=float(np.mean(norms)) if norms else None,
-                   grad_norm_max=float(np.max(norms)) if norms else None,
-                   skipped=skipped_epoch, val=ev,
-                   sec_per_update=(time.time() - t0) / STEPS_PER_EPOCH)
+        row = dict(
+            epoch=epoch,
+            phase=getattr(net, "phase", "base"),
+            updates=state["update"],
+            lr=opt.param_groups[0]["lr"],
+            train_loss_mean=float(np.mean(losses)) if losses else None,
+            grad_norm_mean=float(np.mean(norms)) if norms else None,
+            grad_norm_max=float(np.max(norms)) if norms else None,
+            skipped=skipped_epoch,
+            val=ev,
+            sec_per_update=(time.time() - t0) / STEPS_PER_EPOCH,
+        )
         row.update(on_epoch(ev) or {})
         with log.open("a") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(json.dumps(dict(epoch=epoch, phase=row["phase"], val=ev["armse_macro_m"],
-                              skipped=state["skipped"])), flush=True)
+        print(
+            json.dumps(
+                dict(
+                    epoch=epoch,
+                    phase=row["phase"],
+                    val=ev["armse_macro_m"],
+                    skipped=state["skipped"],
+                )
+            ),
+            flush=True,
+        )
 
 
 def train(a) -> dict:
@@ -204,33 +270,63 @@ def train(a) -> dict:
     net = cls().to(dev)
     limit = a.max_updates or EPOCHS * STEPS_PER_EPOCH
     if limit % STEPS_PER_EPOCH or not 0 < limit <= EPOCHS * STEPS_PER_EPOCH:
-        raise ValueError("max_updates must be a positive multiple of STEPS_PER_EPOCH within the full budget")
+        raise ValueError(
+            "max_updates must be a positive multiple of STEPS_PER_EPOCH within the full budget"
+        )
     adaptive = a.method == "adaptive_kalmannet"
-    stages = ("base", "hyper") if adaptive else ("base",)        # Warm-start stages (F9 only)
+    stages = ("base", "hyper") if adaptive else ("base",)  # Warm-start stages (F9 only)
     warm_epochs = WARM_EPOCHS * len(stages)
-    main_total = (EPOCHS - warm_epochs) * STEPS_PER_EPOCH        # Cosine horizon over full-budget main phase
-    cfg = dict(method=a.method, seed=a.seed, lr=a.lr, schedule=a.schedule, weight_decay=wd,
-               warmup_updates=WARMUP, clip_norm=1.0, batch=B, microbatch=MICRO, T=T, tbptt=TBPTT,
-               mix=MIX, p0_profile=P0_PROFILE, steps_per_epoch=STEPS_PER_EPOCH, epochs=EPOCHS,
-               max_updates=limit, cosine_horizon_updates=main_total,
-               warm=dict(stages=list(stages), epochs_per_stage=WARM_EPOCHS, family="F9",
-                         curriculum_T=list(CURRICULUM),
-                         curriculum_epochs_each=2, lr=BASE_LR, schedule="const",
-                         selection="F9 validation ARMSE", base_from=a.base_from,
-                         after=("freeze main network, train hypernetwork only" if adaptive
-                                else "continue all parameters on the full prior, fresh Adam")),
-               early_stop="early_stop_v1 on validation ARMSE macro over main-phase epochs, "
-                          "recorded only (best-es.pt); training runs the full budget, "
-                          "best.pt = best main-phase epoch",
-               loss="normalized all4 state MSE (conditioned coordinates)", push_prob=0.0,
-               val=dict(seed=VAL_SEED, per_family=VAL_PER_FAMILY, T=T,
-                        families="val_families(mix)"),
-               torch=torch.__version__,
-               gpu=torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu")
+    main_total = (
+        EPOCHS - warm_epochs
+    ) * STEPS_PER_EPOCH  # Cosine horizon over full-budget main phase
+    cfg = dict(
+        method=a.method,
+        seed=a.seed,
+        lr=a.lr,
+        schedule=a.schedule,
+        weight_decay=wd,
+        warmup_updates=WARMUP,
+        clip_norm=1.0,
+        batch=B,
+        microbatch=MICRO,
+        T=T,
+        tbptt=TBPTT,
+        mix=MIX,
+        p0_profile=P0_PROFILE,
+        steps_per_epoch=STEPS_PER_EPOCH,
+        epochs=EPOCHS,
+        max_updates=limit,
+        cosine_horizon_updates=main_total,
+        warm=dict(
+            stages=list(stages),
+            epochs_per_stage=WARM_EPOCHS,
+            family="F9",
+            curriculum_T=list(CURRICULUM),
+            curriculum_epochs_each=2,
+            lr=BASE_LR,
+            schedule="const",
+            selection="F9 validation ARMSE",
+            base_from=a.base_from,
+            after=(
+                "freeze main network, train hypernetwork only"
+                if adaptive
+                else "continue all parameters on the full prior, fresh Adam"
+            ),
+        ),
+        early_stop="early_stop_v1 on validation ARMSE macro over main-phase epochs, "
+        "recorded only (best-es.pt); training runs the full budget, "
+        "best.pt = best main-phase epoch",
+        loss="normalized all4 state MSE (conditioned coordinates)",
+        push_prob=0.0,
+        val=dict(seed=VAL_SEED, per_family=VAL_PER_FAMILY, T=T, families="val_families(mix)"),
+        torch=torch.__version__,
+        gpu=torch.cuda.get_device_name(dev) if dev.type == "cuda" else "cpu",
+    )
     write_json(out / "config.json", cfg)
     (out / "train_log.jsonl").write_text("")
-    val = fixed_set(model, val_families(MIX), VAL_PER_FAMILY, T, VAL_SEED,
-                    p0_profile=P0_PROFILE).to_torch(dev)
+    val = fixed_set(
+        model, val_families(MIX), VAL_PER_FAMILY, T, VAL_SEED, p0_profile=P0_PROFILE
+    ).to_torch(dev)
     write_json(out / "baseline_identity.json", validate(mod, net, c, val))
     gen = DeviceGenerator(model, dev)
     state = dict(update=0, phase_update=0, epoch=0, skipped=0, consec=0, status="training")
@@ -263,17 +359,46 @@ def train(a) -> dict:
             def on_base(ev, wbest=wbest, stage=stage):
                 v = ev["armse_m"]["F9"]
                 if not wbest or v < wbest["f9"]:
-                    wbest.update(f9=v, epoch=state["epoch"],
-                                 sd={k: t.detach().clone() for k, t in net.state_dict().items()})
+                    wbest.update(
+                        f9=v,
+                        epoch=state["epoch"],
+                        sd={k: t.detach().clone() for k, t in net.state_dict().items()},
+                    )
                 return dict(warm_stage=stage, warm_f9_best_epoch=wbest["epoch"])
-            train_updates(a, mod, net, c, gen, model, opt, out, out / "base_log.jsonl", state,
-                          state["epoch"] + WARM_EPOCHS, BASE_LR, "const", main_total, "F9", val,
-                          on_base)
+
+            train_updates(
+                a,
+                mod,
+                net,
+                c,
+                gen,
+                model,
+                opt,
+                out,
+                out / "base_log.jsonl",
+                state,
+                state["epoch"] + WARM_EPOCHS,
+                BASE_LR,
+                "const",
+                main_total,
+                "F9",
+                val,
+                on_base,
+            )
             if state["status"] != "training":
                 return _finish(out, state, cfg, None, None, t_start)
             net.load_state_dict(wbest["sd"])
-        save(out / "base.pt", payload(net, cfg, updates=state["update"], epoch_end=state["epoch"],
-                                      best_epoch=wbest["epoch"], f9_armse=wbest["f9"]))
+        save(
+            out / "base.pt",
+            payload(
+                net,
+                cfg,
+                updates=state["update"],
+                epoch_end=state["epoch"],
+                best_epoch=wbest["epoch"],
+                f9_armse=wbest["f9"],
+            ),
+        )
     state["phase_update"] = 0
     params = net.trainable() if adaptive else list(net.parameters())
     opt = torch.optim.Adam(params, lr=a.lr, weight_decay=wd)
@@ -284,10 +409,13 @@ def train(a) -> dict:
         e_rel = state["epoch"] - phase0
         hist.append(ev["armse_macro_m"])
         if not best or ev["armse_macro_m"] < best["armse_macro_m"]:
-            best.update(epoch=state["epoch"], updates=state["update"],
-                        armse_macro_m=ev["armse_macro_m"])
-            save(out / "best.pt", payload(net, cfg, epoch=state["epoch"], updates=state["update"],
-                                          val=ev))
+            best.update(
+                epoch=state["epoch"], updates=state["update"], armse_macro_m=ev["armse_macro_m"]
+            )
+            save(
+                out / "best.pt",
+                payload(net, cfg, epoch=state["epoch"], updates=state["update"], val=ev),
+            )
             if es["stopped_at"] is None:
                 shutil.copy(out / "best.pt", out / "best-es.pt")
                 es["best"] = dict(best)
@@ -295,22 +423,48 @@ def train(a) -> dict:
         if stop and es["stopped_at"] is None:
             es["stopped_at"] = state["epoch"]
         return dict(best_epoch=best["epoch"], es_stopped_at=es["stopped_at"])
-    train_updates(a, mod, net, c, gen, model, opt, out, out / "train_log.jsonl", state,
-                  limit // STEPS_PER_EPOCH, a.lr, a.schedule, main_total, None, val, on_main)
+
+    train_updates(
+        a,
+        mod,
+        net,
+        c,
+        gen,
+        model,
+        opt,
+        out,
+        out / "train_log.jsonl",
+        state,
+        limit // STEPS_PER_EPOCH,
+        a.lr,
+        a.schedule,
+        main_total,
+        None,
+        val,
+        on_main,
+    )
     save(out / "last.pt", payload(net, cfg, epoch=state["epoch"], updates=state["update"]))
     windows = early_stop(hist, len(hist))[1] if hist else []
-    return _finish(out, state, cfg, best, dict(es, windows=windows, phase_start_epoch=phase0),
-                   t_start)
+    return _finish(
+        out, state, cfg, best, dict(es, windows=windows, phase_start_epoch=phase0), t_start
+    )
 
 
 def _finish(out, state, cfg, best, es, t_start) -> dict:
     if state["status"] == "training":
         state["status"] = "budget_reached"
-    summary = dict(status=state["status"], updates=state["update"], epochs=state["epoch"],
-                   trajectory_steps=state["update"] * B * T, budget_fraction=state["update"] / 6400,
-                   skipped_updates=state["skipped"], best=best,
-                   early_stop=es and {k: v for k, v in es.items() if k != "windows"},
-                   windows=es and es.get("windows"), wall_s=time.time() - t_start)
+    summary = dict(
+        status=state["status"],
+        updates=state["update"],
+        epochs=state["epoch"],
+        trajectory_steps=state["update"] * B * T,
+        budget_fraction=state["update"] / 6400,
+        skipped_updates=state["skipped"],
+        best=best,
+        early_stop=es and {k: v for k, v in es.items() if k != "windows"},
+        windows=es and es.get("windows"),
+        wall_s=time.time() - t_start,
+    )
     write_json(out / "summary.json", summary)
     return summary
 
@@ -324,7 +478,10 @@ def main(argv=None):
     p.add_argument("--schedule", choices=("const", "cosine"), default="const")
     p.add_argument("--max-updates", type=int)
     p.add_argument("--device", default="cuda")
-    p.add_argument("--base-from", help="Adaptive: reuse base.pt from another run directory with the same seed (skip main-network warmup)")
+    p.add_argument(
+        "--base-from",
+        help="Adaptive: reuse base.pt from another run directory with the same seed (skip main-network warmup)",
+    )
     train(p.parse_args(argv))
 
 

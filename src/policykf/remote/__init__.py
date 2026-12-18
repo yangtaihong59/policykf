@@ -1,4 +1,5 @@
 """Remote execution plans and shared event/path contracts: read-only loading, atomic events, and per-file SHA-256."""
+
 from __future__ import annotations
 
 import hashlib
@@ -14,9 +15,11 @@ TERMINAL = frozenset({"completed", "failed", "aborted", "requires_review", "pend
 STATUSES = TERMINAL | {"pending_running"}
 DENIED_COMPONENTS = frozenset({"private", "test64", "confirm", "oof-b"})
 
+
 def read(path: Path) -> dict:
     """Read an atomic JSON file; return {} if missing, raise immediately if corrupted."""
     return json.loads(path.read_text()) if path.exists() else {}
+
 
 def write(path: Path, value: dict) -> None:
     """Atomic replace in the same directory using per-thread temp filenames."""
@@ -24,6 +27,7 @@ def write(path: Path, value: dict) -> None:
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
     tmp.replace(path)
+
 
 def sha(path: Path) -> str:
     """Streaming SHA-256 so full checkpoints are never buffered in RAM."""
@@ -33,20 +37,28 @@ def sha(path: Path) -> str:
             h.update(block)
     return h.hexdigest()
 
+
 def name(value: str) -> str:
     """Restrict task names, card IDs, and tmux sockets to simple auditable identifiers."""
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value):
         raise ValueError(f"invalid identifier: {value!r}")
     return value
 
+
 def relative(value: str) -> Path:
     """Reject path traversal, control characters, and sealed evaluation directories."""
     p = Path(value)
-    if (not value or p.is_absolute() or ".." in p.parts or "\\" in value
-        or any(ord(c) < 32 for c in value) or any(x.lower() in DENIED_COMPONENTS for x in p.parts)
-):
+    if (
+        not value
+        or p.is_absolute()
+        or ".." in p.parts
+        or "\\" in value
+        or any(ord(c) < 32 for c in value)
+        or any(x.lower() in DENIED_COMPONENTS for x in p.parts)
+    ):
         raise ValueError(f"invalid relative path: {value!r}")
     return p
+
 
 def inside(root: Path, value: str) -> Path:
     """Reject symlinks along the path so packaging/pulling cannot escape root."""
@@ -57,6 +69,7 @@ def inside(root: Path, value: str) -> Path:
             raise ValueError(f"symlink not allowed: {path}")
     return path
 
+
 def identity(pid: int) -> str | None:
     """Linux PID + starttime token, rejecting PID reuse and zombie processes."""
     try:
@@ -64,6 +77,7 @@ def identity(pid: int) -> str | None:
         return fields[19] if fields[0] != "Z" else None
     except (FileNotFoundError, ProcessLookupError):
         return None
+
 
 def checked_files(root: Path, files: dict[str, Any]) -> None:
     """Verify every file in a return manifest by SHA-256, failing on any existing mismatch."""
@@ -73,7 +87,9 @@ def checked_files(root: Path, files: dict[str, Any]) -> None:
         if sha(inside(root, rel)) != digest:
             raise ValueError(f"SHA256 mismatch: {rel}")
 
+
 DEFAULT_INCLUDE = ["src/policykf", "configs"]
+
 
 def load(path: Path) -> dict:
     """Read-only plan parser; --dry-run calls this without creating directories or contacting remotes."""
@@ -92,9 +108,7 @@ def load(path: Path) -> dict:
         raise ValueError("plan must be a mapping")
     p = dict(p)
     p["run_id"] = name(p["run_id"])
-    host_file = Path(
-        local(p.get("hosts_file", str(configs_dir() / "hosts.example.yaml")))
-    )
+    host_file = Path(local(p.get("hosts_file", str(configs_dir() / "hosts.example.yaml"))))
     hosts = yaml.safe_load(host_file.read_text())["hosts"]
     host_name = p.get("host", "local")
     host = dict(hosts[host_name])
@@ -118,8 +132,11 @@ def load(path: Path) -> dict:
         if host_name != "local" or type(value) is not int or value < 4096:
             raise ValueError("gpu_min_free_mib requires host=local and integer >= 4096")
     if "gpu_allow_external_compute" in p:
-        if (host_name != "local" or type(p["gpu_allow_external_compute"]) is not bool
-                or "gpu_min_free_mib" not in p):
+        if (
+            host_name != "local"
+            or type(p["gpu_allow_external_compute"]) is not bool
+            or "gpu_min_free_mib" not in p
+        ):
             raise ValueError("gpu_allow_external_compute requires local explicit free-memory gate")
     p["remote_dir"] = str(Path(host["root"]) / "policykf-remote" / p["run_id"])
     p["local_dir"] = local(p["local_dir"])
@@ -137,18 +154,36 @@ def load(path: Path) -> dict:
         relative(item)
     p["source"] = source
     if "resource_config" in p:
-        relative(p["resource_config"])  # Explicit path map inside this frozen source; never uses a remote default file.
+        relative(
+            p["resource_config"]
+        )  # Explicit path map inside this frozen source; never uses a remote default file.
     _validate_jobs(p)
     clients = p.get("jobs_per_card", 1)
     if type(clients) is not int or not 1 <= clients <= 3:
         raise ValueError("jobs_per_card must be an integer in1..3")
-    if clients > 1 and (host_name != "local" or "gpu_min_free_mib" not in p
-            or any(j["kind"] != "command" or type(j.get("gpu_memory_mib")) is not int
-                   or j["gpu_memory_mib"] <= 0 for j in p["jobs"])):
-        raise ValueError("parallel card clients require local free-memory gate and command gpu_memory_mib")
-    for key, default in [("gpu_hours", 20), ("disk_limit_bytes", 30 * 1024**3),
-        ("min_free_bytes", 1024**3), ("poll_seconds", 2), ("watch_seconds", 30),
-        ("startup_grace_seconds", 60), ("stall_seconds", 1800), ("stop_grace_seconds", 20),]:
+    if clients > 1 and (
+        host_name != "local"
+        or "gpu_min_free_mib" not in p
+        or any(
+            j["kind"] != "command"
+            or type(j.get("gpu_memory_mib")) is not int
+            or j["gpu_memory_mib"] <= 0
+            for j in p["jobs"]
+        )
+    ):
+        raise ValueError(
+            "parallel card clients require local free-memory gate and command gpu_memory_mib"
+        )
+    for key, default in [
+        ("gpu_hours", 20),
+        ("disk_limit_bytes", 30 * 1024**3),
+        ("min_free_bytes", 1024**3),
+        ("poll_seconds", 2),
+        ("watch_seconds", 30),
+        ("startup_grace_seconds", 60),
+        ("stall_seconds", 1800),
+        ("stop_grace_seconds", 20),
+    ]:
         value = p.setdefault(key, default)
         if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
             raise ValueError(f"invalid {key}")
@@ -162,11 +197,16 @@ def load(path: Path) -> dict:
         raise ValueError("controller_env is local test only")
     return p
 
+
 def _validate_jobs(p: dict) -> None:
     cards = p["cards"]
-    if (not isinstance(cards, list) or not cards or len(cards) > 32
+    if (
+        not isinstance(cards, list)
+        or not cards
+        or len(cards) > 32
         or len({str(c["index"]) for c in cards}) != len(cards)
-        or len({c["uuid"] for c in cards}) != len(cards)):
+        or len({c["uuid"] for c in cards}) != len(cards)
+    ):
         raise ValueError("cards must have unique indices and UUIDs (1..32)")
     for card in cards:
         if not str(card["index"]).isdigit() or not re.fullmatch(r"GPU-[\w-]+", card["uuid"]):
@@ -177,8 +217,11 @@ def _validate_jobs(p: dict) -> None:
     for job in jobs:
         name(job["name"])
         command = job["command"]
-        if (not isinstance(command, list) or not command
-            or not all(isinstance(x, str) and "\x00" not in x for x in command)):
+        if (
+            not isinstance(command, list)
+            or not command
+            or not all(isinstance(x, str) and "\x00" not in x for x in command)
+        ):
             raise ValueError("command must be a nonempty argv list")
         job.setdefault("kind", "training")
         if job["kind"] not in {"training", "command"}:
@@ -205,10 +248,15 @@ def _validate_jobs(p: dict) -> None:
             if key in job:
                 relative(job[key])
 
+
 def expand(command: list[str], p: dict, out: Path) -> list[str]:
     """Expand only the four known placeholders without shell expansion."""
-    substitutions = {"{python}": p["connection"]["python"], "{run}": p["remote_dir"],
-        "{source}": str(Path(p["remote_dir"]) / "source"), "{out}": str(out),}
+    substitutions = {
+        "{python}": p["connection"]["python"],
+        "{run}": p["remote_dir"],
+        "{source}": str(Path(p["remote_dir"]) / "source"),
+        "{out}": str(out),
+    }
     result = []
     for arg in command:
         for token, value in substitutions.items():

@@ -1,4 +1,5 @@
 """Multi-mechanism switches, composition, and U6-U8 preview pool injection."""
+
 import os
 import time
 
@@ -12,11 +13,22 @@ from policykf.baselines.bayes_ref import oof
 from policykf.datagen.noise import _temporal_markov_mask, noisegen, noiseset
 
 S = ("F1", "F2", "F5", "F6", "F7", "F8", "F13", "F14")
-O = {key.split("_")[0]: OOF_CONDITIONS[key] for key in (
-    "O1a_t_meas_nu3", "O1b_t_nu15_proc_t3", "O2a_corr07", "O3a_turn_mild", "O4a_range_R_mild")}
+O = {
+    key.split("_")[0]: OOF_CONDITIONS[key]
+    for key in (
+        "O1a_t_meas_nu3",
+        "O1b_t_nu15_proc_t3",
+        "O2a_corr07",
+        "O3a_turn_mild",
+        "O4a_range_R_mild",
+    )
+}
 LIB = {"S": S, "A": S + tuple(O)}
-CONDITIONS = {f"{kind}-{lib}": dict(kind=kind, library=lib)
-              for kind in ("U6_chain", "U7_stack", "U8_onoff") for lib in LIB}
+CONDITIONS = {
+    f"{kind}-{lib}": dict(kind=kind, library=lib)
+    for kind in ("U6_chain", "U7_stack", "U8_onoff")
+    for lib in LIB
+}
 CELLS = {f"OOFU-{name}_T{T}": (name, T) for name in CONDITIONS for T in oof.T_VALUES}
 if FORMAL:
     CELLS = {**generate.CELLS, **CELLS}
@@ -34,9 +46,11 @@ def schedule(kind, lib, B, T, rng):
             cuts = np.sort(rng.integers(0, T - k * m + 1, k - 1))
             edges = np.r_[0, cuts + m * np.arange(1, k), T]
             lengths = np.diff(edges)
-            overlap = (rng.uniform(0, .2, k - 1) * np.minimum(lengths[:-1], lengths[1:])).astype(int)
+            overlap = (rng.uniform(0, 0.2, k - 1) * np.minimum(lengths[:-1], lengths[1:])).astype(
+                int
+            )
             for j, stop in enumerate(edges[1:] + np.r_[overlap, 0]):
-                a[edges[j]:stop, order[j]] = True
+                a[edges[j] : stop, order[j]] = True
         elif kind == "U7_stack":
             order = rng.choice(M, 4, replace=False)
             while lib == "A" and (order < len(S)).all():
@@ -64,8 +78,8 @@ def turn_rates(gate, c, T, rng):
             for lo, hi in zip(bounds[:-1], bounds[1:]):
                 length = min(int(rng.integers(20, 61)), hi - lo)
                 start = int(rng.integers(lo, hi - length + 1))
-                rate = rng.choice([-1., 1.]) * rng.uniform(c["w_lo"], c["w_hi"])
-                omega[i, start:start + length] = rate
+                rate = rng.choice([-1.0, 1.0]) * rng.uniform(c["w_lo"], c["w_hi"])
+                omega[i, start : start + length] = rate
     return omega
 
 
@@ -95,7 +109,7 @@ def chunk(condition, T, B, rng, model):
             # On steps already covered by F6, apply only F8's anomalous-channel 1/lam to avoid double-scaling the base.
             overlap = masks["F6"][idx]
             v[idx] = np.where(overlap[:, None], v[idx], noise.v[gate])
-            r[idx] *= np.where(overlap[:, None], noise.r_scale[gate], 1.)
+            r[idx] *= np.where(overlap[:, None], noise.r_scale[gate], 1.0)
         else:
             q[idx] *= noise.q_scale[gate]
             r[idx] *= noise.r_scale[gate]
@@ -110,11 +124,11 @@ def chunk(condition, T, B, rng, model):
                     scale[gate] /= lam[:, None]
         gate, c = masks["O2a"], O["O2a"]
         s = np.sqrt(np.diag(model.R0))
-        corr = np.array([[1., c["rho"]], [c["rho"], 1.]])
+        corr = np.array([[1.0, c["rho"]], [c["rho"], 1.0]])
         Lc = np.linalg.cholesky(s[:, None] * corr * s[None, :])
         v[gate] = (v[gate] / s) @ Lc.T
         contam = rng.random(gate.sum()) < c["p"]
-        r[gate] *= np.where(contam, c["kappa"], 1.)[:, None]
+        r[gate] *= np.where(contam, c["kappa"], 1.0)[:, None]
         omega = turn_rates(masks["O3a"], O["O3a"], T, rng)
 
     turns = omega != 0

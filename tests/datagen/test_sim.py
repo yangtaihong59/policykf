@@ -15,8 +15,13 @@ M = trackset()
 def test_trackset_constants():
     assert np.array_equal(M.F, [[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]])
     assert np.array_equal(M.H, [[1, 0, 0, 0], [0, 1, 0, 0]])
-    assert np.allclose(M.Q0, 0.5 * np.array([[1 / 3, 0, 1 / 2, 0], [0, 1 / 3, 0, 1 / 2],
-                                             [1 / 2, 0, 1, 0], [0, 1 / 2, 0, 1]]))
+    assert np.allclose(
+        M.Q0,
+        0.5
+        * np.array(
+            [[1 / 3, 0, 1 / 2, 0], [0, 1 / 3, 0, 1 / 2], [1 / 2, 0, 1, 0], [0, 1 / 2, 0, 1]]
+        ),
+    )
     assert np.array_equal(M.R0, 100 * np.eye(2)) and np.array_equal(M.x0, [0, 0, 10, 10])
     assert np.array_equal(M.P0, np.diag([1e4, 1e4, 100, 100]))
     for a in (M.F, M.H, M.Q0, M.R0, M.P0, M.x0):
@@ -24,15 +29,27 @@ def test_trackset_constants():
 
 
 def test_state_recursion_and_measurement():
-    tb = trajsim(M, NoiseSpec("F10", {"proc": {"p": 0.2, "kappa": 500.0},
-                                      "meas": {"p": 0.2, "kappa": 500.0},
-                                      "combo": "F6", "extra": {"a": 0.5}}),
-                 50, 16, np.random.default_rng(0))
+    tb = trajsim(
+        M,
+        NoiseSpec(
+            "F10",
+            {
+                "proc": {"p": 0.2, "kappa": 500.0},
+                "meas": {"p": 0.2, "kappa": 500.0},
+                "combo": "F6",
+                "extra": {"a": 0.5},
+            },
+        ),
+        50,
+        16,
+        np.random.default_rng(0),
+    )
     w, x = tb.noise.w, tb.x_true
     # Manual first step: x_true[:,0] = F·x0 + w[:,0]
     px, py, vx, vy = M.x0
-    first = np.stack([px + vx + w[:, 0, 0], py + vy + w[:, 0, 1],
-                      vx + w[:, 0, 2], vy + w[:, 0, 3]], axis=-1)
+    first = np.stack(
+        [px + vx + w[:, 0, 0], py + vy + w[:, 0, 1], vx + w[:, 0, 2], vy + w[:, 0, 3]], axis=-1
+    )
     assert np.array_equal(x[:, 0], first)
     for k in range(1, 50):
         assert np.array_equal(x[:, k], x[:, k - 1] @ M.F.T + w[:, k])

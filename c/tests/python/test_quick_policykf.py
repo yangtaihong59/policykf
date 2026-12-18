@@ -23,7 +23,11 @@ import pytest  # noqa: E402
 import torch  # noqa: E402
 from policykf_c import CLib  # noqa: E402
 
-WEIGHTS = Path(os.environ.get("POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"))
+WEIGHTS = Path(
+    os.environ.get(
+        "POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"
+    )
+)
 MODELS = ("W64-L2-resln-2026311101", "W256-L1-2026311201", "W64-L4-plain-2026311101")
 
 
@@ -141,10 +145,10 @@ def test_blob_checks(weights):
     info = lib.policykf_info(blob)
     assert (info["hidden"], info["layers"], info["resln"]) == (64, 2, 1)
     with pytest.raises(RuntimeError):
-        lib.policykf_info(b"X" + blob[1:])                 # Bad magic
+        lib.policykf_info(b"X" + blob[1:])  # Bad magic
     old = bytearray(blob)
     old[8:12] = (1).to_bytes(4, "little")
     with pytest.raises(RuntimeError, match="unsupported blob version"):
         lib.policykf_info(bytes(old))
     with pytest.raises(RuntimeError):
-        lib.policykf_info(blob[:-4])                       # Truncated
+        lib.policykf_info(blob[:-4])  # Truncated

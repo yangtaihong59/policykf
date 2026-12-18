@@ -51,9 +51,7 @@ def inputs(mode: str) -> tuple[list, list]:
     with tarfile.open(archive) as tar:
         path = next(n for n in tar.getnames() if n.endswith("/expected.csv"))
         rows = [
-            r
-            for r in csv.reader(io.StringIO(tar.extractfile(path).read().decode()))
-            if r[0] == tag
+            r for r in csv.reader(io.StringIO(tar.extractfile(path).read().decode())) if r[0] == tag
         ]
     spec = json.loads((root / mode / "manifest.json").read_text())
     models = spec["models"]
@@ -112,9 +110,7 @@ def link(elf: Path, objects: list, location: str, board: bool = False) -> None:
         )
 
 
-def board_image(
-    folder: Path, objects: list, mode: str, location: str, nets: list
-) -> dict:
+def board_image(folder: Path, objects: list, mode: str, location: str, nets: list) -> dict:
     elf = folder / "all.elf"
     link(elf, objects, location, board=True)
     binary = folder / "all.bin"
@@ -128,10 +124,7 @@ def board_image(
         "__wrap_main",
     )
     symbols = subprocess.check_output(["arm-none-eabi-nm", elf], text=True)
-    sym = {
-        name: int(addr, 16)
-        for addr, name in re.findall(r"(?m)^(\w+) . (\w+)$", symbols)
-    }
+    sym = {name: int(addr, 16) for addr, name in re.findall(r"(?m)^(\w+) . (\w+)$", symbols)}
     start, end, load = (sym[k] for k in ("_weights", "_weights_end", "_load_weights"))
     raw = binary.read_bytes()
     sp = struct.unpack_from("<I", raw)[0]
@@ -202,9 +195,7 @@ def variant(job: tuple) -> tuple:
         )
         common.append(obj)
     bench = h7.compile_one(folder, h7.HERE / "bench.c", opts)
-    mem = board_image(
-        folder, [*common, bench, arm / "power.o", *platform], mode, location, nets
-    )
+    mem = board_image(folder, [*common, bench, arm / "power.o", *platform], mode, location, nets)
     link(
         folder / "trace.elf",
         [*common, arm / "trace.o", OUT / "trace/weights.o"],
@@ -322,9 +313,7 @@ def compare_images(results: list) -> None:
         if location == "flash":
             continue
         base = f"{mode}-{opt}-flash-{group}"
-        if (OUT / base / "qemu.bin").read_bytes() != (
-            OUT / name / "qemu.bin"
-        ).read_bytes():
+        if (OUT / base / "qemu.bin").read_bytes() != (OUT / name / "qemu.bin").read_bytes():
             raise ValueError(f"{name} does not match Flash per-step trace")
         raw = (OUT / name / "all.bin").read_bytes()
         flash = (OUT / base / "all.bin").read_bytes()
@@ -389,9 +378,7 @@ def package(smoke: dict, results: list) -> None:
     for name in ("capture.py", "run.sh", "device.json.example"):
         shutil.copy2(h7.HERE / "mac" / name, KIT / name)
     shutil.copyfile(h7.HERE / "mac/README-mac.md", KIT / "README-mac.md")
-    shutil.copyfile(
-        REF["int8"] / "mac-kit-h743pro-v3b/LICENSES.txt", KIT / "LICENSES.txt"
-    )
+    shutil.copyfile(REF["int8"] / "mac-kit-h743pro-v3b/LICENSES.txt", KIT / "LICENSES.txt")
     path = KIT.with_suffix(".tar.gz")
     with tarfile.open(path, "w:gz") as tar:
         for file in (

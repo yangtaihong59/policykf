@@ -20,21 +20,48 @@ def _inp(T, seed, heavy=True):
     x = np.array([0.0, 0.0, 10.0, 10.0])
     z = np.empty((T, 2))
     for k in range(T):
-        x = F @ x + np.linalg.cholesky(Q0 * (20 if heavy and rng.random() < 0.3 else 1)) @ \
-            rng.standard_normal(4)
-        z[k] = x[:2] + np.sqrt(100 * (50 if heavy and rng.random() < 0.3 else 1)) * \
-            rng.standard_normal(2)
-    return FilterInput(F=F, H=H, Q0=Q0, R0=R0, P0=P0,
-                       x0_hat=np.array([0, 0, 10, 10.0]) + 30 * rng.standard_normal(4), z=z,
-                       source="synthetic")
+        x = F @ x + np.linalg.cholesky(
+            Q0 * (20 if heavy and rng.random() < 0.3 else 1)
+        ) @ rng.standard_normal(4)
+        z[k] = x[:2] + np.sqrt(
+            100 * (50 if heavy and rng.random() < 0.3 else 1)
+        ) * rng.standard_normal(2)
+    return FilterInput(
+        F=F,
+        H=H,
+        Q0=Q0,
+        R0=R0,
+        P0=P0,
+        x0_hat=np.array([0, 0, 10, 10.0]) + 30 * rng.standard_normal(4),
+        z=z,
+        source="synthetic",
+    )
 
 
 def _run_bank(bank, inp, L):
     T = inp.z.shape[0]
     n = bank.x0.shape[0]
     x, P, a = np.empty((T, n)), np.empty((T, n, n)), np.zeros(T, dtype=np.int64)
-    kernels_gsm.gsm_gpb(inp.z, bank.x0, bank.P0, bank.F, bank.Hm, bank.Qm, bank.Rm, bank.qsc,
-                        bank.rsc, bank.logA, bank.logpi0, bank.lw0, L, 0.0, x, P, a, np.zeros(0))
+    kernels_gsm.gsm_gpb(
+        inp.z,
+        bank.x0,
+        bank.P0,
+        bank.F,
+        bank.Hm,
+        bank.Qm,
+        bank.Rm,
+        bank.qsc,
+        bank.rsc,
+        bank.logA,
+        bank.logpi0,
+        bank.lw0,
+        L,
+        0.0,
+        x,
+        P,
+        a,
+        np.zeros(0),
+    )
     return x, P
 
 
@@ -47,8 +74,9 @@ def test_markov_with_iid_transition_equals_existing_gpb():
     # Set rows of A = pi: enter = p, stay = p -> length such that 1 - 1/L = p and p/(1-p)/L = p
     L_ = 1.0 / (1.0 - p)
     lab = temporal._c1_label(inp, T, p, L_, kap, "both", 0.0)
-    np.testing.assert_allclose(np.exp(lab["logA"][0]), np.tile(np.exp(lab["logpi0"]), (4, 1)),
-                               rtol=1e-12)
+    np.testing.assert_allclose(
+        np.exp(lab["logA"][0]), np.tile(np.exp(lab["logpi0"]), (4, 1)), rtol=1e-12
+    )
     bank = temporal._build(inp, T, [lab])
     # gpb_table representation of the same model (branch ordering k = 2*i_q + i_r)
     Qb = bank.Qm[0]
@@ -58,8 +86,9 @@ def test_markov_with_iid_transition_equals_existing_gpb():
     for L in (1, 2, 3):
         xg, Pg = _run_bank(bank, inp, L)
         xt, Pt = np.empty((T, 4)), np.empty((T, 4, 4))
-        kernels.gpb_table(inp.z, inp.x0_hat, inp.P0, F, Qb, Rb, hq, hq.copy(),
-                          np.zeros((T, 4, 2)), hlp, L, xt, Pt)
+        kernels.gpb_table(
+            inp.z, inp.x0_hat, inp.P0, F, Qb, Rb, hq, hq.copy(), np.zeros((T, 4, 2)), hlp, L, xt, Pt
+        )
         np.testing.assert_allclose(xg[:, :4], xt, rtol=1e-10, atol=1e-8)
         np.testing.assert_allclose(Pg[:, :4, :4], Pt, rtol=1e-10, atol=1e-8)
 
@@ -109,9 +138,9 @@ def test_augmented_colored_kf_matches_batch_exact():
     Cu = np.zeros((n_u, n_u))
     Cu[:4, :4] = inp.P0
     for k in range(T):
-        Cu[4 + 4 * k:8 + 4 * k, 4 + 4 * k:8 + 4 * k] = inp.Q0
+        Cu[4 + 4 * k : 8 + 4 * k, 4 + 4 * k : 8 + 4 * k] = inp.Q0
         o = 4 + 4 * T + 2 * k
-        Cu[o:o + 2, o:o + 2] = inp.R0
+        Cu[o : o + 2, o : o + 2] = inp.R0
     Ax = np.zeros((T, 4, n_u))
     Av = np.zeros((T, 2, n_u))
     cur = np.zeros((4, n_u))
@@ -119,16 +148,16 @@ def test_augmented_colored_kf_matches_batch_exact():
     vcur = np.zeros((2, n_u))
     for k in range(T):
         cur = F @ cur
-        cur[:, 4 + 4 * k:8 + 4 * k] += np.eye(4)
+        cur[:, 4 + 4 * k : 8 + 4 * k] += np.eye(4)
         Ax[k] = cur
         vcur = a * vcur
         o = 4 + 4 * T + 2 * k
-        vcur[:, o:o + 2] += np.eye(2)
+        vcur[:, o : o + 2] += np.eye(2)
         Av[k] = vcur
     Az = np.stack([H @ Ax[k] + Av[k] for k in range(T)])
     for k in range(T):
-        G = Az[:k + 1].reshape(-1, n_u)
-        zz = inp.z[:k + 1].reshape(-1)
+        G = Az[: k + 1].reshape(-1, n_u)
+        zz = inp.z[: k + 1].reshape(-1)
         Szz = G @ Cu @ G.T
         Sxz = Ax[k] @ Cu @ G.T
         m = Ax[k] @ mu + Sxz @ np.linalg.solve(Szz, zz - G @ mu)
@@ -140,14 +169,32 @@ def test_augmented_colored_kf_matches_batch_exact():
 def test_rbpf_agrees_with_gpb_on_markov_and_step_banks():
     T = 60
     inp = _inp(T, 5)
-    for bank in (temporal.rgen_bank("C1d_both_d5_k1000", inp, T),
-                 temporal.rgen_bank("C3b_async_step", inp, T)):
+    for bank in (
+        temporal.rgen_bank("C1d_both_d5_k1000", inp, T),
+        temporal.rgen_bank("C3b_async_step", inp, T),
+    ):
         # Synthetic data severely mismatches the model (30% large contamination); GPB needs L=6 to stay close to RBPF (~0.04 sigma at L=4).
         xg, Pg = _run_bank(bank, inp, 6)
         xr, Pr = np.empty_like(xg), np.empty_like(Pg)
-        kernels_gsm.gsm_rbpf(inp.z, bank.x0, bank.P0, bank.F, bank.Hm, bank.Qm, bank.Rm,
-                             bank.qsc, bank.rsc, bank.logA, bank.logpi0, bank.lw0, 20000, 3,
-                             0.5, xr, Pr)
+        kernels_gsm.gsm_rbpf(
+            inp.z,
+            bank.x0,
+            bank.P0,
+            bank.F,
+            bank.Hm,
+            bank.Qm,
+            bank.Rm,
+            bank.qsc,
+            bank.rsc,
+            bank.logA,
+            bank.logpi0,
+            bank.lw0,
+            20000,
+            3,
+            0.5,
+            xr,
+            Pr,
+        )
         sd = np.sqrt(np.einsum("tii->ti", Pg[:, :4, :4]))
         d = np.abs(xr[:, :4] - xg[:, :4]) / sd
         assert d.mean() < 0.03 and d.max() < 0.3
@@ -170,8 +217,13 @@ def test_training_prior_ranges_match_generators():
     from policykf.datagen import noise
 
     src = inspect.getsource(noise._draw_temporal_spec)
-    for s in ('rng.uniform(0.02, 0.2)', "log_uniform(rng, 2, 40)", "log_uniform(rng, 50, 2000)",
-              "p=[0.75, 0.125, 0.125]", "log_uniform(rng, 2, 32)"):
+    for s in (
+        "rng.uniform(0.02, 0.2)",
+        "log_uniform(rng, 2, 40)",
+        "log_uniform(rng, 50, 2000)",
+        "p=[0.75, 0.125, 0.125]",
+        "log_uniform(rng, 2, 32)",
+    ):
         assert s in src, s
     src = inspect.getsource(noise.noiseset)
     assert '"a": _u(rng, 0.2, 0.8)' in src
@@ -194,9 +246,14 @@ def test_whitelist_covers_temporal_datasets(tmp_path):
         p = tmp_path / f"t{s}.npz"
         np.savez(p, **dd)
         ins = inputs.load_evalset_inputs(p, 3)
-        outs.append([api.run_temporal("C1a_meas_d20_k1000", i,
-                                      dict(kind="t_gpb", level="rprior", grid="small", L=1))[0]
-                     for i in ins])
+        outs.append(
+            [
+                api.run_temporal(
+                    "C1a_meas_d20_k1000", i, dict(kind="t_gpb", level="rprior", grid="small", L=1)
+                )[0]
+                for i in ins
+            ]
+        )
     for a_, b_ in zip(*outs, strict=True):
         assert np.array_equal(a_, b_)
 

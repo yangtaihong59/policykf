@@ -1,4 +1,5 @@
 """12-cell preview aggregation, Library-A breakdown, and combined ratio plot with the existing 10 cells."""
+
 import json
 
 import numpy as np
@@ -28,18 +29,36 @@ def breakdown(cell, ratio):
         draw = dict(zip(a["label_names"], a["label_selected"].T))
     d, c = draw["O4a"], draw["O2a"]
     count = sum(draw[key] for key in O)
-    groups = {"With O4a": d, "No O4a": ~d, "With O2a": c, "No O2a": ~c,
-              "Both O4a & O2a": d & c, "O4a only": d & ~c, "O2a only": ~d & c, "Neither": ~d & ~c}
+    groups = {
+        "With O4a": d,
+        "No O4a": ~d,
+        "With O2a": c,
+        "No O2a": ~c,
+        "Both O4a & O2a": d & c,
+        "O4a only": d & ~c,
+        "O2a only": ~d & c,
+        "Neither": ~d & ~c,
+    }
     groups.update({f"Unseen {k}": count == k for k in range(len(O) + 1)})
-    return [dict(cell=cell, group=key, n=int(mask.sum()), median_W64_over_best54=float(np.median(ratio[mask])))
-            for key, mask in groups.items() if mask.any()]
+    return [
+        dict(
+            cell=cell,
+            group=key,
+            n=int(mask.sum()),
+            median_W64_over_best54=float(np.median(ratio[mask])),
+        )
+        for key, mask in groups.items()
+        if mask.any()
+    ]
 
 
 def table(headers, rows):
     def line(items):
         return "| " + " | ".join(map(str, items)) + " |"
-    return "\n".join([line(headers), line(["---"] + ["---:"] * (len(headers) - 1)),
-                      *[line(r) for r in rows]])
+
+    return "\n".join(
+        [line(headers), line(["---"] + ["---:"] * (len(headers) - 1)), *[line(r) for r in rows]]
+    )
 
 
 def tables(rows, groups):
@@ -49,29 +68,74 @@ def tables(rows, groups):
         div_keys.append("default_vb")
     for r in rows:
         key, T = short(r["cell"])
-        main.append([key, T, r["best54"].removeprefix("vb:"), f'{r["best54_armse"]:.2f}',
-                     *(f'{r[m]:.2f} ({r[m + "_over_best54"]:.3f})' for m in [*MODELS, "GPB2"]),
-                     f'{r["KF"]:.2f}', f'{r["default_vb"].removeprefix("vb:")} ({r["default_vb_armse"]:.2f})'])
-        div.append([key, T, *[" / ".join(f'{r[m + "_over_" + ref]:.3f}' for m in MODELS)
-                              for ref in ("default_vb", "GPB2")],
-                    " / ".join(f'{r[m + "_div_per_seed"]:g}' for m in MODELS),
-                    " / ".join(str(r[m + "_div"]) for m in div_keys)])
+        main.append(
+            [
+                key,
+                T,
+                r["best54"].removeprefix("vb:"),
+                f"{r['best54_armse']:.2f}",
+                *(f"{r[m]:.2f} ({r[m + '_over_best54']:.3f})" for m in [*MODELS, "GPB2"]),
+                f"{r['KF']:.2f}",
+                f"{r['default_vb'].removeprefix('vb:')} ({r['default_vb_armse']:.2f})",
+            ]
+        )
+        div.append(
+            [
+                key,
+                T,
+                *[
+                    " / ".join(f"{r[m + '_over_' + ref]:.3f}" for m in MODELS)
+                    for ref in ("default_vb", "GPB2")
+                ],
+                " / ".join(f"{r[m + '_div_per_seed']:g}" for m in MODELS),
+                " / ".join(str(r[m + "_div"]) for m in div_keys),
+            ]
+        )
     cells = [c for c in CELLS if "-A_T" in c]
-    values = {(g["group"], g["cell"]): f'{g["median_W64_over_best54"]:.3f} ({g["n"]})'
-              for g in groups}
+    values = {
+        (g["group"], g["cell"]): f"{g['median_W64_over_best54']:.3f} ({g['n']})" for g in groups
+    }
     keys = list(dict.fromkeys(g["group"] for g in groups))
     keys.sort(key=lambda k: (k.startswith("Unseen "), k if k.startswith("Unseen ") else ""))
-    return (table(["Condition", "T", "Best config", "best54", "W16", "W32", "W64", "GPB2", "Nominal KF",
-                   "Best default VB (m)"], main),
-            table(["Condition", "T", "Models / Best default VB", "Models / GPB2", "Model div",
-                   "best54 / GPB2 / KF" + (" / Default VB" if FORMAL else "") + " div"], div),
-            table(["Group", *(f"{short(c)[0]} · {short(c)[1]}" for c in cells)],
-                  [[k, *(values.get((k, c), "—") for c in cells)] for k in keys]))
+    return (
+        table(
+            [
+                "Condition",
+                "T",
+                "Best config",
+                "best54",
+                "W16",
+                "W32",
+                "W64",
+                "GPB2",
+                "Nominal KF",
+                "Best default VB (m)",
+            ],
+            main,
+        ),
+        table(
+            [
+                "Condition",
+                "T",
+                "Models / Best default VB",
+                "Models / GPB2",
+                "Model div",
+                "best54 / GPB2 / KF" + (" / Default VB" if FORMAL else "") + " div",
+            ],
+            div,
+        ),
+        table(
+            ["Group", *(f"{short(c)[0]} · {short(c)[1]}" for c in cells)],
+            [[k, *(values.get((k, c), "—") for c in cells)] for k in keys],
+        ),
+    )
 
 
 def duration():
-    seconds = sum(json.loads((U678 / f"{stage}-timing.json").read_text())["seconds"]
-                  for stage in ("generation", "normalize", "vb", "bench", "bayes"))
+    seconds = sum(
+        json.loads((U678 / f"{stage}-timing.json").read_text())["seconds"]
+        for stage in ("generation", "normalize", "vb", "bench", "bayes")
+    )
     # The 893 s recorded in the previous REPORT.md already includes 563 shards completed prior to handoff.
     minutes = round((893 + seconds) * 1000 / 64 / 60)
     return f"~{minutes // 60}h {minutes % 60}m", seconds
@@ -158,8 +222,9 @@ Ran on CPU only (no GPU used).
 
 
 if __name__ == "__main__":
-    results = run_batch("reduce", reduce_cell, [(c, T, U678) for c, (_, T) in CELLS.items()], 8,
-                        out=U678)
+    results = run_batch(
+        "reduce", reduce_cell, [(c, T, U678) for c, (_, T) in CELLS.items()], 8, out=U678
+    )
     by_cell = {item["cell"]: item for item in results}
     long = [row for c in CELLS for row in by_cell[c]["rows"]]
     data = Preview(long)

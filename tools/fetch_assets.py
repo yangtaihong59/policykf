@@ -29,6 +29,7 @@ Examples::
 
 Only the Python standard library and the ``zstd`` command-line tool are required.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -95,15 +96,37 @@ def check_sha_list(listing: Path, root: Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dest", type=Path, help="local directory to fill (later exported as POLICYKF_ASSETS)")
-    ap.add_argument("--repo", default=DEFAULT_REPO, help=f"GitHub repository (default {DEFAULT_REPO})")
-    ap.add_argument("--tag", default=DEFAULT_TAG, help=f"release tag holding the volumes (default {DEFAULT_TAG})")
-    ap.add_argument("--base-url", help="override the download URL prefix (default: GitHub release download URL)")
-    ap.add_argument("--from-dir", type=Path, help="take volumes from this directory instead of downloading")
-    ap.add_argument("--groups", nargs="*", help="only volumes containing these paper groups (e.g. models results prior54 l96)")
-    ap.add_argument("--keep-volumes", action="store_true", help="keep the downloaded .tar.zst volumes")
-    ap.add_argument("--keep-archives", action="store_true", help="keep nested result .tar.zst after unpacking")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--dest", type=Path, help="local directory to fill (later exported as POLICYKF_ASSETS)"
+    )
+    ap.add_argument(
+        "--repo", default=DEFAULT_REPO, help=f"GitHub repository (default {DEFAULT_REPO})"
+    )
+    ap.add_argument(
+        "--tag",
+        default=DEFAULT_TAG,
+        help=f"release tag holding the volumes (default {DEFAULT_TAG})",
+    )
+    ap.add_argument(
+        "--base-url", help="override the download URL prefix (default: GitHub release download URL)"
+    )
+    ap.add_argument(
+        "--from-dir", type=Path, help="take volumes from this directory instead of downloading"
+    )
+    ap.add_argument(
+        "--groups",
+        nargs="*",
+        help="only volumes containing these paper groups (e.g. models results prior54 l96)",
+    )
+    ap.add_argument(
+        "--keep-volumes", action="store_true", help="keep the downloaded .tar.zst volumes"
+    )
+    ap.add_argument(
+        "--keep-archives", action="store_true", help="keep nested result .tar.zst after unpacking"
+    )
     ap.add_argument("--list", action="store_true", help="print the volume plan and exit")
     ap.add_argument("--index", type=Path, default=INDEX, help=argparse.SUPPRESS)
     args = ap.parse_args()
@@ -115,7 +138,9 @@ def main() -> int:
         volumes = [v for v in volumes if wanted & set(v["paper_groups"])]
     if args.list or args.dest is None:
         for v in index["volumes"]:
-            print(f"{v['name']}  ({v['size_bytes_uncompressed'] / 1e9:.2f} GB uncompressed; groups: {', '.join(v['paper_groups'])})")
+            print(
+                f"{v['name']}  ({v['size_bytes_uncompressed'] / 1e9:.2f} GB uncompressed; groups: {', '.join(v['paper_groups'])})"
+            )
         if args.dest is None and not args.list:
             ap.error("--dest is required unless --list is given")
         return 0

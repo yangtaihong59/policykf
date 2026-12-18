@@ -42,8 +42,9 @@ CASES: dict[str, dict[str, Any]] = {
 }
 
 for _name, _cfg in CASES.items():
-    _cfg["control"] = (f"O_GM_{int(_cfg['kappa'])}" if _cfg["kind"] in {"laplace", "markov"}
-                       else "O_CLEAN")
+    _cfg["control"] = (
+        f"O_GM_{int(_cfg['kappa'])}" if _cfg["kind"] in {"laplace", "markov"} else "O_CLEAN"
+    )
     _cfg["novel_mechanism"] = _cfg["kind"] not in {"clean", "gaussian_mixture"}
 
 _STREAM_NORMAL = 0x4E4F524D
@@ -91,8 +92,8 @@ def generate_case(case: str, T: int, B: int, seed: int) -> TrajBatch:
     model = trackset()
     normal = _rng(seed, _STREAM_NORMAL).standard_normal((B, T, model.nx + model.nz))
     uniform = _rng(seed, _STREAM_UNIFORM).random((B, T, model.nx + model.nz))
-    nq, nv = normal[..., :model.nx], normal[..., model.nx:]
-    uv = uniform[..., model.nx:]
+    nq, nv = normal[..., : model.nx], normal[..., model.nx :]
+    uv = uniform[..., model.nx :]
     qroot, rroot = _sqrt_psd(model.Q0), _sqrt_psd(model.R0)
 
     q_scale = np.ones((B, T, model.nx), dtype=np.float64)
@@ -113,7 +114,7 @@ def generate_case(case: str, T: int, B: int, seed: int) -> TrajBatch:
         if kind == "laplace":
             # Contamination mask and outlier amplitude are independent; replace only outlier component, preserving p and conditional variance.
             lap_rng = _rng(seed, 0x4C41504C)
-            centered = np.clip(lap_rng.random((B, T, model.nz)), 1e-15, 1-1e-15) - 0.5
+            centered = np.clip(lap_rng.random((B, T, model.nz)), 1e-15, 1 - 1e-15) - 0.5
             unit_laplace = -np.sign(centered) * np.log1p(-2.0 * np.abs(centered)) / math.sqrt(2.0)
             v = np.where(mask[..., None], math.sqrt(kappa) * (unit_laplace @ rroot.T), v)
             r_scale[:] = np.where(mask[..., None], kappa, 1.0)
@@ -133,8 +134,8 @@ def generate_case(case: str, T: int, B: int, seed: int) -> TrajBatch:
                 w[:, k] = rho * w[:, k - 1] + gain * innovations[:, k]
     elif kind == "async_step":
         q_hi, r_hi = float(cfg["q_hi"]), float(cfg["r_hi"])
-        q_scale[:, T // 3:] = q_hi
-        r_scale[:, (2 * T) // 3:] = r_hi
+        q_scale[:, T // 3 :] = q_hi
+        r_scale[:, (2 * T) // 3 :] = r_hi
         w *= np.sqrt(q_scale)
         v *= np.sqrt(r_scale)
     elif kind == "meas_corr":
@@ -146,11 +147,16 @@ def generate_case(case: str, T: int, B: int, seed: int) -> TrajBatch:
         raise AssertionError(f"Unimplemented kind={kind!r}")
 
     noise = NoiseRealization(
-        w=w, v=v, meas_contam=meas_contam, proc_contam=proc_contam,
-        q_scale=q_scale, r_scale=r_scale,
+        w=w,
+        v=v,
+        meas_contam=meas_contam,
+        proc_contam=proc_contam,
+        q_scale=q_scale,
+        r_scale=r_scale,
         bias_true=np.zeros((B, T, model.nz), dtype=np.float64),
         family_id=np.full(B, _OOD_FAMILY_ID, dtype=np.int64),
-        ar_coef=ar_coef, r_corr=r_corr,
+        ar_coef=ar_coef,
+        r_corr=r_corr,
     )
     x0_rng = _rng(seed, _STREAM_X0)
     x0_hat = model.x0 + x0_rng.standard_normal((B, model.nx)) @ _sqrt_psd(model.P0).T

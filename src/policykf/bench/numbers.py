@@ -23,6 +23,7 @@ from .report import read_csv, write_table
 
 FIELDS = "number_id section label display value_json unit operation sources_json".split()
 
+
 def read_ledger(path: str | Path) -> list[dict[str, str]]:
     """Read an N-key ledger and validate columns, unique N-keys, and JSON structure."""
     with check_forbidden(path).open(newline="", encoding="utf-8") as stream:
@@ -41,6 +42,7 @@ def read_ledger(path: str | Path) -> list[dict[str, str]]:
             raise ValueError("sources_json must decode to a list")
     return rows
 
+
 def check_ledger_sources(rows: Sequence[Mapping[str, str]]) -> dict[str, int]:
     """Verify source CSV row keys and field values verbatim; fail on missing data, out-of-range lines, or drift."""
     cache: dict[Path, list[dict[str, str]]] = {}
@@ -53,7 +55,9 @@ def check_ledger_sources(rows: Sequence[Mapping[str, str]]) -> dict[str, int]:
                     cache[path] = list(csv.DictReader(stream))
             line = source["csv_line"]
             if not 2 <= line < len(cache[path]) + 2:
-                raise ValueError(f"{entry['number_id']} source CSV line out of range: {path}:{line}")
+                raise ValueError(
+                    f"{entry['number_id']} source CSV line out of range: {path}:{line}"
+                )
             row = cache[path][line - 2]
             expected = [*source["row_key"].items(), *source["values"].items()]
             if any(row.get(k) != str(v) for k, v in expected):
@@ -62,6 +66,7 @@ def check_ledger_sources(rows: Sequence[Mapping[str, str]]) -> dict[str, int]:
                 raise ValueError(f"{entry['number_id']} source columns and values keys mismatch")
             references += 1
     return dict(entries=len(rows), source_csvs=len(cache), references=references)
+
 
 def _json_value(value: Any) -> Any:
     """Convert non-finite floats to strings (legacy ledger convention) to produce strict JSON."""
@@ -72,6 +77,7 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_json_value(v) for v in value]
     return value
+
 
 def _historical_value(operation: str, sources: list[dict]) -> tuple[bool, Any]:
     """Statically replay basic legacy ledger operations; explicitly mark complex paper statistics unsupported."""
@@ -90,7 +96,8 @@ def _historical_value(operation: str, sources: list[dict]) -> tuple[bool, Any]:
     if operation.startswith(prefix):
         values = [float(x) * float(operation.removeprefix(prefix)) for x in raw]
         return True, dict(
-            mean=statistics.mean(values), min=min(values), max=max(values), n=len(values))
+            mean=statistics.mean(values), min=min(values), max=max(values), n=len(values)
+        )
     if operation == "ordered identity vector":
         return True, [float(x) for x in raw]
     if operation == "sum":
@@ -98,6 +105,7 @@ def _historical_value(operation: str, sources: list[dict]) -> tuple[bool, Any]:
     if operation == "float of verbatim paper devnum" and len(raw) == 1:
         return True, float(raw[0])
     return False, None
+
 
 def check_ledger_values(rows: Sequence[Mapping[str, str]]) -> dict[str, Any]:
     """Recompute supported legacy N-key operations and explicitly list uncovered operations."""
@@ -113,9 +121,11 @@ def check_ledger_values(rows: Sequence[Mapping[str, str]]) -> dict[str, Any]:
         checked += 1
     return dict(
         checked=checked, unsupported_entries=len(rows) - checked, unsupported_operations=unsupported
-)
+    )
 
-def csv_sources(directory: str | Path, table: str, selector: Mapping[str, Any], column: str
+
+def csv_sources(
+    directory: str | Path, table: str, selector: Mapping[str, Any], column: str
 ) -> tuple[list[float], list[dict[str, Any]]]:
     """Select one column from a fixed CSV by explicit row key, returning numbers and traceable row evidence."""
     path = check_forbidden(Path(directory) / (table + ".csv"))
@@ -123,20 +133,36 @@ def csv_sources(directory: str | Path, table: str, selector: Mapping[str, Any], 
     with path.open(newline="", encoding="utf-8") as stream:
         raw = list(csv.DictReader(stream))
     chosen = [
-        (i, r) for i, r in enumerate(typed) if all(r.get(k) == v for k, v in selector.items())]
+        (i, r) for i, r in enumerate(typed) if all(r.get(k) == v for k, v in selector.items())
+    ]
     if not chosen:
         raise ValueError(f"No matching fixed CSV row for selector: {selector}")
     values, sources = [], []
     for index, row in chosen:
         values.append(float(row[column]))
-        sources.append(dict(source_csv=str(path), csv_line=index + 2,
-                row_key={k: raw[index][k] for k in selector}, columns=[column],
-                values={column: raw[index][column]},))
+        sources.append(
+            dict(
+                source_csv=str(path),
+                csv_line=index + 2,
+                row_key={k: raw[index][k] for k in selector},
+                columns=[column],
+                values={column: raw[index][column]},
+            )
+        )
     return values, sources
 
-def make_entry(number_id: str, values: Sequence[float], sources: Sequence[dict[str, Any]], *,
-    operation: str = "identity", section: str = "", label: str = "", unit: str = "",
-    decimals: int = 3,) -> dict[str, str]:
+
+def make_entry(
+    number_id: str,
+    values: Sequence[float],
+    sources: Sequence[dict[str, Any]],
+    *,
+    operation: str = "identity",
+    section: str = "",
+    label: str = "",
+    unit: str = "",
+    decimals: int = 3,
+) -> dict[str, str]:
     """Build one N-key ledger entry using static identity/sum/mean/range/vector operations."""
     if not len(values):
         raise ValueError("Numeric values input cannot be empty")
@@ -155,11 +181,20 @@ def make_entry(number_id: str, values: Sequence[float], sources: Sequence[dict[s
     else:
         raise ValueError(f"Unimplemented ledger operation: {operation}")
     display = f"{value:.{decimals}f}" if isinstance(value, (int, float)) else json.dumps(value)
-    return dict(number_id=number_id, section=section, label=label, display=display,
-        value_json=json.dumps(_json_value(value), ensure_ascii=False, allow_nan=False), unit=unit,
-        operation=operation, sources_json=json.dumps(list(sources), ensure_ascii=False),)
+    return dict(
+        number_id=number_id,
+        section=section,
+        label=label,
+        display=display,
+        value_json=json.dumps(_json_value(value), ensure_ascii=False, allow_nan=False),
+        unit=unit,
+        operation=operation,
+        sources_json=json.dumps(list(sources), ensure_ascii=False),
+    )
 
-def write_ledger(path: str | Path, rows: Sequence[Mapping[str, str]], *, dry_run: bool = False
+
+def write_ledger(
+    path: str | Path, rows: Sequence[Mapping[str, str]], *, dry_run: bool = False
 ) -> Path:
     """Write numerical ledger with fixed columns; dry_run returns path without writing."""
     return write_table(path, FIELDS, rows, dry_run=dry_run)

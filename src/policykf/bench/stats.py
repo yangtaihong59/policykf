@@ -31,12 +31,23 @@ def _bootstrap_work(block):
     errors, methods, seed, statistic = _BOOTSTRAP_DATA
     start = time.monotonic()
     value = bootstrap_block(errors, methods, seed, block, statistic=statistic)
-    return value, dict(block=block, pid=os.getpid(), seconds=time.monotonic() - start,
-                      rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+    return value, dict(
+        block=block,
+        pid=os.getpid(),
+        seconds=time.monotonic() - start,
+        rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
+    )
 
 
-def bootstrap_block(errors: np.ndarray, methods: int, seed_parts: Sequence[int], block: int,
-    count: int = 250, step: int = 32, statistic: str = "armse",) -> np.ndarray:
+def bootstrap_block(
+    errors: np.ndarray,
+    methods: int,
+    seed_parts: Sequence[int],
+    block: int,
+    count: int = 250,
+    step: int = 32,
+    statistic: str = "armse",
+) -> np.ndarray:
     """Compute one paired multinomial-weight ARMSE bootstrap block over flattened [n, methods*T] errors."""
     errors = np.asarray(errors, dtype=np.float64)
     n, columns = errors.shape
@@ -54,45 +65,80 @@ def bootstrap_block(errors: np.ndarray, methods: int, seed_parts: Sequence[int],
         result[start : start + take] = (np.sqrt(mse) if statistic == "armse" else mse).mean(2)
     return result
 
-def paired_bootstrap(arrays: Sequence[np.ndarray], cell_index: int, *,
-    seed_parts: Sequence[int] | None = None, home: bool = False, blocks: int = 40,
-    statistic: str = "armse", workers: int = 1,
-    observer: Callable[[dict], None] | None = None,) -> np.ndarray:
+
+def paired_bootstrap(
+    arrays: Sequence[np.ndarray],
+    cell_index: int,
+    *,
+    seed_parts: Sequence[int] | None = None,
+    home: bool = False,
+    blocks: int = 40,
+    statistic: str = "armse",
+    workers: int = 1,
+    observer: Callable[[dict], None] | None = None,
+) -> np.ndarray:
     """Concatenate [n, T] arrays in caller-specified column order and return [blocks*250, methods] ARMSE draws."""
     if not arrays or any(a.shape != arrays[0].shape for a in arrays):
         raise ValueError("All methods must share the same [n, T] population and horizon")
-    seed = (seed_parts if seed_parts is not None
-        else ((20261110, cell_index) if home else (20261118, 104, cell_index)))
+    seed = (
+        seed_parts
+        if seed_parts is not None
+        else ((20261110, cell_index) if home else (20261118, 104, cell_index))
+    )
     errors = np.concatenate(arrays, axis=1).astype(np.float64)
     if type(workers) is not int or workers < 1 or blocks < 1:
         raise ValueError("workers and blocks must be positive integers")
     if workers > 1:
         from policykf.bench.rollout import worker_budget
 
-        for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-                    "NUMEXPR_NUM_THREADS"):
+        for key in (
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "NUMEXPR_NUM_THREADS",
+        ):
             os.environ[key] = "1"
         count, budget = worker_budget(workers, blocks)
         if count < 2:
-            raise ValueError("Parallel bootstrap requires at least 2 work items and available workers")
+            raise ValueError(
+                "Parallel bootstrap requires at least 2 work items and available workers"
+            )
         start, results, pids = time.monotonic(), [], set()
-        with ProcessPoolExecutor(count, mp_context=get_context("spawn"),
-                initializer=_bootstrap_init, initargs=(errors, len(arrays), seed, statistic)
-                ) as executor:
+        with ProcessPoolExecutor(
+            count,
+            mp_context=get_context("spawn"),
+            initializer=_bootstrap_init,
+            initargs=(errors, len(arrays), seed, statistic),
+        ) as executor:
             for value, event in executor.map(_bootstrap_work, range(blocks)):
                 results.append(value)
                 pids.add(event["pid"])
                 if observer:
-                    observer(dict(event, completed=len(results), total=blocks, workers=count,
-                        pids=sorted(pids), budget=budget, elapsed_seconds=time.monotonic() - start))
+                    observer(
+                        dict(
+                            event,
+                            completed=len(results),
+                            total=blocks,
+                            workers=count,
+                            pids=sorted(pids),
+                            budget=budget,
+                            elapsed_seconds=time.monotonic() - start,
+                        )
+                    )
         return np.concatenate(results)
     # Workers run BLAS single-threaded; do the same here so serial and parallel draws are
     # bitwise identical (a multi-threaded GEMM may reduce in a different order).
     with threadpool_limits(limits=1, user_api="blas"):
-        return np.concatenate([bootstrap_block(errors, len(arrays), seed, b, statistic=statistic)
-                               for b in range(blocks)])
+        return np.concatenate(
+            [
+                bootstrap_block(errors, len(arrays), seed, b, statistic=statistic)
+                for b in range(blocks)
+            ]
+        )
 
-def ratio_interval(values: np.ndarray, numerator: Sequence[int], denominator: Sequence[int]
+
+def ratio_interval(
+    values: np.ndarray, numerator: Sequence[int], denominator: Sequence[int]
 ) -> dict[str, float]:
     """Average checkpoint ARMSE per resample first, then take the ratio and linear percentile CI."""
     ratio = values[:, numerator].mean(1) / values[:, denominator].mean(1)
@@ -100,26 +146,55 @@ def ratio_interval(values: np.ndarray, numerator: Sequence[int], denominator: Se
     return dict(ci95_lower=float(lo), ci95_upper=float(hi))
 
 
-def independent_bootstrap(left: Sequence[np.ndarray], right: Sequence[np.ndarray], *,
-    seed_parts: Sequence[int], blocks: int = 40, statistic: str = "armse",
-    workers: int = 1, observer: Callable[[dict], None] | None = None,
+def independent_bootstrap(
+    left: Sequence[np.ndarray],
+    right: Sequence[np.ndarray],
+    *,
+    seed_parts: Sequence[int],
+    blocks: int = 40,
+    statistic: str = "armse",
+    workers: int = 1,
+    observer: Callable[[dict], None] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Independently resample two pools; methods within each pool remain paired without cross-pool index pairing."""
-    return (paired_bootstrap(left, 0, seed_parts=(*seed_parts, 0), blocks=blocks,
-                             statistic=statistic, workers=workers, observer=observer),
-            paired_bootstrap(right, 0, seed_parts=(*seed_parts, 1), blocks=blocks,
-                             statistic=statistic, workers=workers, observer=observer))
+    return (
+        paired_bootstrap(
+            left,
+            0,
+            seed_parts=(*seed_parts, 0),
+            blocks=blocks,
+            statistic=statistic,
+            workers=workers,
+            observer=observer,
+        ),
+        paired_bootstrap(
+            right,
+            0,
+            seed_parts=(*seed_parts, 1),
+            blocks=blocks,
+            statistic=statistic,
+            workers=workers,
+            observer=observer,
+        ),
+    )
+
 
 def seed_summary(values: Sequence[float]) -> dict[str, float | int]:
     """Return mean, sample std (ddof=1), and [min, max] in caller-specified seed order."""
     a = np.asarray(values, dtype=float)
     if a.ndim != 1 or not len(a):
         raise ValueError("At least one seed is required")
-    return dict(n_seeds=len(a), mean=float(a.mean()),
+    return dict(
+        n_seeds=len(a),
+        mean=float(a.mean()),
         std=float(a.std(ddof=1)) if len(a) > 1 else float("nan"),
-        min=float(a.min()), max=float(a.max()),)
+        min=float(a.min()),
+        max=float(a.max()),
+    )
 
-def group_seed_rows(rows: Sequence[dict[str, Any]], keys: Sequence[str], metrics: Sequence[str]
+
+def group_seed_rows(
+    rows: Sequence[dict[str, Any]], keys: Sequence[str], metrics: Sequence[str]
 ) -> list[dict[str, Any]]:
     """Group rows by explicit keys, sort by seed, and summarize mean/std/min/max per metric."""
     groups: dict[tuple, list[dict[str, Any]]] = {}
@@ -136,7 +211,9 @@ def group_seed_rows(rows: Sequence[dict[str, Any]], keys: Sequence[str], metrics
         result.append(row)
     return result
 
-def win_count(armse: np.ndarray, comparator: np.ndarray, cases: Sequence[str]
+
+def win_count(
+    armse: np.ndarray, comparator: np.ndarray, cases: Sequence[str]
 ) -> dict[str, int | str]:
     """Average ARMSE across seeds per cell; count strict wins (< comparator) only (ties do not win)."""
     values, baseline = np.asarray(armse, dtype=float), np.asarray(comparator, dtype=float)
@@ -147,14 +224,20 @@ def win_count(armse: np.ndarray, comparator: np.ndarray, cases: Sequence[str]
     winners = [c for c, won in zip(cases, values.mean(0) < baseline, strict=True) if won]
     return dict(wins=len(winners), total=len(cases), cases=";".join(winners))
 
+
 def retention(kf: float, alternative: float, full: float) -> dict[str, float | bool | None]:
     """Compute (KF - X) / (KF - PolicyKF), preserving negative denominators and returning None when denominator is 0."""
     denominator = float(kf) - float(full)
-    return dict(gain_denominator=denominator,
+    return dict(
+        gain_denominator=denominator,
         retention=(float(kf) - float(alternative)) / denominator if denominator else None,
-        zero_denominator=denominator == 0, positive_full_gain=denominator > 0,)
+        zero_denominator=denominator == 0,
+        positive_full_gain=denominator > 0,
+    )
 
-def seed_mean_retention(kf: float, alternative: Sequence[float], full: Sequence[float]
+
+def seed_mean_retention(
+    kf: float, alternative: Sequence[float], full: Sequence[float]
 ) -> dict[str, float | bool | None]:
     """Average metrics across seeds in a cell before computing gain retention, rather than averaging per-seed ratios."""
     if len(alternative) != len(full) or not len(full):

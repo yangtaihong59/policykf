@@ -1,4 +1,5 @@
 """Outer scheduler for task directory and CPU work items."""
+
 import json
 import os
 import sys
@@ -23,8 +24,9 @@ def run_batch(name, fn, items, workers, initializer=None, initargs=(), *, out=OU
     reused = 0
     total = len(items)
     print(json.dumps(dict(stage=name, total=total, workers=workers)), flush=True)
-    with ProcessPoolExecutor(workers, mp_context=get_context("spawn"),
-                             initializer=initializer, initargs=initargs) as executor:
+    with ProcessPoolExecutor(
+        workers, mp_context=get_context("spawn"), initializer=initializer, initargs=initargs
+    ) as executor:
         for future in as_completed([executor.submit(fn, *item) for item in items]):
             row = future.result()
             rows.append(row)
@@ -36,16 +38,31 @@ def run_batch(name, fn, items, workers, initializer=None, initargs=(), *, out=OU
             if done <= 2 or done % 100 == 0 or done == total:
                 elapsed = time.monotonic() - started
                 new = done - reused
-                print(json.dumps(dict(stage=name, done=done, total=total,
-                                      reused=reused,
-                                      seconds=elapsed, workers_observed=len(pids),
-                                      items_per_s=new / elapsed,
-                                      eta_s=elapsed * (total - done) / new if new else None)), flush=True)
+                print(
+                    json.dumps(
+                        dict(
+                            stage=name,
+                            done=done,
+                            total=total,
+                            reused=reused,
+                            seconds=elapsed,
+                            workers_observed=len(pids),
+                            items_per_s=new / elapsed,
+                            eta_s=elapsed * (total - done) / new if new else None,
+                        )
+                    ),
+                    flush=True,
+                )
     if reused == total:
         return rows
     if len(pids) < 2:
         raise RuntimeError(f"{name} used only {len(pids)} worker(s)")
-    data = dict(items=total, reused=reused, workers=workers, pids=sorted(pids),
-                seconds=time.monotonic() - started)
+    data = dict(
+        items=total,
+        reused=reused,
+        workers=workers,
+        pids=sorted(pids),
+        seconds=time.monotonic() - started,
+    )
     (out / f"{name}-timing.json").write_text(json.dumps(data, indent=2) + "\n")
     return rows

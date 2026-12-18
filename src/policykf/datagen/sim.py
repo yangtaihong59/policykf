@@ -51,9 +51,15 @@ class TrajBatch:
     def save(self, path: str | Path) -> None:
         """Write compressed NPZ; spec is stored as a JSON string in a 0-d array (readable with allow_pickle=False)."""
         arrays = {"x_true": self.x_true, "z": self.z, "x0_hat": self.x0_hat}
-        if self.redraws is not None: arrays["redraws"] = self.redraws
-        arrays.update({f"noise_{k}": getattr(self.noise, k) for k in _NOISE_FIELDS
-                       if getattr(self.noise, k) is not None})
+        if self.redraws is not None:
+            arrays["redraws"] = self.redraws
+        arrays.update(
+            {
+                f"noise_{k}": getattr(self.noise, k)
+                for k in _NOISE_FIELDS
+                if getattr(self.noise, k) is not None
+            }
+        )
         arrays.update({f"model_{k}": getattr(self.model, k) for k in _MODEL_ARRAYS})
         if self.model.measurement is not Measurement.LINEAR:
             arrays["measurement"] = np.asarray(self.model.measurement.value)
@@ -67,11 +73,18 @@ class TrajBatch:
     def load(path: str | Path) -> TrajBatch:
         """Load an NPZ archive written by save()."""
         with np.load(resource_path(path), allow_pickle=False) as d:
-            noise = NoiseRealization(**{k: d[f"noise_{k}"] for k in _NOISE_FIELDS if f"noise_{k}" in d})
+            noise = NoiseRealization(
+                **{k: d[f"noise_{k}"] for k in _NOISE_FIELDS if f"noise_{k}" in d}
+            )
             Tm, nx, nz = d["model_scalars"].tolist()
             model = TrackModel(
-                measurement=Measurement(str(d["measurement"])) if "measurement" in d else Measurement.LINEAR,
-                **{k: d[f"model_{k}"] for k in _MODEL_ARRAYS}, T=float(Tm), nx=int(nx), nz=int(nz)
+                measurement=Measurement(str(d["measurement"]))
+                if "measurement" in d
+                else Measurement.LINEAR,
+                **{k: d[f"model_{k}"] for k in _MODEL_ARRAYS},
+                T=float(Tm),
+                nx=int(nx),
+                nz=int(nz),
             )
             return TrajBatch(
                 x_true=d["x_true"],
@@ -114,7 +127,8 @@ def trajsim(
     T: int,
     B: int,
     rng: np.random.Generator,
-    *, with_latents: bool = False,
+    *,
+    with_latents: bool = False,
 ) -> TrajBatch:
     """Simulate B length-T ground-truth trajectories and measurements.
 
@@ -128,11 +142,12 @@ def trajsim(
     Returns:
         TrajBatch.
     """
-    noise = (noisegen(spec, model, T, B, rng, with_latents=True) if with_latents
-             else noisegen(spec, model, T, B, rng))
-    x0_hat = model.x0[None, :] + rng.standard_normal((B, model.nx)) @ np.linalg.cholesky(
-        model.P0
-    ).T
+    noise = (
+        noisegen(spec, model, T, B, rng, with_latents=True)
+        if with_latents
+        else noisegen(spec, model, T, B, rng)
+    )
+    x0_hat = model.x0[None, :] + rng.standard_normal((B, model.nx)) @ np.linalg.cholesky(model.P0).T
 
     x_true = _propagate(model, noise.w)
     obs = model.measurement
@@ -151,8 +166,8 @@ def trajsim(
             valid = visible(candidates).reshape(-1, repeats)
             ok = valid.any(1)
             first = valid.argmax(1)
-            redraws[bad] += np.where(ok, first+1, repeats)
-            src = (np.arange(len(bad))*repeats + first)[ok]
+            redraws[bad] += np.where(ok, first + 1, repeats)
+            src = (np.arange(len(bad)) * repeats + first)[ok]
             dst = bad[ok]
             for field in _NOISE_FIELDS:
                 values = getattr(noise, field)
@@ -180,7 +195,9 @@ def trajsim(
             raise RuntimeError("cannot meet the station clearance")
     z = obs.residual(obs.h(x_true, model.H) + noise.v)
     spec_out = spec if isinstance(spec, NoiseSpec) else tuple(spec)
-    return TrajBatch(x_true=x_true, z=z, x0_hat=x0_hat, noise=noise, redraws=redraws, spec=spec_out, model=model)
+    return TrajBatch(
+        x_true=x_true, z=z, x0_hat=x0_hat, noise=noise, redraws=redraws, spec=spec_out, model=model
+    )
 
 
 def _propagate(model, w):

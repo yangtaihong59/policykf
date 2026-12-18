@@ -28,19 +28,47 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 LANES = (1, 8, 16, 32)
-MODELS = ("W64-L1-2026311101", "W64-L4-resln-2026311101", "W256-L1-2026311101",
-          "W256-L2-resln-2026311101")
-INPUTS = ("YH16-sel0001", "OOFA-O1a_t_meas_nu3_T200-000", "OOFA-O5b_ghost_strong_T200-000",
-          "E8-B0-000-P2a", "E8-B2-000-none")
+MODELS = (
+    "W64-L1-2026311101",
+    "W64-L4-resln-2026311101",
+    "W256-L1-2026311101",
+    "W256-L2-resln-2026311101",
+)
+INPUTS = (
+    "YH16-sel0001",
+    "OOFA-O1a_t_meas_nu3_T200-000",
+    "OOFA-O5b_ghost_strong_T200-000",
+    "E8-B0-000-P2a",
+    "E8-B2-000-none",
+)
 
 
 def build(lanes: int, outdir: Path) -> Path:
     src = sorted(str(p) for p in (ROOT / "src").glob("*.c"))
     so = outdir / f"libpolicykf_mixed_{lanes}.so"
-    cmd = ["cc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-Wshadow", "-Wstrict-prototypes",
-           "-DPOLICYKF_NET_FLOAT", "-Wdouble-promotion", f"-DPOLICYKF_DOT_LANES={lanes}",
-           f"-I{ROOT / 'include'}", f"-I{ROOT / 'bench'}", "-fPIC", "-shared", "-o", str(so), *src,
-           str(ROOT / "bench/policykf_dispatch.c"), str(HERE / "policykf_harness.c"), "-lm"]
+    cmd = [
+        "cc",
+        "-std=c99",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wshadow",
+        "-Wstrict-prototypes",
+        "-DPOLICYKF_NET_FLOAT",
+        "-Wdouble-promotion",
+        f"-DPOLICYKF_DOT_LANES={lanes}",
+        f"-I{ROOT / 'include'}",
+        f"-I{ROOT / 'bench'}",
+        "-fPIC",
+        "-shared",
+        "-o",
+        str(so),
+        *src,
+        str(ROOT / "bench/policykf_dispatch.c"),
+        str(HERE / "policykf_harness.c"),
+        "-lm",
+    ]
     subprocess.run(cmd, check=True)
     return so
 
@@ -53,6 +81,7 @@ def main():
     import policykf_ref as R  # noqa: F401  (places source-final at front of sys.path)
     import torch
     from parity_policykf import SE_GROUPS, WEIGHTS, build_inputs
+
     bdir = ROOT / "build" / "lanes"
     bdir.mkdir(parents=True, exist_ok=True)
     for n in LANES:
@@ -82,12 +111,23 @@ def main():
                 den = np.linalg.norm(h64, axis=1)
                 d["h_l2"].append(np.linalg.norm(h - h64, axis=1) / np.where(den > 0, den, 1))
         res["results"][model] = {
-            k: {g: dict(median=float(np.median(np.concatenate(v))),
-                        p99=float(np.quantile(np.concatenate(v), 0.99)),
-                        max=float(np.concatenate(v).max())) for g, v in d.items()}
-            for k, d in pooled.items()}
+            k: {
+                g: dict(
+                    median=float(np.median(np.concatenate(v))),
+                    p99=float(np.quantile(np.concatenate(v), 0.99)),
+                    max=float(np.concatenate(v).max()),
+                )
+                for g, v in d.items()
+            }
+            for k, d in pooled.items()
+        }
         r = res["results"][model]
-        print(model, "h_l2 median", {k: f"{v['h_l2']['median']:.2e}" for k, v in r.items()}, flush=True)
+        print(
+            model,
+            "h_l2 median",
+            {k: f"{v['h_l2']['median']:.2e}" for k, v in r.items()},
+            flush=True,
+        )
     Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
 
 

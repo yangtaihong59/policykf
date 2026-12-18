@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """High-precision Bayesian reference dev pool: audit and report (kept separate from the runner so it can be edited without changing runner source fingerprints).
 
-    python scripts/bayes_ref_dev_report.py audit     # KF accuracy cross-check and YH07 noise-spec audit
-    python scripts/bayes_ref_dev_report.py report    # Convergence judgment, figures, summary.json, REPORT.md
+python scripts/bayes_ref_dev_report.py audit     # KF accuracy cross-check and YH07 noise-spec audit
+python scripts/bayes_ref_dev_report.py report    # Convergence judgment, figures, summary.json, REPORT.md
 """
 
 from __future__ import annotations
@@ -71,9 +71,15 @@ def cmd_audit(out: Path) -> None:
             v = np.concatenate([r["v"] for r in rows])
             m, var = skew.exact_moments()
             alt = 5 * np.sqrt(2 / np.pi) * np.exp(gammaln(2.0) - gammaln(2.5)) / np.sqrt(0.4)
-            s.update(v_n=int(v.size), v_mean=float(v.mean()), v_var=float(v.var()),
-                     v_mean_se=float(v.std() / np.sqrt(v.size)), exact_mean=m, exact_var=var,
-                     mean_if_scale_2_over_nu=float(alt))
+            s.update(
+                v_n=int(v.size),
+                v_mean=float(v.mean()),
+                v_var=float(v.var()),
+                v_mean_se=float(v.std() / np.sqrt(v.size)),
+                exact_mean=m,
+                exact_var=var,
+                mean_if_scale_2_over_nu=float(alt),
+            )
         res[h] = s
         print(h, s, flush=True)
     # (5) 5 legacy homes: per-step true Q/R multipliers relative to Q0/R0 and frequencies (spec verification only).
@@ -92,10 +98,16 @@ def cmd_audit(out: Path) -> None:
             q, r = np.round(qs[:, a0:a1], 6), np.round(rs[:, a0:a1], 6)
             key = f"t{a0 + 1}-{a1}"
             info[key] = dict(
-                q_values={f"state{j}": {str(v): float((q[..., j] == v).mean())
-                                        for v in np.unique(q[..., j])} for j in range(4)},
-                r_values={f"ch{j}": {str(v): float((r[..., j] == v).mean())
-                                     for v in np.unique(r[..., j])} for j in range(2)},
+                q_values={
+                    f"state{j}": {
+                        str(v): float((q[..., j] == v).mean()) for v in np.unique(q[..., j])
+                    }
+                    for j in range(4)
+                },
+                r_values={
+                    f"ch{j}": {str(v): float((r[..., j] == v).mean()) for v in np.unique(r[..., j])}
+                    for j in range(2)
+                },
                 q_joint_all_states=bool(np.all(q == q[..., :1])),
                 r_joint_channels=bool(np.all(r == r[..., :1])),
             )

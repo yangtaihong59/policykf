@@ -175,6 +175,4 @@ def aorkf_run(
         )
         xs[:, k], Ps[:, k], l1[:, k], l2[:, k] = xkk, Pkk, lamda1, lamda2
         ERs[:, k], EPs[:, k] = E_R, E_Pk1k
-    return BaselineResult(
-        x=xs, P=Ps, diag={"lamda1": l1, "lamda2": l2, "E_R": ERs, "E_Pk1k": EPs}
-    )
+    return BaselineResult(x=xs, P=Ps, diag={"lamda1": l1, "lamda2": l2, "E_R": ERs, "E_Pk1k": EPs})

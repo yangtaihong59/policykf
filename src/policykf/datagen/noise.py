@@ -125,18 +125,18 @@ class NoiseSpec:
 class NoiseRealization:
     """Noise realization and per-step labels for B trajectories (see module docstring for conventions)."""
 
-    w: np.ndarray            # [B,T,nx] process noise
-    v: np.ndarray            # [B,T,nz] measurement perturbation (including AR, skew, and bias)
+    w: np.ndarray  # [B,T,nx] process noise
+    v: np.ndarray  # [B,T,nz] measurement perturbation (including AR, skew, and bias)
     meas_contam: np.ndarray  # [B,T,nz] bool
     proc_contam: np.ndarray  # [B,T] bool
-    q_scale: np.ndarray      # [B,T,nx] Q_true = Dq^{1/2} Q0 Dq^{1/2}
-    r_scale: np.ndarray      # [B,T,nz] R_true = Dr^{1/2} Rb Dr^{1/2}
-    bias_true: np.ndarray    # [B,T,nz]
-    family_id: np.ndarray    # [B] int64
-    ar_coef: np.ndarray      # [B] colored-noise AR coefficient (0 for white)
-    r_corr: np.ndarray       # [B] measurement channel correlation rho for off-diagonal Rb (default 0)
+    q_scale: np.ndarray  # [B,T,nx] Q_true = Dq^{1/2} Q0 Dq^{1/2}
+    r_scale: np.ndarray  # [B,T,nz] R_true = Dr^{1/2} Rb Dr^{1/2}
+    bias_true: np.ndarray  # [B,T,nz]
+    family_id: np.ndarray  # [B] int64
+    ar_coef: np.ndarray  # [B] colored-noise AR coefficient (0 for white)
+    r_corr: np.ndarray  # [B] measurement channel correlation rho for off-diagonal Rb (default 0)
     skew_precision: np.ndarray | None = None  # F8 Gamma precision; omitted by default
-    skew_shift: np.ndarray | None = None      # F8 delta*u on outlier channels only; omitted by default
+    skew_shift: np.ndarray | None = None  # F8 delta*u on outlier channels only; omitted by default
 
 
 # ---------------------------------------------------------------------------
@@ -266,8 +266,9 @@ def _draw_h4(rng: np.random.Generator, T: int) -> dict:
     return {"segments": segs, "sides": sides, "order": order}
 
 
-def noiseset(family: str, rng: np.random.Generator, model: TrackModel, T: int,
-             *, iid_only: bool = False) -> NoiseSpec:
+def noiseset(
+    family: str, rng: np.random.Generator, model: TrackModel, T: int, *, iid_only: bool = False
+) -> NoiseSpec:
     """Sample one parameter set within the given family.
 
     Args:
@@ -285,8 +286,9 @@ def noiseset(family: str, rng: np.random.Generator, model: TrackModel, T: int,
     if iid_only:
         if family != "F10":
             raise ValueError("iid_only is only valid for the no-combo sub-family of F10")
-        return NoiseSpec("F10", {"proc": _draw_mix(rng), "meas": _draw_mix(rng),
-                                 "combo": "none", "extra": {}})
+        return NoiseSpec(
+            "F10", {"proc": _draw_mix(rng), "meas": _draw_mix(rng), "combo": "none", "extra": {}}
+        )
     if family in ("F13", "F14"):
         return _draw_temporal_spec(family, rng, T)
     sig = _sigma_r(model)
@@ -412,44 +414,61 @@ def paper_specs(T: int | None = None) -> dict[str, NoiseSpec]:
 
     n = TL("P_KL")
     specs["P_KL"] = _paper(
-        "P_KL", n, 100,
+        "P_KL",
+        n,
+        100,
         f"{_PAPER_ROOT}/A_Novel_KullbackLeibler_Divergence_Minimization-Based_Adaptive_"
         "Students_t-Filter/main.m:21-24,100-111",
         "Paper uses q=1, P0=diag(100,100,100,100), ts=100; multipliers applied to this model's Q0/R0",
-        proc=_stationary(0.05, 1000.0), meas=_stationary(0.05, 1000.0),
+        proc=_stationary(0.05, 1000.0),
+        meas=_stationary(0.05, 1000.0),
     )
     n = TL("P_SSMFW")
     specs["P_SSMFW"] = _paper(
-        "P_SSMFW", n, 200,
+        "P_SSMFW",
+        n,
+        200,
         f"{_PAPER_ROOT}/MatlabcodesforthepaperANovelOutlier-RobustKalmanFilteringFramework"
         "basedonStatisticalSimilarityMeasure/main_data.m:13,21-24",
         "Paper uses q=1, ts=200; multipliers applied to this model's Q0/R0",
-        proc=_stationary(0.05, 100.0), meas=_stationary(0.05, 500.0),
+        proc=_stationary(0.05, 100.0),
+        meas=_stationary(0.05, 500.0),
     )
     n = TL("P_AORKF")
     specs["P_AORKF"] = _paper(
-        "P_AORKF", n, 200,
+        "P_AORKF",
+        n,
+        200,
         f"{_PAPER_ROOT}/CodeonStatisticalSimilarityMeasureSSM-basedAdaptiveRobustKF/Code on "
         "Statistical Similarity MeasureSSM-based Adaptive Robust KF/main.m:73-98",
         "Matches this model (q=0.5, r=100, P0=diag(1e4,1e4,100,100), ts=200)",
-        proc=_stationary(0.05, 1000.0), meas=_stationary(0.10, 1000.0),
+        proc=_stationary(0.05, 1000.0),
+        meas=_stationary(0.10, 1000.0),
     )
     half = 500
     specs["P_MULTI"] = _paper(
-        "P_MULTI", 1000, 1000,
+        "P_MULTI",
+        1000,
+        1000,
         f"{_PAPER_ROOT}/AdemocodeforthepaperAnovelmultiple-outlier-robustKalmanfilter/Demo code "
         "for the paper ''A novel multiple-outlier-robust Kalman filter''/main.m:94-170",
         "Paper uses q=1; joint process/measurement outliers for first 500 steps, independent x/y-axis outliers for last 500 steps; fixed T=1000",
-        proc=_side((0, half), ((0.03, 0.03), (0.03, 0.10)), ((300.0, 300.0), (300.0, 400.0)),
-                   (True, False)),
-        meas=_side((0, half), ((0.03, 0.03), (0.03, 0.10)), ((500.0, 500.0), (500.0, 300.0)),
-                   (True, False)),
-        proc_groups=(0, 1, 0, 1), meas_groups=(0, 1), T_required=1000,
+        proc=_side(
+            (0, half), ((0.03, 0.03), (0.03, 0.10)), ((300.0, 300.0), (300.0, 400.0)), (True, False)
+        ),
+        meas=_side(
+            (0, half), ((0.03, 0.03), (0.03, 0.10)), ((500.0, 500.0), (500.0, 300.0)), (True, False)
+        ),
+        proc_groups=(0, 1, 0, 1),
+        meas_groups=(0, 1),
+        T_required=1000,
     )
     n = TL("P_GST")
     q4 = (0, n // 4, n // 2, 3 * n // 4)
     specs["P_GST"] = _paper(
-        "P_GST", n, 400,
+        "P_GST",
+        n,
+        400,
         f"{_PAPER_ROOT}/MatlabCodesforthepaperAnovelrobustGaussian-Studentstmixturedistribution"
         "basedKalmanfilter/Matlab Codes for the paper ``A novel robust Gaussian-Student's t "
         "mixture distribution based Kalman filter''/main.m:20-28,68-110",
@@ -460,55 +479,80 @@ def paper_specs(T: int | None = None) -> dict[str, NoiseSpec]:
     )
     n = TL("P_COLORED")
     specs["P_COLORED"] = _paper(
-        "P_COLORED", n, 100,
+        "P_COLORED",
+        n,
+        100,
         f"{_PAPER_ROOT}/Robust_Gaussian_Approximate_Filter_and_Smoother_with_Colored_Heavy-Tailed_"
         "Measurement_Noise_Huang_Yulong/Acta_Automatica_Sinica_MATLAB/main.m:18-35,97-110",
         "Paper uses 5-state nonlinear tracking (range Cr=10 m, bearing), ts=100; here AR coef 0.5 and "
         "driving noise 95% N(0,R0)+5% N(0,100R0) are applied to this linear model; paper draws initial "
         "v from the mixture, here v_{-1}=0",
-        proc=_CLEAN, meas=_stationary(0.05, 100.0), ar=0.5,
+        proc=_CLEAN,
+        meas=_stationary(0.05, 100.0),
+        ar=0.5,
     )
     n = TL("P_INACCQR")
     specs["P_INACCQR"] = _paper(
-        "P_INACCQR", n, 1000,
+        "P_INACCQR",
+        n,
+        1000,
         f"{_PAPER_ROOT}/MatlabcodeforthepaperANovelAdaptiveKalmanFilterwithInaccurateProcessand"
         "MeasurementNoiseCovarianceMatrices/Matlab code for the paper 'A Novel Adaptive Kalman "
         "Filter with Inaccurate Process and Measurement Noise Covariance Matrices'/main.m:13-18,"
         "64-66",
         "Paper uses q=1, R1=100*[1 0.5;0.5 1], x0=[100,100,10,10], P0=diag(100); scales applied to "
         "this model's Q0 and R0 with correlation rho=0.5",
-        proc=_CLEAN, meas=_CLEAN, qcos=(6.5, 0.5), rcos=(0.1, 0.05), r_corr=0.5,
+        proc=_CLEAN,
+        meas=_CLEAN,
+        qcos=(6.5, 0.5),
+        rcos=(0.1, 0.05),
+        r_corr=0.5,
     )
     n = TL("P_SWVB")
     specs["P_SWVB"] = _paper(
-        "P_SWVB", n, 1000,
+        "P_SWVB",
+        n,
+        1000,
         f"{_PAPER_ROOT}/ImplementationcodesforthepaperASlideWindowVariationalAdaptiveKalman"
         "Filter/main.m:13-18,24,55-57",
         "Paper uses q=1, Q_s=10, cos(0.5*2*pi*t/ts)=cos(pi*t/ts), R1 corr 0.5, x0=[100,100,10,10]; "
         "scales applied to this model's Q0 and R0 with correlation rho=0.5",
-        proc=_CLEAN, meas=_CLEAN, qcos=(65.0, 5.0), rcos=(0.1, 0.05), r_corr=0.5,
+        proc=_CLEAN,
+        meas=_CLEAN,
+        qcos=(65.0, 5.0),
+        rcos=(0.1, 0.05),
+        r_corr=0.5,
     )
     n = TL("P_SWT")
     specs["P_SWT"] = _paper(
-        "P_SWT", n, 5000,
+        "P_SWT",
+        n,
+        5000,
         f"{_PAPER_ROOT}/MatlabcodeofASlidingWindowVariationalOutlier-RobustKalmanFilterbasedon"
         "StudentstNoiseModelling/Matlab code of A Sliding Window Variational Outlier-Robust "
         "Kalman Filter based on Student's t Noise Modelling/main_data.m:22-33,43-58",
         "Matches this model (q=0.5, r=100); paper uses stationary contamination over ts=5000, evaluated up to 1000 steps",
-        proc=_stationary(0.10, 100.0), meas=_stationary(0.10, 100.0),
+        proc=_stationary(0.10, 100.0),
+        meas=_stationary(0.10, 100.0),
     )
     n = TL("P_BIAS")
-    s2 = int(math.ceil(n / 3)) - 1       # First step with t = k+1 >= n/3
-    s3 = int(math.floor(2 * n / 3))      # First step with t = k+1 > 2n/3
+    s2 = int(math.ceil(n / 3)) - 1  # First step with t = k+1 >= n/3
+    s3 = int(math.floor(2 * n / 3))  # First step with t = k+1 > 2n/3
     specs["P_BIAS"] = _paper(
-        "P_BIAS", n, 10000,
+        "P_BIAS",
+        n,
+        10000,
         f"{_PAPER_ROOT}/MatlabcodeforthepaperANewRobustKalmanFilterwithAdaptiveEstimateofTime-"
         "VaryingMeasurementBias/main.m:10-19,55-72",
         "Paper uses scalar model F=0.5, Q=100, R0=100, Nk=10000; here process noise uses this model's Q0, "
         "measurement is 90% N(0,R0)+10% N(0,100R0) plus bias 10->30->10 m (three equal thirds), evaluated up to 1000 steps",
-        proc=_CLEAN, meas=_stationary(0.10, 100.0),
-        bias={"starts": (s2, s3), "levels": ((10.0, 10.0), (30.0, 30.0), (10.0, 10.0)),
-              "ramp_len": 1},
+        proc=_CLEAN,
+        meas=_stationary(0.10, 100.0),
+        bias={
+            "starts": (s2, s3),
+            "levels": ((10.0, 10.0), (30.0, 30.0), (10.0, 10.0)),
+            "ramp_len": 1,
+        },
     )
     return specs
 
@@ -523,10 +567,17 @@ def _canon(spec: NoiseSpec, model: TrackModel, T: int) -> dict:
     f, p = spec.family, spec.params
     nx, nz = model.nx, model.nz
     c: dict[str, Any] = {
-        "proc": _CLEAN, "meas": _CLEAN,
-        "proc_groups": (0,) * nx, "meas_groups": (0,) * nz,
-        "qcos": (1.0, 0.0), "rcos": (1.0, 0.0),
-        "bias": None, "tri": None, "ar": 0.0, "skew": None, "r_corr": 0.0,
+        "proc": _CLEAN,
+        "meas": _CLEAN,
+        "proc_groups": (0,) * nx,
+        "meas_groups": (0,) * nz,
+        "qcos": (1.0, 0.0),
+        "rcos": (1.0, 0.0),
+        "bias": None,
+        "tri": None,
+        "ar": 0.0,
+        "skew": None,
+        "r_corr": 0.0,
     }
 
     def bias_of(b: dict) -> dict:
@@ -548,8 +599,9 @@ def _canon(spec: NoiseSpec, model: TrackModel, T: int) -> dict:
     elif f == "F4":
         for side in ("proc", "meas"):
             s = p[side]
-            c[side] = _side(s["starts"], tuple((x,) for x in s["p"]),
-                            tuple((x,) for x in s["kappa"]))
+            c[side] = _side(
+                s["starts"], tuple((x,) for x in s["p"]), tuple((x,) for x in s["kappa"])
+            )
     elif f == "F5":
         c["bias"] = bias_of(p)
     elif f in ("F6", "H2"):
@@ -583,10 +635,12 @@ def _canon(spec: NoiseSpec, model: TrackModel, T: int) -> dict:
         segs = p["segments"]
         starts = tuple(int(s[0]) for s in segs)
         # Process and measurement use separate segment schedules sharing kappa; inactive side has p = 0.
-        c["meas"] = _side(starts, tuple((float(s[1]),) for s in segs),
-                          tuple((float(s[3]),) for s in segs))
-        c["proc"] = _side(starts, tuple((float(s[2]),) for s in segs),
-                          tuple((float(s[3]),) for s in segs))
+        c["meas"] = _side(
+            starts, tuple((float(s[1]),) for s in segs), tuple((float(s[3]),) for s in segs)
+        )
+        c["proc"] = _side(
+            starts, tuple((float(s[2]),) for s in segs), tuple((float(s[3]),) for s in segs)
+        )
     else:
         raise ValueError(f"Unknown noise family {f!r}")
     return c
@@ -605,12 +659,12 @@ def _pad(rows: list, fill: float, dtype: type = np.float64) -> np.ndarray:
 
 def _sidesched(sides: list[dict], T: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Piecewise contamination -> per-step (p [B,T,G], kappa [B,T,G], joint [B,T])."""
-    starts = _pad([s["starts"] for s in sides], fill=T, dtype=np.int64)       # [B,S]
-    p = _pad([s["p"] for s in sides], fill=0.0)                                # [B,S,G]
+    starts = _pad([s["starts"] for s in sides], fill=T, dtype=np.int64)  # [B,S]
+    p = _pad([s["p"] for s in sides], fill=0.0)  # [B,S,G]
     kappa = _pad([s["kappa"] for s in sides], fill=1.0)
-    joint = _pad([s["joint"] for s in sides], fill=True, dtype=bool)           # [B,S]
+    joint = _pad([s["joint"] for s in sides], fill=True, dtype=bool)  # [B,S]
     k = np.arange(T)
-    seg = (starts[:, None, :] <= k[None, :, None]).sum(-1) - 1                 # [B,T]
+    seg = (starts[:, None, :] <= k[None, :, None]).sum(-1) - 1  # [B,T]
     p_k = np.take_along_axis(p, seg[:, :, None], axis=1)
     kappa_k = np.take_along_axis(kappa, seg[:, :, None], axis=1)
     joint_k = np.take_along_axis(joint, seg, axis=1)
@@ -635,13 +689,15 @@ def _biassched(canons: list[dict], T: int, nz: int) -> np.ndarray:
     bs = [c["bias"] or zero for c in canons]
     levels = [tuple(b["levels"]) for b in bs]
     S = max(len(lv) for lv in levels)
-    levels = np.stack([np.asarray(lv + (lv[-1],) * (S - len(lv)), dtype=np.float64)
-                       for lv in levels])                                       # [B,S,nz]
-    starts = np.asarray([tuple(b["starts"]) + (T,) * (S - len(b["levels"])) for b in bs],
-                        dtype=np.float64).reshape(B, S - 1)                   # [B,S-1]
+    levels = np.stack(
+        [np.asarray(lv + (lv[-1],) * (S - len(lv)), dtype=np.float64) for lv in levels]
+    )  # [B,S,nz]
+    starts = np.asarray(
+        [tuple(b["starts"]) + (T,) * (S - len(b["levels"])) for b in bs], dtype=np.float64
+    ).reshape(B, S - 1)  # [B,S-1]
     ramp = np.asarray([max(int(b["ramp_len"]), 1) for b in bs], dtype=np.float64)
     frac = np.clip((k[None, :, None] - starts[:, None, :] + 1.0) / ramp[:, None, None], 0.0, 1.0)
-    step = np.diff(levels, axis=1)                                             # [B,S-1,nz]
+    step = np.diff(levels, axis=1)  # [B,S-1,nz]
     bias = levels[:, None, 0, :] + np.einsum("bts,bsn->btn", frac, step)
     tri_amp = np.zeros((B, nz))
     tri_phase = np.zeros((B, nz))
@@ -673,10 +729,9 @@ def mean_contam_rate(spec: NoiseSpec, model: TrackModel, T: int) -> tuple[float,
     """
     if spec.family == "F13":
         p, side = spec.params["p"], spec.params["side"]
-        return (p if side in ("meas", "both") else 0.,
-                p if side in ("proc", "both") else 0.)
+        return (p if side in ("meas", "both") else 0.0, p if side in ("proc", "both") else 0.0)
     if spec.family == "F14":
-        return 0., 0.
+        return 0.0, 0.0
     c = _canon(spec, model, T)
     rp = _sidesched([c["meas"]], T)[0]
     qp = _sidesched([c["proc"]], T)[0]
@@ -689,7 +744,8 @@ def noisegen(
     T: int,
     B: int,
     rng: np.random.Generator,
-    *, with_latents: bool = False,
+    *,
+    with_latents: bool = False,
 ) -> NoiseRealization:
     """Generate B length-T process/measurement noise realizations and per-step labels from spec.
 
@@ -727,19 +783,20 @@ def noisegen(
     rho = np.asarray([float(c["r_corr"]) for c in canons])
 
     # Process noise: w_k = Dq^{1/2} * utchol(Q0) * eps
-    pcontam, pscale = _mixdraw(rng, qp, qk, qj)                           # [B,T,Gq]
-    q_scale = qc[:, :, None] * pscale[:, :, qgroups]                       # [B,T,nx]
+    pcontam, pscale = _mixdraw(rng, qp, qk, qj)  # [B,T,Gq]
+    q_scale = qc[:, :, None] * pscale[:, :, qgroups]  # [B,T,nx]
     proc_contam = pcontam.any(axis=-1)
     w = np.sqrt(q_scale) * (rng.standard_normal((B, T, nx)) @ utchol(model.Q0).T)
 
     # Measurement driving noise: e_k = Dr^{1/2} * utchol(Rb) * eps, where Rb may carry correlation rho
-    mcontam, mscale = _mixdraw(rng, rp, rk, rj)                           # [B,T,Gr]
+    mcontam, mscale = _mixdraw(rng, rp, rk, rj)  # [B,T,Gr]
     meas_contam = mcontam[:, :, rgroups]
-    r_scale = rc[:, :, None] * mscale[:, :, rgroups]                       # [B,T,nz]
+    r_scale = rc[:, :, None] * mscale[:, :, rgroups]  # [B,T,nz]
     sr = np.sqrt(np.diag(model.R0))
-    rhos, irho = np.unique(rho, return_inverse=True)                      # Typically a single value
-    Lr = np.stack([utchol(sr[:, None] * ((1.0 - r) * np.eye(nz) + r) * sr[None, :])
-                   for r in rhos])[irho]                                   # [B,nz,nz]
+    rhos, irho = np.unique(rho, return_inverse=True)  # Typically a single value
+    Lr = np.stack([utchol(sr[:, None] * ((1.0 - r) * np.eye(nz) + r) * sr[None, :]) for r in rhos])[
+        irho
+    ]  # [B,nz,nz]
     eps = np.einsum("bij,btj->bti", Lr, rng.standard_normal((B, T, nz)))
     e = np.sqrt(r_scale) * eps
 
@@ -779,7 +836,8 @@ def noisegen(
         family_id=np.full(B, FAMILY_IDS[family], dtype=np.int64),
         ar_coef=ar,
         r_corr=rho,
-        skew_precision=skew_precision, skew_shift=skew_shift,
+        skew_precision=skew_precision,
+        skew_shift=skew_shift,
     )
 
 

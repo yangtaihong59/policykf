@@ -30,7 +30,9 @@ def fixed_errors(err2_pos: np.ndarray, finite: np.ndarray | None = None) -> np.n
         valid &= finite
     return np.where(valid[:, None], ep, np.inf)
 
-def position_metrics(err2_pos: np.ndarray, finite: np.ndarray | None = None
+
+def position_metrics(
+    err2_pos: np.ndarray, finite: np.ndarray | None = None
 ) -> dict[str, int | float]:
     """Compute ARMSE, MSE, trajectory RMSE median/P95, and failure counts under fixed denominator n."""
     ep = fixed_errors(err2_pos, finite)
@@ -38,10 +40,17 @@ def position_metrics(err2_pos: np.ndarray, finite: np.ndarray | None = None
     valid = np.isfinite(ep).all(1)
     rmse = np.sqrt(ep.mean(1))
     tail = np.sqrt(ep[:, -50:].mean(1))
-    return dict(n=n, T=steps, armse_m=float(np.sqrt(ep.mean(0)).mean()), mse_m2=float(ep.mean()),
+    return dict(
+        n=n,
+        T=steps,
+        armse_m=float(np.sqrt(ep.mean(0)).mean()),
+        mse_m2=float(ep.mean()),
         rmse_median_m=float(np.median(rmse)),
-        rmse_p95_m=float(np.sort(rmse)[math.ceil(0.95 * n) - 1]), n_nonfinite=int((~valid).sum()),
-        n_divergent=int((~valid | ~np.isfinite(tail) | (tail > 100)).sum()),)
+        rmse_p95_m=float(np.sort(rmse)[math.ceil(0.95 * n) - 1]),
+        n_nonfinite=int((~valid).sum()),
+        n_divergent=int((~valid | ~np.isfinite(tail) | (tail > 100)).sum()),
+    )
+
 
 def recovery_step(extra_err2: np.ndarray) -> int:
     """Return first post-peak step where 3 consecutive steps stay <= 10% of peak in the window, or 101 if unrecovered."""
@@ -56,6 +65,7 @@ def recovery_step(extra_err2: np.ndarray) -> int:
             return k
     return 101
 
+
 def recovery_steps(err2_pos: np.ndarray, baseline_err2: np.ndarray) -> np.ndarray:
     """Compute per-trajectory E8 recovery steps from the 101-step extra squared error starting at step 100 (index 99)."""
     ep, base = np.asarray(err2_pos), np.asarray(baseline_err2)
@@ -65,14 +75,19 @@ def recovery_steps(err2_pos: np.ndarray, baseline_err2: np.ndarray) -> np.ndarra
         extra = (ep - base)[:, 99:200]
     return np.asarray([recovery_step(curve) for curve in extra], dtype=np.int16)
 
+
 def recovery_metrics(steps: np.ndarray) -> dict[str, int | float | str]:
     """Summarize unrecovered count, mean/median steps (retaining 101 for unrecovered), and unrecovered trajectory IDs."""
     values = np.asarray(steps)
     if values.ndim != 1 or not len(values) or np.any((values < 0) | (values > 101)):
         raise ValueError("Recovery steps must be non-empty [n] in range 0..101")
-    return dict(unrecovered=int((values == 101).sum()),
-        recovery_median_steps=float(np.median(values)), recovery_mean_steps=float(values.mean()),
-        unrecovered_ids=";".join(map(str, np.flatnonzero(values == 101))),)
+    return dict(
+        unrecovered=int((values == 101).sum()),
+        recovery_median_steps=float(np.median(values)),
+        recovery_mean_steps=float(values.mean()),
+        unrecovered_ids=";".join(map(str, np.flatnonzero(values == 101))),
+    )
+
 
 def _solve_nees(cov: np.ndarray, err: np.ndarray, ids: np.ndarray, out: np.ndarray) -> int:
     """Solve a finite SPD sub-batch; a single singular point marks only that point invalid."""
@@ -83,13 +98,16 @@ def _solve_nees(cov: np.ndarray, err: np.ndarray, ids: np.ndarray, out: np.ndarr
             return 1
         mid = len(ids) // 2
         return _solve_nees(cov[:mid], err[:mid], ids[:mid], out) + _solve_nees(
-            cov[mid:], err[mid:], ids[mid:], out)
+            cov[mid:], err[mid:], ids[mid:], out
+        )
     with np.errstate(over="ignore", invalid="ignore"):
         values = np.einsum("bi,bi->b", err, solved)
     out.ravel()[ids] = np.where(np.isfinite(values), values, np.inf)
     return 0
 
-def nees(error: np.ndarray, covariance: np.ndarray, diagnostics: dict[str, int] | None = None
+
+def nees(
+    error: np.ndarray, covariance: np.ndarray, diagnostics: dict[str, int] | None = None
 ) -> np.ndarray:
     """Compute pointwise NEES = e^T P^(-1) e, recording +inf for non-finite or non-SPD points."""
     e, cov = np.asarray(error), np.asarray(covariance)
@@ -106,18 +124,35 @@ def nees(error: np.ndarray, covariance: np.ndarray, diagnostics: dict[str, int] 
         if good.any():
             rejected = _solve_nees(mat[good], vec[good], ids[good], out)
     if diagnostics is not None:
-        counts = dict(total_points=out.size, nonfinite_input_points=int((~finite).sum()),
-            singular_solve_points=rejected, invalid_nees_points=int((~np.isfinite(out)).sum()),)
+        counts = dict(
+            total_points=out.size,
+            nonfinite_input_points=int((~finite).sum()),
+            singular_solve_points=rejected,
+            invalid_nees_points=int((~np.isfinite(out)).sum()),
+        )
         for key, value in counts.items():
             diagnostics[key] = diagnostics.get(key, 0) + value
     return out
 
-def consistency_arrays(x: np.ndarray, p_plus: np.ndarray, p_rep: np.ndarray, truth: np.ndarray
+
+def consistency_arrays(
+    x: np.ndarray, p_plus: np.ndarray, p_rep: np.ndarray, truth: np.ndarray
 ) -> np.ndarray:
     """Return [..., 4] NEES channels in order: P_plus position/full, P_rep position/full."""
     error = np.asarray(x) - np.asarray(truth)
-    return np.stack([nees(err, cov) for err, cov in ((error[..., :2], p_plus[..., :2, :2]),
-                (error, p_plus), (error[..., :2], p_rep[..., :2, :2]), (error, p_rep),)], -1,)
+    return np.stack(
+        [
+            nees(err, cov)
+            for err, cov in (
+                (error[..., :2], p_plus[..., :2, :2]),
+                (error, p_plus),
+                (error[..., :2], p_rep[..., :2, :2]),
+                (error, p_rep),
+            )
+        ],
+        -1,
+    )
+
 
 def consistency_metrics(values: np.ndarray, dof: int) -> dict[str, int | float]:
     """Summarize ANEES, chi-square coverage, order-statistic median/P95, and invalid count over fixed n*T."""
@@ -127,10 +162,16 @@ def consistency_metrics(values: np.ndarray, dof: int) -> dict[str, int | float]:
     v = np.where(np.isfinite(v), v, np.inf)
     flat = np.sort(v.ravel())
     lo, hi = chi2.ppf([0.025, 0.975], dof)
-    return dict(dof=dof, n=len(v), T=v.shape[1], denominator=v.size, anees=float(v.mean()),
+    return dict(
+        dof=dof,
+        n=len(v),
+        T=v.shape[1],
+        denominator=v.size,
+        anees=float(v.mean()),
         anees_over_dof=float(v.mean() / dof),
         coverage95_upper=float((v <= chi2.ppf(0.95, dof)).mean()),
         coverage95_central=float(((v >= lo) & (v <= hi)).mean()),
         nees_median=float(flat[math.ceil(0.5 * len(flat)) - 1]),
         nees_p95=float(flat[math.ceil(0.95 * len(flat)) - 1]),
-        invalid_points=int((~np.isfinite(v)).sum()),)
+        invalid_points=int((~np.isfinite(v)).sum()),
+    )

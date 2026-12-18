@@ -111,7 +111,9 @@ def table(scores, counts, divs):
 
 def tuning(base):
     frozen = read(base / "frozen.json")
-    lines = "|Method|Default Params|Tuned Params|Tuning Median (Default -> Best)|\n|---|---|---|---:|\n"
+    lines = (
+        "|Method|Default Params|Tuned Params|Tuning Median (Default -> Best)|\n|---|---|---|---:|\n"
+    )
     for name, p in DEFAULT.items():
         if not p:
             continue

@@ -1,4 +1,5 @@
 """Report P3's 15-family tuned transfer comparison separately; primary results reuse original per-cell aggregation and bootstrap."""
+
 import json
 
 from pool_o import CELLS, FORMAL, INDEX, OUT, N, base
@@ -22,8 +23,15 @@ def prior_tuned():
         block = max(1, min(16, 4000 // T))
         for start in range(0, N, block):
             for cfg in PT:
-                jobs.append(dict(config=cfg, cell=c, start=start, stop=min(start+block, N),
-                                 out=str(OUT / "pt")))
+                jobs.append(
+                    dict(
+                        config=cfg,
+                        cell=c,
+                        start=start,
+                        stop=min(start + block, N),
+                        out=str(OUT / "pt"),
+                    )
+                )
     jobs.sort(key=lambda j: (-cells[j["cell"]]["T"], j["start"], j["config"]["id"]))
     workers, _ = rollout.worker_budget(24, len(jobs))
     run_batch("pt", vb_eval.work, [(j,) for j in jobs], workers, init_vb, (cells,), out=OUT)
@@ -42,25 +50,41 @@ def reduce_o(cell):
         if "problem" in arrays:
             raise ValueError((cell, key, arrays["problem"]))
         m = agg.position_metrics(arrays["err"])
-        item["rows"].append(dict(cell=cell, src="pt:" + cfg["id"][3:], n=N, T=T,
-                                 armse_m=m["armse_m"], n_nonfinite=m["n_nonfinite"],
-                                 n_divergent=m["n_divergent"]))
+        item["rows"].append(
+            dict(
+                cell=cell,
+                src="pt:" + cfg["id"][3:],
+                n=N,
+                T=T,
+                armse_m=m["armse_m"],
+                n_nonfinite=m["n_nonfinite"],
+                n_divergent=m["n_divergent"],
+            )
+        )
     data = Preview(item["rows"])
     data.pt = PT
     best = data.bestpt(cell)
-    item["pt"] = dict(cell=cell, best_pt=best, best_pt_armse=data.a(best, cell),
-                      best_pt_div=data.rows[best, cell]["n_divergent"] if best else None)
+    item["pt"] = dict(
+        cell=cell,
+        best_pt=best,
+        best_pt_armse=data.a(best, cell),
+        best_pt_div=data.rows[best, cell]["n_divergent"] if best else None,
+    )
     assert len(data.rows) == 80 and len(data.ids("VBd")) == 21
     return item
 
 
 def write_report(rows, pts, filename):
     main, div, _ = tables(rows, [])
-    pt_table = table(["Condition", "T", "Best 15-family tuned config", "ARMSE (m)", "Divergent"],
-                     [[*short(r["cell"]), r["best_pt"], r["best_pt_armse"], r["best_pt_div"]] for r in pts])
+    pt_table = table(
+        ["Condition", "T", "Best 15-family tuned config", "ARMSE (m)", "Divergent"],
+        [[*short(r["cell"]), r["best_pt"], r["best_pt_armse"], r["best_pt_div"]] for r in pts],
+    )
     if FORMAL:
-        ci = table(["Condition", "T", "W64 / best54", "W64 / Best default VB"],
-                   [[*short(r["cell"]), interval(r, "best54"), interval(r, "default_vb")] for r in rows])
+        ci = table(
+            ["Condition", "T", "W64 / best54", "W64 / Best default VB"],
+            [[*short(r["cell"]), interval(r, "best54"), interval(r, "default_vb")] for r in rows],
+        )
         note = f"""2000 paired trajectory bootstrap resamples per cell, holding per-cell references and 5 model seeds fixed. Cell indices 22-27 follow the original formal CI and verdict rules.
 
 {ci}
@@ -68,7 +92,9 @@ def write_report(rows, pts, filename):
 {counts(rows)}"""
     else:
         note = "Only 16 trajectories per cell for pipeline and plot verification; not indicative of formal results."
-    (OUT / "REPORT.md").write_text(f"""# U6-O, U7-O, U8-O {'Formal Evaluation' if FORMAL else 'Preview'}
+    (
+        OUT / "REPORT.md"
+    ).write_text(f"""# U6-O, U7-O, U8-O {"Formal Evaluation" if FORMAL else "Preview"}
 
 Samples exclusively from O1a, O1b, O2a, O2b, O3a, O3b, O4a, O4b ({N} trajectories/cell). See [notes](../../RESULT.md) for mechanisms/seeds and [label counts](label-counts.csv) for per-cell checks.
 
@@ -107,6 +133,7 @@ if __name__ == "__main__":
     agg.write_csv(OUT / "pt-best.csv", pts)
     agg.write_csv(OUT / name, rows)
     from fig5 import draw
+
     draw(OUT / name, OUT / "fig5-right.png")
     write_report(rows, pts, name)
     print("REPORT", OUT / "REPORT.md")

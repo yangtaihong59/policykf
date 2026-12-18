@@ -5,6 +5,7 @@ while run_replica can cast the network to FP64 to isolate C rounding from networ
 KF computations are always FP64. Legacy L4-plain is kept only as a C test network fixture without
 expanding core's active model contract. See the P6 report for field-by-field bitwise migration checks.
 """
+
 from __future__ import annotations
 
 import copy
@@ -41,12 +42,18 @@ class PlainStack(PolicyKFNet):
         layers = cfg.pop("gru_layers")
         # Single-layer loader validates remaining config keys and rejects unknown fields; does not alter active contract.
         base = net_from_config(cfg)
-        super().__init__(hidden=base.hidden, layers=1, cal_hidden=base.cal_hidden,
-                         bias_clip=base.bias_clip, feature_p_ref_diag=base.feature_p_ref_diag,
-                         loss_mse_reference=base.loss_mse_reference)
+        super().__init__(
+            hidden=base.hidden,
+            layers=1,
+            cal_hidden=base.cal_hidden,
+            bias_clip=base.bias_clip,
+            feature_p_ref_diag=base.feature_p_ref_diag,
+            loss_mse_reference=base.loss_mse_reference,
+        )
         self.layers = layers
-        self.gru_stack = nn.ModuleList(nn.GRUCell(self.hidden, self.hidden)
-                                       for _ in range(layers - 1))
+        self.gru_stack = nn.ModuleList(
+            nn.GRUCell(self.hidden, self.hidden) for _ in range(layers - 1)
+        )
 
     def forward(self, feat, h):
         old = h.split(self.hidden, dim=-1)
@@ -54,13 +61,22 @@ class PlainStack(PolicyKFNet):
         for i, cell in enumerate(self.gru_stack):
             hs.append(cell(hs[-1], old[i + 1]))
         r = hs[-1]
-        a_lam, a_alpha, a_db, a_s = (self.head_lam(r), self.head_alpha(r),
-                                    self.head_db(r), self.head_s(r))
-        gamma = 3.0 * torch.tanh(self.head_cal(self.cal_mlp(
-            torch.cat((r.detach(), feat.detach()), dim=-1))))
-        return NetOut(math.log(1e-3) * shifted_unit(a_lam),
-                      math.log(1e3) * shifted_unit(a_alpha), torch.tanh(a_db),
-                      3.0 * torch.tanh(a_s), gamma), torch.cat(hs, dim=-1)
+        a_lam, a_alpha, a_db, a_s = (
+            self.head_lam(r),
+            self.head_alpha(r),
+            self.head_db(r),
+            self.head_s(r),
+        )
+        gamma = 3.0 * torch.tanh(
+            self.head_cal(self.cal_mlp(torch.cat((r.detach(), feat.detach()), dim=-1)))
+        )
+        return NetOut(
+            math.log(1e-3) * shifted_unit(a_lam),
+            math.log(1e3) * shifted_unit(a_alpha),
+            torch.tanh(a_db),
+            3.0 * torch.tanh(a_s),
+            gamma,
+        ), torch.cat(hs, dim=-1)
 
 
 def load_net(path: str, dtype=torch.float32):
@@ -82,31 +98,59 @@ def load_net(path: str, dtype=torch.float32):
 
 
 def track_model(it) -> TrackModel:
-    return TrackModel(F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0=np.zeros(4),
-                      T=1.0, nx=4, nz=2)
+    return TrackModel(
+        F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0=np.zeros(4), T=1.0, nx=4, nz=2
+    )
 
 
 def _run(it, net, influence_cap=None):
     hidden = []
     # Hook records hidden states needed for C parity without altering network, outputs, or recurrence.
-    handle = net.register_forward_hook(lambda module, args, result:
-                                       hidden.append(result[1].detach().double().cpu().numpy()))
-    push = None if it.push_k < 0 else EvalPush(it.push_k,
-                torch.as_tensor(np.asarray(it.push_dx)[None], dtype=torch.float64), it.push_scale)
+    handle = net.register_forward_hook(
+        lambda module, args, result: hidden.append(result[1].detach().double().cpu().numpy())
+    )
+    push = (
+        None
+        if it.push_k < 0
+        else EvalPush(
+            it.push_k,
+            torch.as_tensor(np.asarray(it.push_dx)[None], dtype=torch.float64),
+            it.push_scale,
+        )
+    )
     run_net = net
     if os.environ.get("POLICYKF_C_LEGACY_P_REF") == "1":
         run_net = copy.copy(net)
         run_net.r_train = float(it.R0[0, 0])
     try:
         with torch.inference_mode():
-            out = run(run_net, track_model(it), it.z[None], it.x0_hat[None],
-                      RunConfig(influence_cap=influence_cap), push=push)
+            out = run(
+                run_net,
+                track_model(it),
+                it.z[None],
+                it.x0_hat[None],
+                RunConfig(influence_cap=influence_cap),
+                push=push,
+            )
     finally:
         handle.remove()
-    record = {k: getattr(out, attr)[0].double().numpy() for k, attr in
-              (("x", "x"), ("P", "P"), ("P_rep", "P_rep"), ("b", "b"), ("lam", "lam_act"),
-               ("alpha", "alpha"), ("s", "s"), ("log_gamma", "log_gamma"), ("feat", "feat"))}
-    record["log_s"] = out.feedback[0, :, -2:].numpy()  # Raw EMA value; do not compute log(exp(log_s))
+    record = {
+        k: getattr(out, attr)[0].double().numpy()
+        for k, attr in (
+            ("x", "x"),
+            ("P", "P"),
+            ("P_rep", "P_rep"),
+            ("b", "b"),
+            ("lam", "lam_act"),
+            ("alpha", "alpha"),
+            ("s", "s"),
+            ("log_gamma", "log_gamma"),
+            ("feat", "feat"),
+        )
+    }
+    record["log_s"] = out.feedback[
+        0, :, -2:
+    ].numpy()  # Raw EMA value; do not compute log(exp(log_s))
     record["h"] = np.concatenate(hidden)
     return record
 
@@ -127,10 +171,23 @@ def net_eval(ckpt: str, feats: np.ndarray, h_in: np.ndarray, dtype=torch.float32
     outs, h_out = np.empty((len(feats), 10)), np.empty_like(h_in)
     with torch.inference_mode():
         for t in range(len(feats)):
-            out, h = net(torch.as_tensor(feats[t:t + 1], dtype=dtype),
-                         torch.as_tensor(h_in[t:t + 1], dtype=dtype))
-            outs[t] = torch.cat([out.log_lam[0], out.log_alpha[0], out.db_tilde[0],
-                                 out.log_s[0], out.log_gamma[0]]).double().numpy()
+            out, h = net(
+                torch.as_tensor(feats[t : t + 1], dtype=dtype),
+                torch.as_tensor(h_in[t : t + 1], dtype=dtype),
+            )
+            outs[t] = (
+                torch.cat(
+                    [
+                        out.log_lam[0],
+                        out.log_alpha[0],
+                        out.db_tilde[0],
+                        out.log_s[0],
+                        out.log_gamma[0],
+                    ]
+                )
+                .double()
+                .numpy()
+            )
             h_out[t] = h[0].double().numpy()
     return outs, h_out
 

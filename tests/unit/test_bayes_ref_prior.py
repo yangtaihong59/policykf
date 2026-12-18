@@ -21,7 +21,9 @@ def test_class_shares_match_train_mix():
     for fam, share in zip(prior.CLASS_NAMES, prior.CLASS_SHARE, strict=True):
         assert abs(mix[fam] - share) < 1e-12, fam
     represented = sum(mix[f] for f in prior.CLASS_NAMES)
-    assert abs(represented - 0.35) < 1e-12  # Remaining 65% lie outside i.i.d. subclasses (itemized in contract docs)
+    assert (
+        abs(represented - 0.35) < 1e-12
+    )  # Remaining 65% lie outside i.i.d. subclasses (itemized in contract docs)
 
 
 def test_mixture_ranges_match_noise_code():
@@ -56,14 +58,24 @@ def _quad(a, b):
         return (a * np.log(p) if a else 0.0) + (b * np.log1p(-p) if b else 0.0)
 
     c = logf(mode)
-    v = integrate.quad(lambda p: np.exp(logf(p) - c), lo, hi, points=[mode], epsabs=0,
-                       epsrel=1e-12, limit=500)[0]
+    v = integrate.quad(
+        lambda p: np.exp(logf(p) - c), lo, hi, points=[mode], epsabs=0, epsrel=1e-12, limit=500
+    )[0]
     return np.log(v) + c - np.log(hi - lo)
 
 
 def test_log_beta_integral_against_quadrature():
-    for a, b in [(0, 0), (0, 10), (3, 50), (0, 5000), (1, 4999), (500, 4500), (40, 60),
-                 (100, 100), (5, 0)]:
+    for a, b in [
+        (0, 0),
+        (0, 10),
+        (3, 50),
+        (0, 5000),
+        (1, 4999),
+        (500, 4500),
+        (40, 60),
+        (100, 100),
+        (5, 0),
+    ]:
         got = float(prior.log_beta_integral(np.array([a]), np.array([b]))[0])
         np.testing.assert_allclose(got, _quad(a, b), rtol=1e-9, atol=1e-9)
 

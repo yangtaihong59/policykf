@@ -17,10 +17,17 @@ from policykf.datagen.sim import TrajBatch
 
 
 def oracle_full_arrays(
-    model: TrackModel, z: np.ndarray, q_scale: np.ndarray, r_scale: np.ndarray,
-    bias_true: np.ndarray, *, ar_coef: np.ndarray | None = None,
-    r_corr: np.ndarray | None = None, skew_shift: np.ndarray | None = None,
-    initial_mean: np.ndarray | None = None, initial_P: np.ndarray | None = None,
+    model: TrackModel,
+    z: np.ndarray,
+    q_scale: np.ndarray,
+    r_scale: np.ndarray,
+    bias_true: np.ndarray,
+    *,
+    ar_coef: np.ndarray | None = None,
+    r_corr: np.ndarray | None = None,
+    skew_shift: np.ndarray | None = None,
+    initial_mean: np.ndarray | None = None,
+    initial_P: np.ndarray | None = None,
 ) -> BaselineResult:
     """Causal Kalman filter conditioned on all mechanism latents; explicit initial args are only for (a1) legacy checks.
 
@@ -42,7 +49,11 @@ def oracle_full_arrays(
     nx = model.nx
     if (initial_mean is None) != (initial_P is None):
         raise ValueError("initial_mean and initial_P must be provided together")
-    x0 = np.broadcast_to(model.x0, (B, nx)).copy() if initial_mean is None else np.asarray(initial_mean, dtype=np.float64)
+    x0 = (
+        np.broadcast_to(model.x0, (B, nx)).copy()
+        if initial_mean is None
+        else np.asarray(initial_mean, dtype=np.float64)
+    )
     P0 = np.zeros((nx, nx)) if initial_P is None else np.asarray(initial_P, dtype=np.float64)
     a = np.zeros(B) if ar_coef is None else np.asarray(ar_coef, dtype=np.float64)
     Q, R = oracle_QR(model, q_scale, r_scale, r_corr)
@@ -80,8 +91,16 @@ def oracle_full_run(batch: TrajBatch) -> BaselineResult:
     """Build the oracle teacher from generator latents; never conditions on realized w/v or true states."""
     n = batch.noise
     if np.any(n.family_id == 8) and n.skew_shift is None:
-        raise ValueError("Exact F8 oracle requires with_latents=True to retain skew_shift and precision latents")
+        raise ValueError(
+            "Exact F8 oracle requires with_latents=True to retain skew_shift and precision latents"
+        )
     return oracle_full_arrays(
-        batch.model, batch.z, n.q_scale, n.r_scale, n.bias_true,
-        ar_coef=n.ar_coef, r_corr=n.r_corr, skew_shift=n.skew_shift,
+        batch.model,
+        batch.z,
+        n.q_scale,
+        n.r_scale,
+        n.bias_true,
+        ar_coef=n.ar_coef,
+        r_corr=n.r_corr,
+        skew_shift=n.skew_shift,
     )

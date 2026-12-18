@@ -105,7 +105,11 @@ def test_plan_baselines_profiles_and_exp_dry_run(tmp_path, capsys):
 def _write_synthetic_prior_pool(path: Path, n: int = 8, T: int = 20) -> None:
     model = trackset()
     tb = trajsim(
-        model, NoiseSpec("F1", {"p": 0.05, "kappa": 100.0}), T=T, B=n, rng=np.random.default_rng(123)
+        model,
+        NoiseSpec("F1", {"p": 0.05, "kappa": 100.0}),
+        T=T,
+        B=n,
+        rng=np.random.default_rng(123),
     )
     p0f = np.broadcast_to(model.P0, (n, 4, 4)).copy()
     np.savez_compressed(
@@ -305,7 +309,9 @@ def test_confirm_check_baseline_options(tmp_path):
         encoding="utf-8",
     )
 
-    spec_mod = importlib.util.spec_from_file_location("confirm_check", Path("tools/confirm_check.py"))
+    spec_mod = importlib.util.spec_from_file_location(
+        "confirm_check", Path("tools/confirm_check.py")
+    )
     assert spec_mod is not None and spec_mod.loader is not None
     mod = importlib.util.module_from_spec(spec_mod)
     spec_mod.loader.exec_module(mod)

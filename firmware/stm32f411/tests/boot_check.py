@@ -126,9 +126,7 @@ if __name__ == "__main__":
     for p in paths:
         check(p, True)
     fallback = (
-        ("int8-O3-w64a-sram", "fp32-O3-w32a-flash")
-        if second
-        else ("pack4-O2-small", "fp32-O3-vb")
+        ("int8-O3-w64a-sram", "fp32-O3-w32a-flash") if second else ("pack4-O2-small", "fp32-O3-vb")
     )
     for name in fallback:
         check(folder / (name + ".bin"), False)

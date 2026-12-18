@@ -2,6 +2,7 @@
 
 Defaults to v2 comparison; set POLICYKF_C_LEGACY_P_REF=1 to explicitly select legacy fixed P_ref.
 """
+
 from __future__ import annotations
 
 import json
@@ -21,7 +22,11 @@ import pytest  # noqa: E402
 from parity_policykf import CRITERIA, compare  # noqa: E402
 from policykf_c import CLib  # noqa: E402
 
-WEIGHTS = Path(os.environ.get("POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"))
+WEIGHTS = Path(
+    os.environ.get(
+        "POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"
+    )
+)
 MODELS = tuple(f"W{w}-L2-resln-2026311101" for w in (16, 32, 64))
 
 
@@ -81,7 +86,9 @@ def weights(name, tmp_dir: Path | None = None):
 def _sel_or_synth(home: str, count: int, *, r0_scale: float = 1.0):
     if I.SEL_MANIFEST.is_file():
         return I.selection(home, 0, count)
-    return I.synthetic_items(min(count, 4), T=40, r0_scale=r0_scale, seed=20261218 + hash(home) % 1000)
+    return I.synthetic_items(
+        min(count, 4), T=40, r0_scale=r0_scale, seed=20261218 + hash(home) % 1000
+    )
 
 
 def check(c, r, item):
@@ -109,10 +116,12 @@ def test_c1_bitwise_64x100():
     for item in _sel_or_synth("YH09", 64, r0_scale=1.0):
         item = replace(item, z=item.z[:100])
         assert np.array_equal(item.R0, np.eye(2) * struct.unpack_from("<d", blob, 312)[0])
-        a = lib.policykf_run(blob, item.model64(), item.z, feats=True, hidden=True, nh=64,
-                         legacy_p_ref=False)
-        b = lib.policykf_run(blob, item.model64(), item.z, feats=True, hidden=True, nh=64,
-                         legacy_p_ref=True)
+        a = lib.policykf_run(
+            blob, item.model64(), item.z, feats=True, hidden=True, nh=64, legacy_p_ref=False
+        )
+        b = lib.policykf_run(
+            blob, item.model64(), item.z, feats=True, hidden=True, nh=64, legacy_p_ref=True
+        )
         for k in a:
             assert a[k].tobytes() == b[k].tobytes(), (item.name, k)
         check(a, R.run_replica(item, ck), item)
@@ -123,17 +132,20 @@ def test_c_amplitude_equivariance_c01():
     lib = CLib("fp64")
     item = _sel_or_synth("YH09", 1, r0_scale=1.0)[0]
     item = replace(item, z=item.z[:50])
-    c, a = .1, np.sqrt(.1)
-    scaled = replace(item, Q0=item.Q0*c, R0=item.R0*c, P0=item.P0*c,
-                     x0_hat=item.x0_hat*a, z=item.z*a)
+    c, a = 0.1, np.sqrt(0.1)
+    scaled = replace(
+        item, Q0=item.Q0 * c, R0=item.R0 * c, P0=item.P0 * c, x0_hat=item.x0_hat * a, z=item.z * a
+    )
     x = lib.policykf_run(blob, item.model64(), item.z, feats=True, legacy_p_ref=False)
     y = lib.policykf_run(blob, scaled.model64(), scaled.z, feats=True, legacy_p_ref=False)
     for key in x:
-        factor = c if key in ("P", "P_rep") else a if key in ("x", "b") else 1.
-        np.testing.assert_allclose(y[key], x[key]*factor, rtol=1e-10, atol=1e-9)
+        factor = c if key in ("P", "P_rep") else a if key in ("x", "b") else 1.0
+        np.testing.assert_allclose(y[key], x[key] * factor, rtol=1e-10, atol=1e-9)
 
 
-@pytest.mark.parametrize("R0", [np.diag([10., 20.]), [[10., 1.], [1., 10.]], np.zeros((2, 2))])
+@pytest.mark.parametrize(
+    "R0", [np.diag([10.0, 20.0]), [[10.0, 1.0], [1.0, 10.0]], np.zeros((2, 2))]
+)
 def test_invalid_scenario_r0_rejected(R0):
     blob, _ = weights(MODELS[0])
     item = replace(_sel_or_synth("YH09", 1, r0_scale=1.0)[0], R0=np.asarray(R0))
@@ -143,7 +155,7 @@ def test_invalid_scenario_r0_rejected(R0):
 
 def test_blob_requires_positive_training_r():
     blob, _ = weights(MODELS[0])
-    for r in (0., -1., float("nan"), float("inf")):
+    for r in (0.0, -1.0, float("nan"), float("inf")):
         bad = bytearray(blob)
         struct.pack_into("<d", bad, 312, r)
         with pytest.raises(RuntimeError):

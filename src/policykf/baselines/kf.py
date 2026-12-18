@@ -111,10 +111,19 @@ def kf_run(
         raise ValueError("adaptive R requires a fixed initial R and forgetting in (0,1)")
     adaptive = bcast(R, B) if forgetting is not None else None
     for k in range(T):
-        weight = None if forgetting is None else (1 - forgetting) / (1 - forgetting**(k + 1))
-        xkk, Pkk, adaptive = _step(xkk, Pkk, model.F, model.H, z[:, k], Qk(k),
-                                   Rk(k) if weight is None else adaptive,
-                                   model.measurement, gate, weight)
+        weight = None if forgetting is None else (1 - forgetting) / (1 - forgetting ** (k + 1))
+        xkk, Pkk, adaptive = _step(
+            xkk,
+            Pkk,
+            model.F,
+            model.H,
+            z[:, k],
+            Qk(k),
+            Rk(k) if weight is None else adaptive,
+            model.measurement,
+            gate,
+            weight,
+        )
         xs[:, k], Ps[:, k] = xkk, Pkk
     return BaselineResult(x=xs, P=Ps)
 
@@ -141,7 +150,7 @@ def oracle_QR(
     Q_true = sq[..., :, None] * model.Q0 * sq[..., None, :]
     rho = np.zeros(B) if r_corr is None else np.asarray(r_corr, dtype=np.float64)
     sr = np.sqrt(np.diag(model.R0))
-    C = (1.0 - rho)[:, None, None] * np.eye(nz) + rho[:, None, None]      # [B, nz, nz]
+    C = (1.0 - rho)[:, None, None] * np.eye(nz) + rho[:, None, None]  # [B, nz, nz]
     Rb = sr[:, None] * C * sr[None, :]
     sR = np.sqrt(r_scale)
     R_true = sR[..., :, None] * Rb[:, None] * sR[..., None, :]

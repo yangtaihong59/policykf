@@ -31,8 +31,7 @@ CONDITIONS: dict[str, dict] = {
     "C2b_ar08": dict(family="F6", a=0.8, p=0.01, kappa=50.0),
     "C2c_ar05_out": dict(family="F6", a=0.5, p=0.10, kappa=1000.0),
     "C3a_cos": dict(family="F7", cq0=3.0, cq1=1.5, cr0=0.3, cr1=0.15),
-    "C3b_async_step": dict(family="F14", mode="async", q_levels=(1.0, 16.0),
-                           r_levels=(8.0, 1.0)),
+    "C3b_async_step": dict(family="F14", mode="async", q_levels=(1.0, 16.0), r_levels=(8.0, 1.0)),
     "C3c_wide_cos": dict(family="F12", cq0=50.0, cq1=10.0, cr0=0.1, cr1=0.02),
 }
 T_VALUES = (200, 1000)
@@ -56,8 +55,12 @@ def _specs(cond: dict, T: int, B: int, rng: np.random.Generator):
 
     f = cond["family"]
     if f == "F13":
-        return [NoiseSpec("F13", dict(p=cond["p"], length=cond["length"], kappa=cond["kappa"],
-                                      side=cond["side"]))] * B
+        return [
+            NoiseSpec(
+                "F13",
+                dict(p=cond["p"], length=cond["length"], kappa=cond["kappa"], side=cond["side"]),
+            )
+        ] * B
     if f == "F6":
         return [NoiseSpec("F6", dict(a=cond["a"], p=cond["p"], kappa=cond["kappa"]))] * B
     if f in ("F7", "F12"):
@@ -66,12 +69,23 @@ def _specs(cond: dict, T: int, B: int, rng: np.random.Generator):
         # Same switch-step sampling rule as persistence.draw_spec; levels and mode are fixed by condition.
         out = []
         for _ in range(B):
-            cuts = [int(rng.integers(T // 5, 2 * T // 5)), int(rng.integers(3 * T // 5,
-                                                                            4 * T // 5))]
+            cuts = [
+                int(rng.integers(T // 5, 2 * T // 5)),
+                int(rng.integers(3 * T // 5, 4 * T // 5)),
+            ]
             rng.shuffle(cuts)
-            out.append(NoiseSpec("F14", dict(mode=cond["mode"], q_cut=cuts[0], r_cut=cuts[1],
-                                             q_levels=tuple(cond["q_levels"]),
-                                             r_levels=tuple(cond["r_levels"]))))
+            out.append(
+                NoiseSpec(
+                    "F14",
+                    dict(
+                        mode=cond["mode"],
+                        q_cut=cuts[0],
+                        r_cut=cuts[1],
+                        q_levels=tuple(cond["q_levels"]),
+                        r_levels=tuple(cond["r_levels"]),
+                    ),
+                )
+            )
         return out
     raise KeyError(f)
 
@@ -87,25 +101,45 @@ def generate(cond_name: str, T: int, pool: str, n: int) -> dict[str, np.ndarray]
     parts = []
     for b0 in range(0, n, GEN_CHUNK):
         B = min(GEN_CHUNK, n - b0)
-        rng = np.random.default_rng(np.random.SeedSequence(
-            [SEED_TAG, POOL_CODE[pool], ci, T, b0 // GEN_CHUNK]))
+        rng = np.random.default_rng(
+            np.random.SeedSequence([SEED_TAG, POOL_CODE[pool], ci, T, b0 // GEN_CHUNK])
+        )
         specs = _specs(cond, T, B, rng)
         tb = trajsim(model, specs, T, B, rng)
         nz = tb.noise
-        parts.append(dict(
-            x_true=tb.x_true, z=tb.z, x0_hat=tb.x0_hat,
-            noise_meas_contam=nz.meas_contam, noise_proc_contam=nz.proc_contam,
-            noise_q_scale=nz.q_scale[..., 0].astype(np.float32),
-            noise_r_scale=nz.r_scale[..., 0].astype(np.float32),
-            noise_ar_coef=nz.ar_coef,
-            spec_json=np.array([specdump(tuple(specs)) if len(set(map(str, specs))) > 1
-                                else specdump(specs[0])] * B),
-        ))
+        parts.append(
+            dict(
+                x_true=tb.x_true,
+                z=tb.z,
+                x0_hat=tb.x0_hat,
+                noise_meas_contam=nz.meas_contam,
+                noise_proc_contam=nz.proc_contam,
+                noise_q_scale=nz.q_scale[..., 0].astype(np.float32),
+                noise_r_scale=nz.r_scale[..., 0].astype(np.float32),
+                noise_ar_coef=nz.ar_coef,
+                spec_json=np.array(
+                    [
+                        specdump(tuple(specs))
+                        if len(set(map(str, specs))) > 1
+                        else specdump(specs[0])
+                    ]
+                    * B
+                ),
+            )
+        )
     out = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     for k in ("F", "H", "Q0", "R0", "P0", "x0"):
         out[f"model_{k}"] = getattr(model, k)
-    out["condition_json"] = np.array(json.dumps(dict(name=cond_name, T=T, pool=pool, **{
-        k: (list(v) if isinstance(v, tuple) else v) for k, v in cond.items()})))
+    out["condition_json"] = np.array(
+        json.dumps(
+            dict(
+                name=cond_name,
+                T=T,
+                pool=pool,
+                **{k: (list(v) if isinstance(v, tuple) else v) for k, v in cond.items()},
+            )
+        )
+    )
     return out
 
 
@@ -118,17 +152,17 @@ def generate(cond_name: str, T: int, pool: str, n: int) -> dict[str, np.ndarray]
 class Bank:
     """General switching-model label bank (input to kernels_gsm)."""
 
-    x0: np.ndarray       # [n]
-    P0: np.ndarray       # [n,n]
-    F: np.ndarray        # [S,n,n]
-    Hm: np.ndarray       # [2,n]
-    Qm: np.ndarray       # [S,K,n,n]
-    Rm: np.ndarray       # [S,K,2,2]
-    qsc: np.ndarray      # [S,T]
-    rsc: np.ndarray      # [S,T]
-    logA: np.ndarray     # [S,T,K,K]
-    logpi0: np.ndarray   # [S,K]
-    lw0: np.ndarray      # [S]
+    x0: np.ndarray  # [n]
+    P0: np.ndarray  # [n,n]
+    F: np.ndarray  # [S,n,n]
+    Hm: np.ndarray  # [2,n]
+    Qm: np.ndarray  # [S,K,n,n]
+    Rm: np.ndarray  # [S,K,2,2]
+    qsc: np.ndarray  # [S,T]
+    rsc: np.ndarray  # [S,T]
+    logA: np.ndarray  # [S,T,K,K]
+    logpi0: np.ndarray  # [S,K]
+    lw0: np.ndarray  # [S]
     meta: list
 
     @property
@@ -174,9 +208,20 @@ def _build(inp: FilterInput, T: int, labels: list[dict]) -> Bank:
     st = lambda k: np.ascontiguousarray(np.stack([lab[k] for lab in labels]))  # noqa: E731
     lw0 = np.array([lab["lw0"] for lab in labels], dtype=np.float64)
     lw0 = lw0 - np.logaddexp.reduce(lw0)
-    return Bank(x0=x0, P0=P0, F=st("F"), Hm=Hm, Qm=st("Qm"), Rm=st("Rm"), qsc=st("qsc"),
-                rsc=st("rsc"), logA=st("logA"), logpi0=st("logpi0"), lw0=lw0,
-                meta=[lab["meta"] for lab in labels])
+    return Bank(
+        x0=x0,
+        P0=P0,
+        F=st("F"),
+        Hm=Hm,
+        Qm=st("Qm"),
+        Rm=st("Rm"),
+        qsc=st("qsc"),
+        rsc=st("rsc"),
+        logA=st("logA"),
+        logpi0=st("logpi0"),
+        lw0=lw0,
+        meta=[lab["meta"] for lab in labels],
+    )
 
 
 def _c1_label(inp, T, p, length, kappa, side, lw):
@@ -192,9 +237,17 @@ def _c1_label(inp, T, p, length, kappa, side, lw):
     pik = np.kron(piq, pir)
     Qm = np.stack([inp.Q0 * (kappa if k // 2 else 1.0) for k in range(4)])
     Rm = np.stack([inp.R0 * (kappa if k % 2 else 1.0) for k in range(4)])
-    return dict(F=inp.F, Qm=Qm, Rm=Rm, qsc=np.ones(T), rsc=np.ones(T),
-                logA=np.broadcast_to(_log(Ak), (T, 4, 4)).copy(), logpi0=_log(pik), lw0=lw,
-                meta=dict(p=p, length=length, kappa=kappa, side=side))
+    return dict(
+        F=inp.F,
+        Qm=Qm,
+        Rm=Rm,
+        qsc=np.ones(T),
+        rsc=np.ones(T),
+        logA=np.broadcast_to(_log(Ak), (T, 4, 4)).copy(),
+        logpi0=_log(pik),
+        lw0=lw,
+        meta=dict(p=p, length=length, kappa=kappa, side=side),
+    )
 
 
 def _c2_label(inp, T, a, p, kappa, lw):
@@ -207,9 +260,17 @@ def _c2_label(inp, T, a, p, kappa, lw):
         Qm[k, :4, :4] = inp.Q0
         Qm[k, 4:, 4:] = sc * inp.R0
     pi = np.array([1 - p, p])
-    return dict(F=F, Qm=Qm, Rm=np.zeros((2, 2, 2)), qsc=np.ones(T), rsc=np.ones(T),
-                logA=np.broadcast_to(_log(pi)[None, None, :], (T, 2, 2)).copy(),
-                logpi0=_log(pi), lw0=lw, meta=dict(a=a, p=p, kappa=kappa))
+    return dict(
+        F=F,
+        Qm=Qm,
+        Rm=np.zeros((2, 2, 2)),
+        qsc=np.ones(T),
+        rsc=np.ones(T),
+        logA=np.broadcast_to(_log(pi)[None, None, :], (T, 2, 2)).copy(),
+        logpi0=_log(pi),
+        lw0=lw,
+        meta=dict(a=a, p=p, kappa=kappa),
+    )
 
 
 def _cos(T, c0, c1):
@@ -217,9 +278,17 @@ def _cos(T, c0, c1):
 
 
 def _c3cos_label(inp, T, cq0, cq1, cr0, cr1, lw):
-    return dict(F=inp.F, Qm=inp.Q0[None], Rm=inp.R0[None], qsc=_cos(T, cq0, cq1),
-                rsc=_cos(T, cr0, cr1), logA=np.zeros((T, 1, 1)), logpi0=np.zeros(1), lw0=lw,
-                meta=dict(cq0=cq0, cq1=cq1, cr0=cr0, cr1=cr1))
+    return dict(
+        F=inp.F,
+        Qm=inp.Q0[None],
+        Rm=inp.R0[None],
+        qsc=_cos(T, cq0, cq1),
+        rsc=_cos(T, cr0, cr1),
+        logA=np.zeros((T, 1, 1)),
+        logpi0=np.zeros(1),
+        lw0=lw,
+        meta=dict(cq0=cq0, cq1=cq1, cr0=cr0, cr1=cr1),
+    )
 
 
 def _hazard(T, lo, hi):
@@ -244,8 +313,17 @@ def _c3step_label(inp, T, q_levels, r_levels, q_first, lw, meta):
     pi = np.array([1.0, 0.0, 0.0, 0.0])
     Qm = np.stack([inp.Q0 * q_levels[k // 2] for k in range(4)])
     Rm = np.stack([inp.R0 * r_levels[k % 2] for k in range(4)])
-    return dict(F=inp.F, Qm=Qm, Rm=Rm, qsc=np.ones(T), rsc=np.ones(T), logA=logA,
-                logpi0=_log(pi), lw0=lw, meta=meta)
+    return dict(
+        F=inp.F,
+        Qm=Qm,
+        Rm=Rm,
+        qsc=np.ones(T),
+        rsc=np.ones(T),
+        logA=logA,
+        logpi0=_log(pi),
+        lw0=lw,
+        meta=meta,
+    )
 
 
 def rgen_bank(cond_name: str, inp: FilterInput, T: int) -> Bank:
@@ -259,8 +337,10 @@ def rgen_bank(cond_name: str, inp: FilterInput, T: int) -> Bank:
     elif f in ("F7", "F12"):
         labs = [_c3cos_label(inp, T, c["cq0"], c["cq1"], c["cr0"], c["cr1"], 0.0)]
     elif f == "F14":
-        labs = [_c3step_label(inp, T, c["q_levels"], c["r_levels"], qf, np.log(0.5),
-                              dict(q_first=qf)) for qf in (True, False)]
+        labs = [
+            _c3step_label(inp, T, c["q_levels"], c["r_levels"], qf, np.log(0.5), dict(q_first=qf))
+            for qf in (True, False)
+        ]
     else:
         raise KeyError(f)
     return _build(inp, T, labs)
@@ -268,13 +348,27 @@ def rgen_bank(cond_name: str, inp: FilterInput, T: int) -> Bank:
 
 # R-prior quadrature grids (reference / fine sensitivity / deployable small). Keyed by family.
 PRIOR_GRIDS = {
-    "F13": {"ref": (3, 3, 3), "fine": (5, 5, 5), "small": (2, 2, 2),   # (Kp, Klen, Kkappa)
-            "xfine": (7, 7, 7)},
-    "F6": {"ref": (5, 3, 3), "fine": (7, 5, 5), "small": (3, 2, 2)},    # (Ka, Kp, Kkappa)
-    "COS": {"ref": (5, 3), "fine": (9, 5), "small": (3, 2),            # (Kc0, Kratio) per side
-            "xfine": (13, 7), "xxfine": (17, 9)},
-    "F14": {"ref": (4,), "fine": (8,), "small": (2,), "xfine": (12,),  # (K_levels,)
-            "tiny": (1,)},
+    "F13": {
+        "ref": (3, 3, 3),
+        "fine": (5, 5, 5),
+        "small": (2, 2, 2),  # (Kp, Klen, Kkappa)
+        "xfine": (7, 7, 7),
+    },
+    "F6": {"ref": (5, 3, 3), "fine": (7, 5, 5), "small": (3, 2, 2)},  # (Ka, Kp, Kkappa)
+    "COS": {
+        "ref": (5, 3),
+        "fine": (9, 5),
+        "small": (3, 2),  # (Kc0, Kratio) per side
+        "xfine": (13, 7),
+        "xxfine": (17, 9),
+    },
+    "F14": {
+        "ref": (4,),
+        "fine": (8,),
+        "small": (2,),
+        "xfine": (12,),  # (K_levels,)
+        "tiny": (1,),
+    },
     # xfine: supplementary dev-pool tier to check grid convergence when ref vs fine differs by >= 0.5%.
 }
 
@@ -303,8 +397,9 @@ def _prior_labels(fam: str, inp: FilterInput, T: int, grid) -> list[dict]:
             for i, p in enumerate(pn):
                 for j, L in enumerate(ln):
                     for k, kap in enumerate(kn):
-                        labs.append(_c1_label(inp, T, p, L, kap, side,
-                                              np.log(sw) + pw[i] + lwl[j] + kw[k]))
+                        labs.append(
+                            _c1_label(inp, T, p, L, kap, side, np.log(sw) + pw[i] + lwl[j] + kw[k])
+                        )
     elif fam == "F6":
         # noise.noiseset F6: a~U[0.2,0.8], p~U[0.01,0.2], kappa~logU[50,2000]
         an, aw = gl(0.2, 0.8, g[0])
@@ -320,12 +415,10 @@ def _prior_labels(fam: str, inp: FilterInput, T: int, grid) -> list[dict]:
         rn, rw = gl(0.0, 0.5, g[1])
         for fname, lo, hi in (("F7", 0.1, 10.0), ("F12", 0.05, 100.0)):
             cn, cw = gl(lo, hi, g[0], log=True)
-            side = [(c0, r, cw[i] + rw[j]) for i, c0 in enumerate(cn)
-                    for j, r in enumerate(rn)]
+            side = [(c0, r, cw[i] + rw[j]) for i, c0 in enumerate(cn) for j, r in enumerate(rn)]
             for cq0, rq, wq in side:
                 for cr0, rr, wr in side:
-                    lab = _c3cos_label(inp, T, cq0, cq0 * rq, cr0, cr0 * rr,
-                                       np.log(0.5) + wq + wr)
+                    lab = _c3cos_label(inp, T, cq0, cq0 * rq, cr0, cr0 * rr, np.log(0.5) + wq + wr)
                     lab["meta"]["family"] = fname
                     labs.append(lab)
     elif fam == "F14":
@@ -333,15 +426,24 @@ def _prior_labels(fam: str, inp: FilterInput, T: int, grid) -> list[dict]:
         # switch-window order 50/50.
         ln, lwl = gl(2.0, 32.0, g[0], log=True)
         lev = [((1.0, v), w + np.log(0.5)) for v, w in zip(ln, lwl, strict=True)] + [
-            ((v, 1.0), w + np.log(0.5)) for v, w in zip(ln, lwl, strict=True)]
+            ((v, 1.0), w + np.log(0.5)) for v, w in zip(ln, lwl, strict=True)
+        ]
         one = [((1.0, 1.0), 0.0)]
         for mode, qs, rs in (("q", lev, one), ("r", one, lev), ("async", lev, lev)):
             for ql, wq in qs:
                 for rl, wr in rs:
                     for qf in (True, False):
-                        labs.append(_c3step_label(
-                            inp, T, ql, rl, qf, np.log(1 / 3) + wq + wr + np.log(0.5),
-                            dict(mode=mode, q_levels=ql, r_levels=rl, q_first=qf)))
+                        labs.append(
+                            _c3step_label(
+                                inp,
+                                T,
+                                ql,
+                                rl,
+                                qf,
+                                np.log(1 / 3) + wq + wr + np.log(0.5),
+                                dict(mode=mode, q_levels=ql, r_levels=rl, q_first=qf),
+                            )
+                        )
     return labs
 
 
@@ -350,8 +452,17 @@ def _prior_labels(fam: str, inp: FilterInput, T: int, grid) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 # balanced_persistence shares (policykf.datagen.data.train_mix) for representable families; F3/F4/F5/F8/F11 omitted.
-LIB_SHARES = {"F9": 0.20, "F1": 0.05, "F2": 0.05, "F10": 0.05, "F13": 0.15, "F7": 0.025,
-              "F12": 0.025, "F14": 0.05, "F6": 0.05}
+LIB_SHARES = {
+    "F9": 0.20,
+    "F1": 0.05,
+    "F2": 0.05,
+    "F10": 0.05,
+    "F13": 0.15,
+    "F7": 0.025,
+    "F12": 0.025,
+    "F14": 0.05,
+    "F6": 0.05,
+}
 LIB_GRIDS = {
     "deploy": {"iid": (2, 2), "F13": "small", "COS": "small", "F14": "tiny", "F6": "small"},
     "ref": {"iid": (3, 3), "F13": "ref", "COS": "ref", "F14": "ref", "F6": "ref"},
@@ -364,9 +475,17 @@ def _iid_label(inp, T, pq, kq, pr, kr, lw, meta):
     pik = np.kron(piq, pir)
     Qm = np.stack([inp.Q0 * (kq if k // 2 else 1.0) for k in range(4)])
     Rm = np.stack([inp.R0 * (kr if k % 2 else 1.0) for k in range(4)])
-    return dict(F=inp.F, Qm=Qm, Rm=Rm, qsc=np.ones(T), rsc=np.ones(T),
-                logA=np.broadcast_to(_log(pik)[None, None, :], (T, 4, 4)).copy(),
-                logpi0=_log(pik), lw0=lw, meta=meta)
+    return dict(
+        F=inp.F,
+        Qm=Qm,
+        Rm=Rm,
+        qsc=np.ones(T),
+        rsc=np.ones(T),
+        logA=np.broadcast_to(_log(pik)[None, None, :], (T, 4, 4)).copy(),
+        logpi0=_log(pik),
+        lw0=lw,
+        meta=meta,
+    )
 
 
 def _pad4(lab: dict) -> dict:
@@ -374,8 +493,13 @@ def _pad4(lab: dict) -> dict:
     T = lab["qsc"].shape[0]
     la = np.full((T, 4, 4), -np.inf)
     la[:, :, 0] = 0.0
-    return dict(lab, Qm=np.repeat(lab["Qm"], 4, axis=0), Rm=np.repeat(lab["Rm"], 4, axis=0),
-                logA=la, logpi0=np.array([0.0, -np.inf, -np.inf, -np.inf]))
+    return dict(
+        lab,
+        Qm=np.repeat(lab["Qm"], 4, axis=0),
+        Rm=np.repeat(lab["Rm"], 4, axis=0),
+        logA=la,
+        logpi0=np.array([0.0, -np.inf, -np.inf, -np.inf]),
+    )
 
 
 def library_banks(inp: FilterInput, T: int, level: str) -> tuple[Bank, Bank, float, float]:
@@ -391,13 +515,26 @@ def library_banks(inp: FilterInput, T: int, level: str) -> tuple[Bank, Bank, flo
     kn, kw = gl(50.0, 2000.0, Kk, log=True)
     side = [(p, k, pw[i] + kw[j]) for i, p in enumerate(pn) for j, k in enumerate(kn)]
     none = [(0.0, 1.0, 0.0)]
-    for fam, qs, rs in (("F9", none, none), ("F1", none, side), ("F2", side, none),
-                        ("F10", side, side)):
+    for fam, qs, rs in (
+        ("F9", none, none),
+        ("F1", none, side),
+        ("F2", side, none),
+        ("F10", side, side),
+    ):
         for pq, kq, wq in qs:
             for pr, kr, wr in rs:
-                labs.append(_iid_label(inp, T, pq, kq, pr, kr,
-                                       np.log(LIB_SHARES[fam] / tot) + wq + wr,
-                                       dict(family=fam, pq=pq, kq=kq, pr=pr, kr=kr)))
+                labs.append(
+                    _iid_label(
+                        inp,
+                        T,
+                        pq,
+                        kq,
+                        pr,
+                        kr,
+                        np.log(LIB_SHARES[fam] / tot) + wq + wr,
+                        dict(family=fam, pq=pq, kq=kq, pr=pr, kr=kr),
+                    )
+                )
     for fam, share in (("F13", LIB_SHARES["F13"]), ("F14", LIB_SHARES["F14"])):
         for lab in _prior_labels(fam, inp, T, grids[fam]):
             lab["lw0"] = lab["lw0"] + np.log(share / tot)
@@ -416,5 +553,17 @@ def library_banks(inp: FilterInput, T: int, level: str) -> tuple[Bank, Bank, flo
     return _build(inp, T, labs), _build(inp, T, labsB), float(wA), float(wB)
 
 
-__all__ = ["Bank", "CONDITIONS", "PRIOR_GRIDS", "SEED_TAG", "T_VALUES", "cell_id", "cells",
-           "generate", "gl", "prior_family", "rgen_bank", "rprior_bank"]
+__all__ = [
+    "Bank",
+    "CONDITIONS",
+    "PRIOR_GRIDS",
+    "SEED_TAG",
+    "T_VALUES",
+    "cell_id",
+    "cells",
+    "generate",
+    "gl",
+    "prior_family",
+    "rgen_bank",
+    "rprior_bank",
+]

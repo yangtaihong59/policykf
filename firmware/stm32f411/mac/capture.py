@@ -28,13 +28,19 @@ _MAC_CLI = (
     Path.home()
     / "Library/Application Support/stm32cube/bundles/programmer/2.24.0+st.1/bin/STM32_Programmer_CLI"
 )
-DEFAULT_CLI = _MAC_CLI if _MAC_CLI.exists() else Path(shutil.which("STM32_Programmer_CLI") or "STM32_Programmer_CLI")
+DEFAULT_CLI = (
+    _MAC_CLI
+    if _MAC_CLI.exists()
+    else Path(shutil.which("STM32_Programmer_CLI") or "STM32_Programmer_CLI")
+)
 CLI = Path(os.environ.get("STM32_PROGRAMMER_CLI", DEFAULT_CLI))
 SN = ""
 UID: tuple[str, str, str] = ("", "", "")
 SIZE = 0x80000
 BASE = 0x08000000
-HEADER = "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
+HEADER = (
+    "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
+)
 TIMEOUT = 4 * 3600
 READ_INTERVAL = 15
 ECHO_TIMEOUT = 5
@@ -61,9 +67,7 @@ def cube(log, *args: str) -> None:
         *args,
     ]
     log.write(("\n" + repr(command) + "\n").encode())
-    proc = subprocess.run(
-        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180
-    )
+    proc = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
     log.write(proc.stdout)
     text = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", proc.stdout.decode(errors="replace"))
     sns = re.findall(r"(?im)^\s*ST-LINK\s+SN\s*:\s*(\S+)", text)
@@ -73,13 +77,12 @@ def cube(log, *args: str) -> None:
         or len(ids) != 1
         or not re.fullmatch(r"(?i)0x0*431", ids[0])
     ):
-        raise IdentityError("ST-Link SN or Device ID missing, duplicated, or mismatched; stopping immediately")
+        raise IdentityError(
+            "ST-Link SN or Device ID missing, duplicated, or mismatched; stopping immediately"
+        )
     if probe:
         found = re.findall(r"(?im)^[ \t]*(?:0x)?1FFF7A10[ \t]*:([^\r\n]*)", text)
-        if (
-            len(found) != 1
-            or tuple(re.sub(r"(?i)0x", "", found[0]).upper().split()) != UID
-        ):
+        if len(found) != 1 or tuple(re.sub(r"(?i)0x", "", found[0]).upper().split()) != UID:
             raise IdentityError("UID mismatch or incomplete readback; stopping immediately")
     if proc.returncode or re.search(r"(?im)^\s*(?:error\b|.*\bfailed\b)", text):
         raise ValueError("CubeProgrammer failed; see cube.log")
@@ -143,10 +146,10 @@ def open_port(requested: str):
         if p.device == requested and (p.serial_number or "").upper() == SN
     ]
     if len(ports) != 1:
-        raise ValueError(f"Did not match a unique serial port for this ST-Link serial number: {requested}")
-    return serial.Serial(
-        ports[0].device, 115200, timeout=0.2, write_timeout=3, exclusive=True
-    )
+        raise ValueError(
+            f"Did not match a unique serial port for this ST-Link serial number: {requested}"
+        )
+    return serial.Serial(ports[0].device, 115200, timeout=0.2, write_timeout=3, exclusive=True)
 
 
 def reset(log, port) -> None:
@@ -190,10 +193,7 @@ def echo_hex(data: bytes, limit: int) -> bytes:
         len(data) != SIZE
         or limit not in (0x40000, 0x60000)
         or not (
-            0x20000000 < sp <= 0x20020000
-            and sp % 4 == 0
-            and pc & 1
-            and BASE < pc < BASE + SIZE
+            0x20000000 < sp <= 0x20020000 and sp % 4 == 0 and pc & 1 and BASE < pc < BASE + SIZE
         )
     ):
         raise ValueError("Invalid backup vector table or address range")
@@ -225,11 +225,7 @@ def flash(log, path: Path, sha: str) -> None:
 def restore(log, folder: Path, source: Path, requested: str | None) -> None:
     meta = json.loads((source / "backup.json").read_text())
     backup = source / "before.bin"
-    if (
-        meta["sn"] != SN
-        or tuple(meta["uid"]) != UID
-        or digest(backup) != meta["sha256"]
-    ):
+    if meta["sn"] != SN or tuple(meta["uid"]) != UID or digest(backup) != meta["sha256"]:
         raise ValueError("Original backup identity or SHA mismatch")
     data = backup.read_bytes()
     path = source / "echo.hex"
@@ -256,10 +252,7 @@ def validate(row: list[str], ref: list[str]) -> None:
         or not warm.isdigit()
         or int(warm) < 2
         or repeat != "7"
-        or not all(
-            re.fullmatch(r"[0-9]+\.[0-9]{6}", v) and Decimal(v) > 0
-            for v in (cycles, us)
-        )
+        or not all(re.fullmatch(r"[0-9]+\.[0-9]{6}", v) and Decimal(v) > 0 for v in (cycles, us))
         or abs(Decimal(cycles) / 100 - Decimal(us)) > Decimal("0.000001")
     ):
         raise ValueError(f"Timing error: {row}")
@@ -285,7 +278,8 @@ def capture(port, raw, refs: list) -> list[str]:
             if not buf and not lines and time.monotonic() >= retry:
                 if time.monotonic() >= notice:
                     print(
-                        f"Waiting for first line ({int(time.monotonic() - start)} s elapsed)", flush=True
+                        f"Waiting for first line ({int(time.monotonic() - start)} s elapsed)",
+                        flush=True,
                     )
                     notice = time.monotonic() + 60
                 port.write(b"READ\n")
@@ -417,9 +411,7 @@ def collect(args, folder: Path, log, manifest: dict) -> None:
     limit = 0x40000 if top <= 0x40000 else 0x60000
     original = folder / "echo.hex"
     original.write_bytes(echo_hex(data, limit))
-    meta = dict(
-        sn=SN, uid=UID, sha256=digest(backup), echo_sha256=digest(original), limit=limit
-    )
+    meta = dict(sn=SN, uid=UID, sha256=digest(backup), echo_sha256=digest(original), limit=limit)
     (folder / "backup.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"Backed up {backup}  SHA-256 {meta['sha256']}", flush=True)
     dirty = False
@@ -447,13 +439,20 @@ def main() -> None:
     global CLI, SN, UID
     manifest = json.loads(Path("manifest.json").read_text())
     parser = argparse.ArgumentParser()
+    parser.add_argument("image", nargs="?", choices=["all", *manifest["images"]], default="all")
     parser.add_argument(
-        "image", nargs="?", choices=["all", *manifest["images"]], default="all"
+        "--stlink-sn", help="ST-Link serial number (hex; required or set in device.json)"
     )
-    parser.add_argument("--stlink-sn", help="ST-Link serial number (hex; required or set in device.json)")
-    parser.add_argument("--uid", help="F411 96-bit chip UID as 3 space-separated 8-hex-digit words (required or set in device.json)")
-    parser.add_argument("--port", help="ST-Link VCP serial port path (required or set in device.json)")
-    parser.add_argument("--config", type=Path, help="Local device config JSON (defaults to ./device.json)")
+    parser.add_argument(
+        "--uid",
+        help="F411 96-bit chip UID as 3 space-separated 8-hex-digit words (required or set in device.json)",
+    )
+    parser.add_argument(
+        "--port", help="ST-Link VCP serial port path (required or set in device.json)"
+    )
+    parser.add_argument(
+        "--config", type=Path, help="Local device config JSON (defaults to ./device.json)"
+    )
     parser.add_argument("--cli", help="Path to STM32_Programmer_CLI")
     parser.add_argument("--restore", type=Path, metavar="RUN")
     args = parser.parse_args()
@@ -461,9 +460,7 @@ def main() -> None:
     os.umask(0o077)
     with Path(".capture.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        folder = Path("results") / datetime.now(timezone.utc).strftime(
-            "%Y%m%dT%H%M%S%fZ"
-        )
+        folder = Path("results") / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         folder.mkdir(parents=True)
         print(f"Run directory: {folder}", flush=True)
         with (folder / "cube.log").open("xb", buffering=0) as log:

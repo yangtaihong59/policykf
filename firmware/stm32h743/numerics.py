@@ -59,9 +59,7 @@ def measure(
 ) -> dict:
     if not np.isfinite([ref, arm]).all():
         raise ValueError((method, family, tag))
-    rmse = [
-        np.sqrt(np.mean(np.sum((x[:, :2] - truth) ** 2, axis=1))) for x in (ref, arm)
-    ]
+    rmse = [np.sqrt(np.mean(np.sum((x[:, :2] - truth) ** 2, axis=1))) for x in (ref, arm)]
     row = dict(
         tag=tag,
         method=method,

@@ -18,15 +18,21 @@ class Arm:
     intervention: str = ""
     call_network: bool = True
 
-ARMS = {"plain": Arm("plain", None), "c100_fb": Arm("c100_fb", 100),
+
+ARMS = {
+    "plain": Arm("plain", None),
+    "c100_fb": Arm("c100_fb", 100),
     "lamcap": Arm("lamcap", 100, "lamcap"),
     **{k: Arm(k, 100, k) for k in ("ko_lam", "ko_alpha", "ko_b", "ko_s")},
     "static": Arm("static", 100, "static", False),
-    "gate_policy": Arm("gate_policy", 100, "gate_policy"),}
+    "gate_policy": Arm("gate_policy", 100, "gate_policy"),
+}
+
 
 def get_arm(name: str) -> Arm:
     """Explicit registry lookup; raises KeyError on unknown arm without dynamic imports."""
     return ARMS[name]
+
 
 def _hat(x: np.ndarray, knots: np.ndarray) -> np.ndarray:
     x = np.clip(x, knots[0], knots[-1])
@@ -36,6 +42,7 @@ def _hat(x: np.ndarray, knots: np.ndarray) -> np.ndarray:
     j = np.arange(len(x))
     a[j, i], a[j, i + 1] = 1 - u, u
     return a
+
 
 def intervene(
     out: Any, feat: torch.Tensor, arm: Arm, gates: list[dict], log_min: float, shift_c: float
@@ -50,10 +57,12 @@ def intervene(
         # Preserve original tensor/LSBs when unclamped; the guardrail may further reduce lambda afterwards.
         return (
             replace(out, log_lam=out.log_lam.clamp(max=0)) if bool((out.log_lam > 0).any()) else out
-)
+        )
     if action in ("static", "gate_policy"):
         if not gates:
-            raise ValueError("static/gate_policy requires the 5-seed P5 distilled gates for this width")
+            raise ValueError(
+                "static/gate_policy requires the 5-seed P5 distilled gates for this width"
+            )
         logd = feat[:, 2].double().numpy()
         lam = 0.0
         for spec in gates:
@@ -61,5 +70,6 @@ def intervene(
             lam += np.exp(np.clip(pred[:, :2], log_min, -log_min * np.exp(-shift_c)))
         scalar = (lam / len(gates)).mean(1, keepdims=True)
         return replace(
-            out, log_lam=torch.as_tensor(np.repeat(np.log(scalar), 2, 1), dtype=out.log_lam.dtype))
+            out, log_lam=torch.as_tensor(np.repeat(np.log(scalar), 2, 1), dtype=out.log_lam.dtype)
+        )
     return out

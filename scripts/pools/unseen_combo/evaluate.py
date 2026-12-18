@@ -1,4 +1,5 @@
 """Reuse P3 bench, VB, and Bayes chunked evaluation inside the task directory."""
+
 import json
 import os
 import sys
@@ -37,8 +38,15 @@ def reference(pools, out):
         block = max(1, min(16, 4000 // T))
         for start in range(0, N, block):
             for cfg in configs:
-                jobs.append(dict(config=cfg, cell=cell, start=start, stop=min(start + block, N),
-                                 out=str(out / "vb")))
+                jobs.append(
+                    dict(
+                        config=cfg,
+                        cell=cell,
+                        start=start,
+                        stop=min(start + block, N),
+                        out=str(out / "vb"),
+                    )
+                )
     jobs.sort(key=lambda j: (-cells[j["cell"]]["T"], j["start"], j["config"]["id"]))
     workers, _ = rollout.worker_budget(24, len(jobs))
     run_batch("vb", vb_eval.work, [(job,) for job in jobs], workers, init_vb, (cells,), out=out)
@@ -57,18 +65,33 @@ def learned(pools, out, config):
     started = time.monotonic()
     rollout.evaluate(rollout.load_experiment(config))
     event = json.loads((out / spec["name"] / "events/eval.json").read_text())
-    timing = dict(items=event["total"], workers=event["workers"], pids=event["pids"],
-                  seconds=time.monotonic() - started,
-                  budget=event["budget"])
+    timing = dict(
+        items=event["total"],
+        workers=event["workers"],
+        pids=event["pids"],
+        seconds=time.monotonic() - started,
+        budget=event["budget"],
+    )
     (out / "bench-timing.json").write_text(json.dumps(timing, indent=2) + "\n")
 
 
 def bayes(pools, out):
     cfg = dict(id="GPB2", kind="gpb_rprior", Kp=3, Kk=3, L=1)
-    jobs = [(dict(kind="evalset", cell=cell, path=pool["path"], n=N,
-                  ids=list(range(start, min(N, start + 50))), cfg=cfg,
-                  out=str(out / "bayes")),)
-            for cell, pool in pools.items() for start in range(0, N, 50)]
+    jobs = [
+        (
+            dict(
+                kind="evalset",
+                cell=cell,
+                path=pool["path"],
+                n=N,
+                ids=list(range(start, min(N, start + 50))),
+                cfg=cfg,
+                out=str(out / "bayes"),
+            ),
+        )
+        for cell, pool in pools.items()
+        for start in range(0, N, 50)
+    ]
     workers, _ = rollout.worker_budget(8, len(jobs))
     run_batch("bayes", bayes_eval.job, jobs, workers, out=out)
 

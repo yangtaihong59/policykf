@@ -16,6 +16,7 @@ Examples::
     python -m policykf eval --exp configs/experiments/paper/paper-prior15.yaml
     python tools/prior15_table.py --eval-dir outputs/experiments/paper-prior15
 """
+
 from __future__ import annotations
 
 import argparse
@@ -78,16 +79,22 @@ def compute_baselines(
             "median54_armse_m": float(statistics.median(pm["armse_m"] for pm in eligible.values())),
             "eligible": len(eligible),
             "div_best_pct": 100.0 * rows[best_cid]["n_divergent"] / n,
-            "div_med_pct": float(statistics.median(100.0 * pm["n_divergent"] / n for pm in rows.values())),
+            "div_med_pct": float(
+                statistics.median(100.0 * pm["n_divergent"] / n for pm in rows.values())
+            ),
             "n": n,
         }
     return per_family, total_div, source_counts
 
 
-def load_policykf_cells(eval_dir: Path, arm: str = "c100_fb") -> dict[str, dict[int, dict[str, dict[str, float]]]]:
+def load_policykf_cells(
+    eval_dir: Path, arm: str = "c100_fb"
+) -> dict[str, dict[int, dict[str, dict[str, float]]]]:
     cells_csv = eval_dir / "csv" / "cells.csv"
     if not cells_csv.is_file():
-        raise FileNotFoundError(f"Missing {cells_csv}; run `python -m policykf eval --exp ...` first")
+        raise FileNotFoundError(
+            f"Missing {cells_csv}; run `python -m policykf eval --exp ...` first"
+        )
     data: dict[str, dict[int, dict[str, dict[str, float]]]] = {}
     with cells_csv.open(encoding="utf-8") as stream:
         for row in csv.DictReader(stream):
@@ -148,7 +155,9 @@ def main(argv: list[str] | None = None) -> int:
         default=min(16, max(1, (os.cpu_count() or 2) - 1)),
         help="Worker processes used with --run-missing",
     )
-    parser.add_argument("--json-out", type=Path, help="Optional path to write machine-readable summary JSON")
+    parser.add_argument(
+        "--json-out", type=Path, help="Optional path to write machine-readable summary JSON"
+    )
     args = parser.parse_args(argv)
 
     eff_source = args.baseline_source
@@ -175,7 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     pk = load_policykf_cells(args.eval_dir, arm=args.arm) if args.eval_dir else None
 
     if pk is None:
-        print("| Fam. | Best baseline (54 configs) | ARMSE (m) | Med54 (m) | Div. best (%) | Div. med. (%) |")
+        print(
+            "| Fam. | Best baseline (54 configs) | ARMSE (m) | Med54 (m) | Div. best (%) | Div. med. (%) |"
+        )
         print("|---|---|---:|---:|---:|---:|")
         for fam in FAMILIES:
             b = per_family[fam]
@@ -183,7 +194,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"| {fam} | {b['best_config']} | {b['best_armse_m']:.2f} | "
                 f"{b['median54_armse_m']:.2f} | {b['div_best_pct']:.2f} | {b['div_med_pct']:.2f} |"
             )
-        print(f"\nSmallest 15-family divergence total among 54 baselines: {min_div_total} ({min_div_cfg})")
+        print(
+            f"\nSmallest 15-family divergence total among 54 baselines: {min_div_total} ({min_div_cfg})"
+        )
         summary = {
             "per_family": per_family,
             "min_config_total_div": [min_div_cfg, min_div_total],
@@ -217,9 +230,13 @@ def main(argv: list[str] | None = None) -> int:
                 if all(s["rmse_median_m"] < b["best_rmse_median_m"] for s in seeds.values()):
                     median_all5[wkey] += 1
                 for sd, vals in seeds.items():
-                    seed_total_div[wkey][sd] = seed_total_div[wkey].get(sd, 0) + int(round(vals["n_divergent"]))
-                pk_div_pct[wkey] = 100.0 * sum(s["n_divergent"] for s in seeds.values()) / sum(
-                    s["n"] for s in seeds.values()
+                    seed_total_div[wkey][sd] = seed_total_div[wkey].get(sd, 0) + int(
+                        round(vals["n_divergent"])
+                    )
+                pk_div_pct[wkey] = (
+                    100.0
+                    * sum(s["n_divergent"] for s in seeds.values())
+                    / sum(s["n"] for s in seeds.values())
                 )
             div_pk_max = max(pk_div_pct.values())
             per_fam_out[fam] = {
@@ -235,20 +252,26 @@ def main(argv: list[str] | None = None) -> int:
                 f"{b['div_best_pct']:.2f} | {b['div_med_pct']:.2f} | {div_pk_max:.2f} |"
             )
 
-        div_range = {
-            wkey: [min(d.values()), max(d.values())] for wkey, d in seed_total_div.items()
-        }
+        div_range = {wkey: [min(d.values()), max(d.values())] for wkey, d in seed_total_div.items()}
         print()
-        print(f"Wins vs. best (fam.):   W16={wins_best['W16']}, W32={wins_best['W32']}, W64={wins_best['W64']}")
-        print(f"Wins vs. median:        W16={wins_median['W16']}, W32={wins_median['W32']}, W64={wins_median['W64']}")
-        print(f"Median wins (all 5):    W16={median_all5['W16']}, W32={median_all5['W32']}, W64={median_all5['W64']}")
+        print(
+            f"Wins vs. best (fam.):   W16={wins_best['W16']}, W32={wins_best['W32']}, W64={wins_best['W64']}"
+        )
+        print(
+            f"Wins vs. median:        W16={wins_median['W16']}, W32={wins_median['W32']}, W64={wins_median['W64']}"
+        )
+        print(
+            f"Median wins (all 5):    W16={median_all5['W16']}, W32={median_all5['W32']}, W64={median_all5['W64']}"
+        )
         print(
             "Divergences (15 fam.):  "
             f"W16={div_range['W16'][0]}--{div_range['W16'][1]}, "
             f"W32={div_range['W32'][0]}--{div_range['W32'][1]}, "
             f"W64={div_range['W64'][0]}--{div_range['W64'][1]}"
         )
-        print(f"Smallest 15-family divergence total among 54 baselines: {min_div_total} ({min_div_cfg})")
+        print(
+            f"Smallest 15-family divergence total among 54 baselines: {min_div_total} ({min_div_cfg})"
+        )
         summary = {
             "per_family": per_fam_out,
             "wins_best": wins_best,

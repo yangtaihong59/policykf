@@ -58,7 +58,7 @@ def pool_files(name: str, hint: str = HINT_POOL, n: int | None = None) -> dict:
     """Return pool metadata if all referenced data files exist, else skip."""
     cell = pool_record(name)
     records = cell.get("records")
-    for r in (records[:n] if records else [cell]):
+    for r in records[:n] if records else [cell]:
         require(r["path_resolved"], hint)
     return cell
 

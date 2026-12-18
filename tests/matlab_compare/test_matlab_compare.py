@@ -64,9 +64,7 @@ from policykf.baselines.vakf import swvakf
 from policykf.datagen.sim import TrajBatch
 
 FIX = Path(
-    os.environ.get(
-        "POLICYKF_MATLAB_FIXTURE_DIR", str(Path(__file__).resolve().parent / "fixtures")
-    )
+    os.environ.get("POLICYKF_MATLAB_FIXTURE_DIR", str(Path(__file__).resolve().parent / "fixtures"))
 )
 EXPECTED_ENGINE = os.environ.get("POLICYKF_REFERENCE_ENGINE")
 RTOL, ATOL = 1e-6, 1e-9
@@ -120,7 +118,9 @@ def _pairs() -> list[tuple[str, str]]:
 def _ref(name: str) -> dict:
     path = FIX / f"reference_{name}.mat"
     if not path.exists():
-        pytest.fail(f"reference outputs missing ({path.name}); the fixtures ship with the repository; restore them from git")
+        pytest.fail(
+            f"reference outputs missing ({path.name}); the fixtures ship with the repository; restore them from git"
+        )
     return scipy.io.loadmat(path)
 
 
@@ -182,8 +182,9 @@ def test_new_stkf_one_step(name: str):
         sel = valid[:, k]
         if not sel.any():
             continue
-        x1, P1, _, _ = new_stkf(x_in[sel, k], P_in[sel, k], m.F, m.H, tb.z[sel, k], m.Q0, m.R0,
-                                5.0, 50, 0.15, 0.15)
+        x1, P1, _, _ = new_stkf(
+            x_in[sel, k], P_in[sel, k], m.F, m.H, tb.z[sel, k], m.Q0, m.R0, 5.0, 50, 0.15, 0.15
+        )
         np.testing.assert_allclose(x1, X[sel, k], rtol=RTOL, atol=ATOL, err_msg=f"x k={k}")
         np.testing.assert_allclose(P1, P[sel, k], rtol=RTOL, atol=ATOL, err_msg=f"P k={k}")
         checked += int(sel.sum())
@@ -648,12 +649,18 @@ def test_mixture_stkf_one_step(name: str, tag: str):
         )
         np.testing.assert_allclose(x1, X_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"x k={k}")
         np.testing.assert_allclose(P1, P_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"P k={k}")
-        np.testing.assert_allclose(a1, alpha_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"alpha k={k}")
+        np.testing.assert_allclose(
+            a1, alpha_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"alpha k={k}"
+        )
         np.testing.assert_allclose(u1, u_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"u k={k}")
         np.testing.assert_allclose(U1, U_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"U k={k}")
         np.testing.assert_allclose(w1, w_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"w k={k}")
-        np.testing.assert_allclose(Ph1, Phat_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"P_hat k={k}")
-        np.testing.assert_allclose(Rh1, Rhat_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"R_hat k={k}")
+        np.testing.assert_allclose(
+            Ph1, Phat_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"P_hat k={k}"
+        )
+        np.testing.assert_allclose(
+            Rh1, Rhat_ref[:, k], rtol=RTOL, atol=ATOL, err_msg=f"R_hat k={k}"
+        )
 
 
 def test_all_pool54_algorithms_have_static_reference_coverage():
@@ -697,4 +704,3 @@ def test_all_pool54_algorithms_have_static_reference_coverage():
         else:
             with np.load(path, allow_pickle=False) as d:
                 assert f"P_KL__{tag}__X" in d.files, f"Missing P_KL__{tag}__X in {fname} for {key}"
-

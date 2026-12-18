@@ -19,9 +19,8 @@ M = trackset()
 NX = 4
 
 
-
 def test_robust_grows_logarithmically_for_large_residual() -> None:
-    maha = torch.logspace(2, 14, 13, dtype=torch.float64)            # 1e2 … 1e14
+    maha = torch.logspace(2, 14, 13, dtype=torch.float64)  # 1e2 … 1e14
     zero = torch.zeros_like(maha)
     rob = nll_value(maha, zero, NX, "robust")
     gauss = nll_value(maha, zero, NX, "gaussian")
@@ -34,8 +33,9 @@ def test_robust_grows_logarithmically_for_large_residual() -> None:
     assert bool((rob <= 0.5 * (NLL_DELTA + NX) * torch.log1p(maha / NLL_DELTA) + 1e-12).all())
     # Small residuals: ~ (1 + nx/delta) * 0.5 * m
     small = torch.tensor([1e-6], dtype=torch.float64)
-    assert float(nll_value(small, torch.zeros(1, dtype=torch.float64), NX, "robust")) == \
-        pytest.approx(0.5 * (1 + NX / NLL_DELTA) * 1e-6, rel=1e-6)
+    assert float(
+        nll_value(small, torch.zeros(1, dtype=torch.float64), NX, "robust")
+    ) == pytest.approx(0.5 * (1 + NX / NLL_DELTA) * 1e-6, rel=1e-6)
 
 
 def test_robust_gradient_finite_and_bounded() -> None:
@@ -44,7 +44,9 @@ def test_robust_gradient_finite_and_bounded() -> None:
     nll_value(maha, logdet, NX, "robust").sum().backward()
     g = maha.grad
     assert bool(torch.isfinite(g).all())
-    assert float(g.max()) <= 0.5 * (NLL_DELTA + NX) / NLL_DELTA + 1e-12      # Upper bound on derivative at m=0
+    assert (
+        float(g.max()) <= 0.5 * (NLL_DELTA + NX) / NLL_DELTA + 1e-12
+    )  # Upper bound on derivative at m=0
     assert bool((g[1:] < g[:-1]).all()) and float(g[-1]) < 1e-12
     assert torch.equal(logdet.grad, torch.full_like(logdet.grad, 0.5))
 

@@ -119,10 +119,10 @@ def _ziggurat_table() -> np.ndarray:
     c = math.sqrt(math.pi / 2) / n
     xn = brentq(lambda x: x * math.exp(-x * x / 2) - 3 * c, 1.0, 5.0, xtol=1e-300, rtol=1e-15)
     z = np.zeros(n + 1)
-    z[n - 3:] = xn
+    z[n - 3 :] = xn
     for k in range(n - 4, -1, -1):
-        z[k] = math.sqrt(-2 * math.log(math.exp(-z[k + 1] ** 2 / 2) + c / z[k + 1]))
-    z[n - 3:] -= 1e-7
+        z[k] = math.sqrt(-2 * math.log(math.exp(-(z[k + 1] ** 2) / 2) + c / z[k + 1]))
+    z[n - 3 :] -= 1e-7
     return np.round(z * 1e7) / 1e7
 
 
@@ -158,7 +158,9 @@ class V5Normal:
         b = _r(math.sqrt(math.sqrt(math.pi / 2) * x0 * (1 - ratio / n) / (1 - f(x0))), 7)
         a = _r(x0 / (b * (1 - f(x0))), 5)
         c = _r(1 + a * f(-x0), 5)
-        c1 = 0.5 + n * z[n - 3] * (f(0.5 * (z[n - 3] + z[n - 4])) - f(z[n - 3])) / math.sqrt(math.pi / 2)
+        c1 = 0.5 + n * z[n - 3] * (f(0.5 * (z[n - 3] + z[n - 4])) - f(z[n - 3])) / math.sqrt(
+            math.pi / 2
+        )
         c1 = _r(c1 - 0.0000057, 7)
         c2 = _r(2 - x0 / b, 6)
         pc = _r(math.sqrt(math.pi / 2) / n, 8)
@@ -190,7 +192,7 @@ class V5Normal:
         x = b - b * x
         if y > c - a * math.exp(-x * x / 2):
             return sg * x
-        if math.exp(-z[j] ** 2 / 2) + y * pc / z[j] <= math.exp(-r * r / 2):
+        if math.exp(-(z[j] ** 2) / 2) + y * pc / z[j] <= math.exp(-r * r / 2):
             return r
         while True:
             # Tail beyond xn.  The uniform here is formed as 0.5 + m*c with the

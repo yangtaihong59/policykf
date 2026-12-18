@@ -139,7 +139,6 @@ def ssmkf_2_run(
     Pxs = np.empty((B, T, nx))
     Pzs = np.empty((B, T, nz))
     for k in range(T):
-        xkk, Pkk, Pu_x, Pu_z = ssmkf_2(xkk, Pkk, model.F, model.H, z[:, k], Q, R, sigma, v, N,
-                                       flag)
+        xkk, Pkk, Pu_x, Pu_z = ssmkf_2(xkk, Pkk, model.F, model.H, z[:, k], Q, R, sigma, v, N, flag)
         xs[:, k], Ps[:, k], Pxs[:, k], Pzs[:, k] = xkk, Pkk, Pu_x, Pu_z
     return BaselineResult(x=xs, P=Ps, diag={"Pu_x": Pxs, "Pu_z": Pzs})

@@ -23,7 +23,9 @@ except ImportError:
 VOLUMES = Path("/Volumes")
 DEV = Path("/dev")
 SMOKE = "DBGMCU_IDCODE,dev_id,rev_id,sysclk_hz,tim2_us,icache,dcache,dwt,fp64"
-BENCH = "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
+BENCH = (
+    "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
+)
 
 
 def unique(root: Path, pattern: str) -> Path:
@@ -36,7 +38,9 @@ def unique(root: Path, pattern: str) -> Path:
 
 
 def open_port(requested: str | None = None) -> serial.Serial:
-    device = requested or str(unique(DEV, "cu.usbmodem*" if sys.platform == "darwin" else "ttyACM*"))
+    device = requested or str(
+        unique(DEV, "cu.usbmodem*" if sys.platform == "darwin" else "ttyACM*")
+    )
     return serial.Serial(device, 115200, timeout=0.2, exclusive=True)
 
 
@@ -131,9 +135,7 @@ def capture(info: dict, flasher: str, log: BinaryIO, port_path: str | None = Non
                 raise ValueError(f"Expected end marker {info['end']}, got {line}")
             lines.append(line)
             if len(lines) % 20 == 1:
-                print(
-                    f"  Received {len(lines) - 1}/{info['serial_lines'] - 2} rows", flush=True
-                )
+                print(f"  Received {len(lines) - 1}/{info['serial_lines'] - 2} rows", flush=True)
         if volume:
             deadline = time.monotonic() + 30
             while not volume.is_dir():
@@ -161,16 +163,16 @@ def check_smoke(row: list[str]) -> str:
     if [ic, dc, dwt, fp] != ["1", "1", "1", "1.125"]:
         raise ValueError(f"I/D cache, DWT, or FP64 error: {row}")
     if abs(int(hz) - 480000000) > 480000 or abs(int(us) - 125000) > 125:
-        raise ValueError(f"Clock measurement error: DWT {hz} Hz, TIM2 {us} us; check X2 and 8 MHz MCO")
+        raise ValueError(
+            f"Clock measurement error: DWT {hz} Hz, TIM2 {us} us; check X2 and 8 MHz MCO"
+        )
     return f"Rev V  {int(hz) / 1e6:.3f} MHz  TIM2 {us} us  I/D cache, DWT, FP64 OK"
 
 
 def check_bench(name: str, tag: str, rows: list[list[str]]) -> str:
     with open("expected.csv", newline="") as f:
         expected = [
-            r
-            for r in list(csv.reader(f))[1:]
-            if r[0] == tag and name in (tag, tag + "-" + r[1])
+            r for r in list(csv.reader(f))[1:] if r[0] == tag and name in (tag, tag + "-" + r[1])
         ]
     if len(expected) != len(rows):
         raise ValueError("QEMU expected row count mismatch")
@@ -196,10 +198,10 @@ def main() -> None:
     manifest = json.loads(Path("manifest.json").read_text())
     parser = argparse.ArgumentParser(prog="./run.sh")
     parser.add_argument("image", choices=[*manifest, "all"])
+    parser.add_argument("--flasher", choices=["disk", "cube", "st-flash"], default="disk")
     parser.add_argument(
-        "--flasher", choices=["disk", "cube", "st-flash"], default="disk"
+        "--port", help="Explicit VCP serial port path (e.g. /dev/cu.usbmodem* or /dev/ttyACM*)"
     )
-    parser.add_argument("--port", help="Explicit VCP serial port path (e.g. /dev/cu.usbmodem* or /dev/ttyACM*)")
     args = parser.parse_args()
     names = (
         [key for key, entry in manifest.items() if key == entry["build"]]
@@ -218,11 +220,7 @@ def main() -> None:
         with path.with_suffix(".log").open("xb", buffering=0) as log:
             lines = capture(info, args.flasher, log, args.port)
         rows = list(csv.reader(lines[1:]))
-        detail = (
-            check_smoke(rows[0])
-            if name == "smoke"
-            else check_bench(name, info["build"], rows)
-        )
+        detail = check_smoke(rows[0]) if name == "smoke" else check_bench(name, info["build"], rows)
         path.with_suffix(".csv").write_text("\n".join(lines) + "\n")
         print(f"  {detail}  {path}.csv", flush=True)
     print(f"PASS  {len(names)}/{len(names)} images passed self-check")

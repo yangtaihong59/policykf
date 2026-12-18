@@ -79,13 +79,22 @@ def _resolve_mixture_q(
     q_arr = np.asarray(Q, dtype=np.float64)
     if q_arr.ndim == 3:
         if q_arr.shape[0] < 1 or q_arr.shape[1:] != (nx, nx):
-            raise ValueError(f"Q component stack must have shape [M>=1, {nx}, {nx}], got {q_arr.shape}")
+            raise ValueError(
+                f"Q component stack must have shape [M>=1, {nx}, {nx}], got {q_arr.shape}"
+            )
         return q_arr
     if q_arr.ndim != 2 or q_arr.shape != (nx, nx):
         raise ValueError(f"Q must have shape [{nx}, {nx}] or [M, {nx}, {nx}], got {q_arr.shape}")
     scales = np.asarray(q_scales, dtype=np.float64)
-    if scales.ndim != 1 or scales.size < 1 or not np.isfinite(scales).all() or (scales <= 0.0).any():
-        raise ValueError(f"q_scales must be a non-empty 1D sequence of positive finite scalars, got {q_scales!r}")
+    if (
+        scales.ndim != 1
+        or scales.size < 1
+        or not np.isfinite(scales).all()
+        or (scales <= 0.0).any()
+    ):
+        raise ValueError(
+            f"q_scales must be a non-empty 1D sequence of positive finite scalars, got {q_scales!r}"
+        )
     return scales[:, None, None] * q_arr[None, :, :]
 
 
@@ -106,7 +115,9 @@ def aprwvivbkf(
     N: int = 20,
     *,
     measurement: Measurement = Measurement.LINEAR,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray
+]:
     """Single-step Gamma-dof adaptive Student-t VB filter (STKF@YH12).
 
     Returns:
@@ -147,7 +158,9 @@ def aprwvivbkf_update(
     N: int = 20,
     *,
     measurement: Measurement = Measurement.LINEAR,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray
+]:
     """Measurement update for STKF@YH12 given predicted state ``(xk1k, Pk1k)``."""
     n_iter = _validate_positive_int(N, "N")
     tao_p = _validate_positive_float(tao_P, "tao_P")

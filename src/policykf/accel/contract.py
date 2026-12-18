@@ -19,16 +19,21 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-X_ATOL = 1e-3          # m, position, final step of rollout
-COV_RTOL = 1e-4        # P+, P_rep
-OUT_RTOL = 1e-4        # lam, alpha, b, s, gamma
-GRAD_RTOL = 1e-4       # per-tensor norm
-RMSE_RTOL = 1e-4       # eval-level: per-family median RMSE_pos
-ANEES_ATOL = 1e-3      # eval-level: per-family ANEES
+X_ATOL = 1e-3  # m, position, final step of rollout
+COV_RTOL = 1e-4  # P+, P_rep
+OUT_RTOL = 1e-4  # lam, alpha, b, s, gamma
+GRAD_RTOL = 1e-4  # per-tensor norm
+RMSE_RTOL = 1e-4  # eval-level: per-family median RMSE_pos
+ANEES_ATOL = 1e-3  # eval-level: per-family ANEES
+
 
 def _t(a) -> torch.Tensor:
-    return a.double() if isinstance(a, torch.Tensor) else torch.as_tensor(np.asarray(a),
-                                                                         dtype=torch.float64)
+    return (
+        a.double()
+        if isinstance(a, torch.Tensor)
+        else torch.as_tensor(np.asarray(a), dtype=torch.float64)
+    )
+
 
 def run_deviation(ref: dict, new: dict) -> dict[str, float]:
     """Measured contract deviations between two runs (field -> tensor/array); missing fields are skipped."""
@@ -49,6 +54,7 @@ def run_deviation(ref: dict, new: dict) -> dict[str, float]:
         out["b_rel"] = float(((b0 - b1).abs() / (b0.abs() + scale).clamp_min(1e-300)).max())
     return out
 
+
 def assert_run_within_contract(ref: dict, new: dict) -> dict[str, float]:
     """Assert contract tolerances (using final-step position for x) and return measured deviations."""
     d = run_deviation(ref, new)
@@ -61,10 +67,13 @@ def assert_run_within_contract(ref: dict, new: dict) -> dict[str, float]:
             assert d[k] <= OUT_RTOL, (k, d)
     return d
 
+
 def run_fields(run) -> dict[str, torch.Tensor]:
     """Extract comparison fields dict from a PolicyKF run output."""
-    return {k: getattr(run, k) for k in ("x", "P", "P_rep", "lam_act", "alpha", "b", "s",
-                                         "log_gamma")}
+    return {
+        k: getattr(run, k) for k in ("x", "P", "P_rep", "lam_act", "alpha", "b", "s", "log_gamma")
+    }
+
 
 def grad_deviation(ref: list, new: list) -> float:
     """Max per-parameter tensor ||dg|| / ||g|| (None positions must match; zero gradients must be bit-identical zero)."""

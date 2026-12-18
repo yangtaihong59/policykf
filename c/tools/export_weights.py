@@ -220,8 +220,12 @@ def export(
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Export PolicyKF checkpoints to .pkfnet weights for C/MCU")
-    ap.add_argument("--out", required=True, help="Output directory for .pkfnet and sidecar JSON files")
+    ap = argparse.ArgumentParser(
+        description="Export PolicyKF checkpoints to .pkfnet weights for C/MCU"
+    )
+    ap.add_argument(
+        "--out", required=True, help="Output directory for .pkfnet and sidecar JSON files"
+    )
     ap.add_argument("--audit", help="Training audit JSON listing runs to export")
     ap.add_argument("--checkpoint", help="Single checkpoint .pt path")
     ap.add_argument("--name", help="Export name for single checkpoint")

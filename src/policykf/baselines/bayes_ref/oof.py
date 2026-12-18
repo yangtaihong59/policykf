@@ -21,18 +21,42 @@ T_VALUES = (200, 1000)
 # Frozen condition metadata serialized verbatim into `condition_json` inside generated NPZ pools.
 # Legacy Unicode-escaped label strings are preserved verbatim to match SHA-256 digests in pools.manifest.json.
 CONDITIONS: dict[str, dict] = {
-    "O1a_t_meas_nu3": dict(kind="t", nu_meas=3.0, nu_proc=None, label="\u65cf\u5916\uff08\u4e0e F8 \u76f8\u90bb\uff09"),
+    "O1a_t_meas_nu3": dict(
+        kind="t", nu_meas=3.0, nu_proc=None, label="\u65cf\u5916\uff08\u4e0e F8 \u76f8\u90bb\uff09"
+    ),
     "O1b_t_nu15_proc_t3": dict(kind="t", nu_meas=1.5, nu_proc=3.0, label="\u65cf\u5916"),
     "O2a_corr07": dict(kind="corr", rho=0.7, p=0.1, kappa=300.0, label="\u65cf\u5916"),
     "O2b_corr095": dict(kind="corr", rho=0.95, p=0.1, kappa=300.0, label="\u65cf\u5916"),
-    "O3a_turn_mild": dict(kind="turn", w_lo=0.02, w_hi=0.05, label="\u65cf\u5916\uff08\u52a8\u529b\u5b66\u5931\u914d\uff09"),
-    "O3b_turn_hard": dict(kind="turn", w_lo=0.08, w_hi=0.15, label="\u65cf\u5916\uff08\u52a8\u529b\u5b66\u5931\u914d\uff09"),
-    "O4a_range_R_mild": dict(kind="range", d0=2000.0, label="\u65cf\u5916\uff08\u4e0e F12/F14 \u5c3a\u5ea6\u65cf\u76f8\u90bb\uff09"),
+    "O3a_turn_mild": dict(
+        kind="turn",
+        w_lo=0.02,
+        w_hi=0.05,
+        label="\u65cf\u5916\uff08\u52a8\u529b\u5b66\u5931\u914d\uff09",
+    ),
+    "O3b_turn_hard": dict(
+        kind="turn",
+        w_lo=0.08,
+        w_hi=0.15,
+        label="\u65cf\u5916\uff08\u52a8\u529b\u5b66\u5931\u914d\uff09",
+    ),
+    "O4a_range_R_mild": dict(
+        kind="range",
+        d0=2000.0,
+        label="\u65cf\u5916\uff08\u4e0e F12/F14 \u5c3a\u5ea6\u65cf\u76f8\u90bb\uff09",
+    ),
     "O4b_range_R_strong": dict(kind="range", d0=500.0, label="\u65cf\u5916"),
     "O5a_ghost_mild": dict(kind="ghost", p_start=0.02, k=5, amp=100.0, label="\u8fb9\u754c"),
     "O5b_ghost_strong": dict(kind="ghost", p_start=0.02, k=20, amp=300.0, label="\u8fb9\u754c"),
-    "O6a_combo2": dict(kind="combo", parts=("F13", "F6"), label="\u7ec4\u5408\u5916\u63a8\uff08\u4e0d\u7b97\u65cf\u5916\uff09"),
-    "O6b_combo3": dict(kind="combo", parts=("F13", "F6", "F7"), label="\u7ec4\u5408\u5916\u63a8\uff08\u4e0d\u7b97\u65cf\u5916\uff09"),
+    "O6a_combo2": dict(
+        kind="combo",
+        parts=("F13", "F6"),
+        label="\u7ec4\u5408\u5916\u63a8\uff08\u4e0d\u7b97\u65cf\u5916\uff09",
+    ),
+    "O6b_combo3": dict(
+        kind="combo",
+        parts=("F13", "F6", "F7"),
+        label="\u7ec4\u5408\u5916\u63a8\uff08\u4e0d\u7b97\u65cf\u5916\uff09",
+    ),
 }
 COMBO_SPECS = {
     "F13": ("F13", dict(p=0.1, length=20.0, kappa=1000.0, side="meas")),
@@ -95,7 +119,8 @@ def _chunk(cond: dict, T: int, B: int, rng: np.random.Generator, model) -> dict:
         Lc = np.linalg.cholesky(s[:, None] * np.array([[1, rho], [rho, 1]]) * s[None, :])
         cont = rng.random((B, T)) < cond["p"]
         v = np.sqrt(np.where(cont, cond["kappa"], 1.0))[..., None] * (
-            rng.standard_normal((B, T, 2)) @ Lc.T)
+            rng.standard_normal((B, T, 2)) @ Lc.T
+        )
         lab["meas_contam"] = cont
     # Ground-truth state rollout
     x_true = np.empty((B, T, 4))
@@ -112,8 +137,8 @@ def _chunk(cond: dict, T: int, B: int, rng: np.random.Generator, model) -> dict:
                 L = min(L, hi - lo)
                 st = int(rng.integers(lo, hi - L + 1))
                 om = float(rng.choice([-1.0, 1.0]) * rng.uniform(cond["w_lo"], cond["w_hi"]))
-                turn[b, st:st + L] = True
-                omega_t[b, st:st + L] = om
+                turn[b, st : st + L] = True
+                omega_t[b, st : st + L] = om
     for k in range(T):
         if kind == "turn" and turn[:, k].any():
             A, Rot = _ct(omega_t[:, k])
@@ -131,7 +156,7 @@ def _chunk(cond: dict, T: int, B: int, rng: np.random.Generator, model) -> dict:
     if kind == "range":
         sc = 1.0 + np.linalg.norm(x_true[..., :2], axis=-1) / cond["d0"]
         v = v * sc[..., None]
-        lab["r_scale"] = (sc ** 2).astype(np.float32)
+        lab["r_scale"] = (sc**2).astype(np.float32)
     z = x_true @ model.H.T + v
     if kind == "ghost":
         phi = rng.uniform(0, 2 * np.pi, size=B)
@@ -159,14 +184,16 @@ def generate(cond_name: str, T: int, pool: str, n: int) -> dict[str, np.ndarray]
     parts = []
     for b0 in range(0, n, GEN_CHUNK):
         B = min(GEN_CHUNK, n - b0)
-        rng = np.random.default_rng(np.random.SeedSequence(
-            [OOF_TAG, POOLS[pool], ci, T, b0 // GEN_CHUNK]))
+        rng = np.random.default_rng(
+            np.random.SeedSequence([OOF_TAG, POOLS[pool], ci, T, b0 // GEN_CHUNK])
+        )
         parts.append(_chunk(CONDITIONS[cond_name], T, B, rng, model))
     out = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     for k in ("F", "H", "Q0", "R0", "P0", "x0"):
         out[f"model_{k}"] = getattr(model, k)
-    out["condition_json"] = np.array(json.dumps(dict(name=cond_name, T=T, pool=pool,
-                                                     **CONDITIONS[cond_name]), default=list))
+    out["condition_json"] = np.array(
+        json.dumps(dict(name=cond_name, T=T, pool=pool, **CONDITIONS[cond_name]), default=list)
+    )
     return out
 
 
@@ -211,8 +238,11 @@ def oracle_run(cond_name: str, inp: FilterInput, K: int = 8, L: int = 1):
             lp, wp = _gamma_nodes(c["nu_proc"], max(2, K // 2))
         else:
             lp, wp = np.ones(1), np.ones(1)
-        modes = [(1 / a, 1 / b, np.log(wa) + np.log(wb)) for a, wa in zip(lp, wp, strict=True)
-                 for b, wb in zip(lm, wm, strict=True)]
+        modes = [
+            (1 / a, 1 / b, np.log(wa) + np.log(wb))
+            for a, wa in zip(lp, wp, strict=True)
+            for b, wb in zip(lm, wm, strict=True)
+        ]
         Qm = np.stack([inp.Q0 * q for q, _, _ in modes])
         Rm = np.stack([inp.R0 * r for _, r, _ in modes])
         lpi = np.array([m[2] for m in modes])
@@ -226,12 +256,37 @@ def oracle_run(cond_name: str, inp: FilterInput, K: int = 8, L: int = 1):
         return None
     lpi = lpi - np.logaddexp.reduce(lpi)
     Kk = len(lpi)
-    lab = dict(F=inp.F, Qm=Qm, Rm=Rm, qsc=np.ones(T), rsc=np.ones(T),
-               logA=np.broadcast_to(lpi[None, None, :], (T, Kk, Kk)).copy(), logpi0=lpi,
-               lw0=0.0, meta={})
+    lab = dict(
+        F=inp.F,
+        Qm=Qm,
+        Rm=Rm,
+        qsc=np.ones(T),
+        rsc=np.ones(T),
+        logA=np.broadcast_to(lpi[None, None, :], (T, Kk, Kk)).copy(),
+        logpi0=lpi,
+        lw0=0.0,
+        meta={},
+    )
     bank = temporal._build(inp, T, [lab])
     x, P = np.empty((T, 4)), np.empty((T, 4, 4))
-    kernels_gsm.gsm_gpb(inp.z, bank.x0, bank.P0, bank.F, bank.Hm, bank.Qm, bank.Rm, bank.qsc,
-                        bank.rsc, bank.logA, bank.logpi0, bank.lw0, L, 1e-16, x, P,
-                        np.zeros(T, dtype=np.int64), np.zeros(0))
+    kernels_gsm.gsm_gpb(
+        inp.z,
+        bank.x0,
+        bank.P0,
+        bank.F,
+        bank.Hm,
+        bank.Qm,
+        bank.Rm,
+        bank.qsc,
+        bank.rsc,
+        bank.logA,
+        bank.logpi0,
+        bank.lw0,
+        L,
+        1e-16,
+        x,
+        P,
+        np.zeros(T, dtype=np.int64),
+        np.zeros(0),
+    )
     return x, P

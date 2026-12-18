@@ -15,8 +15,13 @@ import os
 
 from policykf.paths import resource_path
 
-for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
-           "NUMBA_NUM_THREADS"):
+for _k in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "NUMBA_NUM_THREADS",
+):
     os.environ[_k] = "1"
 
 # ruff: noqa: E402, E501
@@ -38,12 +43,16 @@ from native_home_common import ROOT, read, save, sha, terms, write
 OUT = resource_path(ROOT / "outputs/evaluations/out_of_family_20260930")
 N = {"A": 256, "B": 1000}
 ALLOWED = set(os.sched_getaffinity(0))
-LIB_FROZEN = resource_path(ROOT / "outputs/evaluations/temporal_confirm_20260930/dev/library-frozen.json")
+LIB_FROZEN = resource_path(
+    ROOT / "outputs/evaluations/temporal_confirm_20260930/dev/library-frozen.json"
+)
 
 
-PY_METHODS = [dict(id="kf_nominal", kind="kf_nominal"),
-              dict(id="iid_p3k3_L1", kind="gpb_rprior", Kp=3, Kk=3, L=1),
-              dict(id="oracle_model", kind="oracle")]
+PY_METHODS = [
+    dict(id="kf_nominal", kind="kf_nominal"),
+    dict(id="iid_p3k3_L1", kind="gpb_rprior", Kp=3, Kk=3, L=1),
+    dict(id="oracle_model", kind="oracle"),
+]
 
 
 def lib_methods() -> list[dict]:
@@ -68,21 +77,36 @@ def cmd_gen() -> None:
                 raise SystemExit(f"{p} already exists")
             d = oof.generate(cond, T, pool, N[pool])
             save(p, **d)
-            rows.append(dict(pool=pool, cell=cid, condition=cond, T=T, n=N[pool], path=str(p),
-                             sha256=sha(p)))
+            rows.append(
+                dict(
+                    pool=pool, cell=cid, condition=cond, T=T, n=N[pool], path=str(p), sha256=sha(p)
+                )
+            )
             print(pool, cid, flush=True)
-    write(OUT / "data-manifest.json", dict(rows=rows, contract_freeze=freeze,
-                                           seed_rule="SeedSequence([0x4F4F464556414C30, pool(A=0xA1,B=0xB1), cond_idx, T, chunk])"))
+    write(
+        OUT / "data-manifest.json",
+        dict(
+            rows=rows,
+            contract_freeze=freeze,
+            seed_rule="SeedSequence([0x4F4F464556414C30, pool(A=0xA1,B=0xB1), cond_idx, T, chunk])",
+        ),
+    )
 
 
 def compact(x, P, truth, secs) -> dict:
     d = terms(x, P, truth)
     m = d["maha"]
-    maha_traj = np.where(np.isfinite(m).all(1), np.nanmean(np.where(np.isfinite(m), m, 0), 1),
-                         np.nan)
-    return dict(err2_pos=d["err2_pos"].astype(np.float32), finite=d["finite"], pd=d["pd"],
-                maha_traj=maha_traj, mse_vel=np.nanmean(d["err2_vel"], 1),
-                seconds=np.asarray(secs, dtype=float))
+    maha_traj = np.where(
+        np.isfinite(m).all(1), np.nanmean(np.where(np.isfinite(m), m, 0), 1), np.nan
+    )
+    return dict(
+        err2_pos=d["err2_pos"].astype(np.float32),
+        finite=d["finite"],
+        pd=d["pd"],
+        maha_traj=maha_traj,
+        mse_vel=np.nanmean(d["err2_vel"], 1),
+        seconds=np.asarray(secs, dtype=float),
+    )
 
 
 def _manifest(pool):
@@ -132,8 +156,9 @@ def _py_job_locked(item: dict, dest) -> dict:
         Ps.append(P)
     truth = inputs.load_evalset_truth(rec["path"], n)[ids]
     save(dest, **compact(np.stack(xs), np.stack(Ps), truth, secs))
-    m = dict(pool=pool, cell=cell, config=cfg["id"], chunk=k, ids=ids, sha256=sha(dest),
-             pid=os.getpid())
+    m = dict(
+        pool=pool, cell=cell, config=cfg["id"], chunk=k, ids=ids, sha256=sha(dest), pid=os.getpid()
+    )
     write(dest.with_suffix(".json"), m)
     return m
 
@@ -171,14 +196,30 @@ def _pool_run(fn, items, workers, state):
                 try:
                     f.result()
                 except Exception as e:
-                    fails.append(dict(cell=it["cell"], item=str(it.get("cfg", it.get("meth"))["id"]),
-                                      chunk=it["chunk"], error=repr(e)))
+                    fails.append(
+                        dict(
+                            cell=it["cell"],
+                            item=str(it.get("cfg", it.get("meth"))["id"]),
+                            chunk=it["chunk"],
+                            error=repr(e),
+                        )
+                    )
                 done += 1
-            write(state, dict(done=done, total=len(items), workers=workers,
-                              seconds=time.monotonic() - t0, failures=fails))
+            write(
+                state,
+                dict(
+                    done=done,
+                    total=len(items),
+                    workers=workers,
+                    seconds=time.monotonic() - t0,
+                    failures=fails,
+                ),
+            )
             if ready:
-                print(f"[{time.strftime('%H:%M:%S')}] {state.stem} {done}/{len(items)} failed={len(fails)}",
-                      flush=True)
+                print(
+                    f"[{time.strftime('%H:%M:%S')}] {state.stem} {done}/{len(items)} failed={len(fails)}",
+                    flush=True,
+                )
 
 
 def cmd_run(pool: str, workers: int, order: str = "heavy", only: str = "") -> None:
@@ -187,22 +228,37 @@ def cmd_run(pool: str, workers: int, order: str = "heavy", only: str = "") -> No
     methods = PY_METHODS + lib_methods()
     if only:
         methods = [m for m in methods if m["id"] in only.split(",")]
-    write(OUT / f"plan-python-{pool}.json", dict(methods=methods, library_frozen=str(LIB_FROZEN),
-                                                  library_frozen_sha256=sha(LIB_FROZEN)))
+    write(
+        OUT / f"plan-python-{pool}.json",
+        dict(
+            methods=methods, library_frozen=str(LIB_FROZEN), library_frozen_sha256=sha(LIB_FROZEN)
+        ),
+    )
     ch = 32 if pool == "A" else 40
-    items = [dict(pool=pool, cell=c, cfg=m, chunk=k, size=ch, T=r["T"])
-             for c, r in _manifest(pool).items() for m in methods
-             for k in range((N[pool] + ch - 1) // ch)]
-    items.sort(key=lambda it: -it["T"] * (50 if it["cfg"]["id"] == "lib_ref" else 5
-                                          if it["cfg"]["kind"] == "t_lib" else 1),
-               reverse=(order == "light"))
+    items = [
+        dict(pool=pool, cell=c, cfg=m, chunk=k, size=ch, T=r["T"])
+        for c, r in _manifest(pool).items()
+        for m in methods
+        for k in range((N[pool] + ch - 1) // ch)
+    ]
+    items.sort(
+        key=lambda it: (
+            -it["T"]
+            * (50 if it["cfg"]["id"] == "lib_ref" else 5 if it["cfg"]["kind"] == "t_lib" else 1)
+        ),
+        reverse=(order == "light"),
+    )
     tag = ("" if order == "heavy" else "-light") + (f"-{only.replace(',', '+')}" if only else "")
     state = OUT / f"state-python-{pool}{tag}.json"
     _pool_run(py_job, items, workers, state)
     # Sweep remaining chunks skipped due to another runner's lock; exclude oracle on O3/O5/O6 which produce no output
-    while rest := [it for it in items if _done(OUT / f"results_{pool}" / it["cell"] / it["cfg"]["id"]
-                                               / f"c{it['chunk']:02d}.npz") is None
-                   and not (it["cfg"]["kind"] == "oracle" and oof_oracle_none(it["cell"], pool))]:
+    while rest := [
+        it
+        for it in items
+        if _done(OUT / f"results_{pool}" / it["cell"] / it["cfg"]["id"] / f"c{it['chunk']:02d}.npz")
+        is None
+        and not (it["cfg"]["kind"] == "oracle" and oof_oracle_none(it["cell"], pool))
+    ]:
         print(f"[{time.strftime('%H:%M:%S')}] Sweep: {len(rest)} incomplete chunk(s)", flush=True)
         time.sleep(60)
         _pool_run(py_job, rest, max(2, min(workers, len(rest))), state)

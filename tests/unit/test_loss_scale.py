@@ -24,8 +24,8 @@ def _batch(fam: str, B: int = 16, seed: int = 0) -> dict[str, torch.Tensor]:
 def _true_s(d: dict[str, torch.Tensor]) -> torch.Tensor:
     """Ground-truth s: s_R[k] = r_scale[k] (equal across channels), s_Q[k] = exp(mean log q_scale[k+1])."""
     r = d["r_scale"]
-    sq = torch.exp(torch.log(d["q_scale"]).mean(-1))                     # [B,T]
-    sq = torch.cat([sq[:, 1:], sq[:, -1:]], dim=1)                       # Final-step s_Q is unsupervised
+    sq = torch.exp(torch.log(d["q_scale"]).mean(-1))  # [B,T]
+    sq = torch.cat([sq[:, 1:], sq[:, -1:]], dim=1)  # Final-step s_Q is unsupervised
     return torch.stack([sq, r[..., 0]], dim=-1)
 
 
@@ -56,20 +56,22 @@ def test_f7_true_scale_zero_identity_positive() -> None:
 
 
 def test_contaminated_steps_do_not_contribute() -> None:
-    d = _batch("F10", B=32, seed=5)                              # F1+F2 combined with F5/F6/F7
+    d = _batch("F10", B=32, seed=5)  # F1+F2 combined with F5/F6/F7
     mc, pc = d["meas_contam"].any(-1), d["proc_contam"]
     assert mc.any() and pc.any()
     s = _true_s(d)
     base = _loss(s, d)
     assert float(base.abs().max()) < 1e-20
     s2 = s.clone()
-    s2[..., 1] = torch.where(mc, 50.0, s2[..., 1])                # Perturb s_R on contaminated measurement steps
+    s2[..., 1] = torch.where(mc, 50.0, s2[..., 1])  # Perturb s_R on contaminated measurement steps
     pc_next = torch.cat([pc[:, 1:], torch.zeros_like(pc[:, :1])], dim=1)
-    s2[..., 0] = torch.where(pc_next, 0.01, s2[..., 0])           # Next-step process contamination -> perturb s_Q
-    s2[:, -1, 0] = 7.0                                            # Final-step s_Q is unsupervised
+    s2[..., 0] = torch.where(
+        pc_next, 0.01, s2[..., 0]
+    )  # Next-step process contamination -> perturb s_Q
+    s2[:, -1, 0] = 7.0  # Final-step s_Q is unsupervised
     assert float(_loss(s2, d).abs().max()) < 1e-20
     s3 = s.clone()
-    s3[..., 1] = torch.where(mc, s3[..., 1], 2.0)                 # Perturbing clean steps -> contributes to loss
+    s3[..., 1] = torch.where(mc, s3[..., 1], 2.0)  # Perturbing clean steps -> contributes to loss
     assert float(_loss(s3, d).min()) > 0
 
 
@@ -89,9 +91,14 @@ def test_policykfloss_scale_part_and_gradient() -> None:
     full, parts_full = policykf_loss(out, d, LossWeights(), **kw)
     assert parts["scale"] > 0 and parts["scale"] == pytest.approx(parts_full["scale"])
     assert parts_full["total"] == pytest.approx(
-        parts_full["nll"] + parts_full["mse"] + 0.5 * parts_full["label"]
-        + 0.1 * parts_full["reg"] + 0.5 * parts_full["scale"] + 1.0 * parts_full["cal"],
-        rel=1e-9)
-    (loss - parts["nll"]).backward()          # Subtract constant NLL to leave only L_scale gradient path
+        parts_full["nll"]
+        + parts_full["mse"]
+        + 0.5 * parts_full["label"]
+        + 0.1 * parts_full["reg"]
+        + 0.5 * parts_full["scale"]
+        + 1.0 * parts_full["cal"],
+        rel=1e-9,
+    )
+    (loss - parts["nll"]).backward()  # Subtract constant NLL to leave only L_scale gradient path
     g = net.head_s.weight.grad
     assert g is not None and bool(torch.isfinite(g).all()) and float(g.abs().sum()) > 0

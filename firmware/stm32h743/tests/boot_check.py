@@ -90,9 +90,7 @@ def enter(expected: str, regs: dict[int, int], markers: bytes = bytes(16)) -> by
     for addr, value in regs.items():
         cpu.mem_write(addr, word(value))
 
-    def reset(
-        uc: Uc, access: int, addr: int, size: int, value: int, data: None
-    ) -> None:
+    def reset(uc: Uc, access: int, addr: int, size: int, value: int, data: None) -> None:
         assert value & 0xFFFF0004 == 0x05FA0004
         uc.emu_stop()
 
@@ -106,9 +104,7 @@ def enter(expected: str, regs: dict[int, int], markers: bytes = bytes(16)) -> by
     if expected == "reset":
         assert read(cpu, AIRCR) & 4 and read(cpu, RCC + 0x80) & (1 << 27)
         assert not read(cpu, USB) & (1 << 27)
-        assert state[:8] == bytes(8) and state[8:] == word(0x474F5253) + word(
-            0xB8B0ADAC
-        )
+        assert state[:8] == bytes(8) and state[8:] == word(0x474F5253) + word(0xB8B0ADAC)
     else:
         assert state == bytes(16)
         if expected == "rom":
@@ -174,9 +170,7 @@ def check_fault(code: int) -> None:
         nonlocal delays
         delays += 1
 
-    def ready(
-        uc: Uc, access: int, addr: int, size: int, value: int, data: None
-    ) -> None:
+    def ready(uc: Uc, access: int, addr: int, size: int, value: int, data: None) -> None:
         v = read(uc, addr)
         if addr == RCC:
             if code != 1:

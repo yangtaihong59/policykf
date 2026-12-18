@@ -38,8 +38,12 @@ def load(pool, cell, mid):
 
 
 def st(d):
-    t = dict(err2_pos=d["err2_pos"].astype(np.float64), finite=d["finite"], pd=d["pd"],
-             maha=d["maha_traj"][:, None])
+    t = dict(
+        err2_pos=d["err2_pos"].astype(np.float64),
+        finite=d["finite"],
+        pd=d["pd"],
+        maha=d["maha_traj"][:, None],
+    )
     return stats(t)
 
 
@@ -75,9 +79,14 @@ def preselect():
         best = min(rows, key=lambda k: rows[k]) if rows else None
         out[cell] = dict(best_huang=best, armse_A=rows)
         print(cell, best, round(rows[best], 3) if best else None)
-    write(OUT / "preselect-A.json", dict(rule="Lowest-ARMSE Huang et al. method on OOF-A (author default group only; "
-                                              "tuned group removed as of 2026-09-30)",
-                                         cells=out))
+    write(
+        OUT / "preselect-A.json",
+        dict(
+            rule="Lowest-ARMSE Huang et al. method on OOF-A (author default group only; "
+            "tuned group removed as of 2026-09-30)",
+            cells=out,
+        ),
+    )
 
 
 def report():
@@ -86,10 +95,19 @@ def report():
     res, lines = {}, []
     for cell, rec in cells("B").items():
         cond = rec["condition"]
-        data = {m: d for m in methods_of("B") if (d := load("B", cell, m)) is not None
-                and len(d["err2_pos"]) == 1000}
-        rows = {m: dict(st(d), cpu_seconds_per_traj=float(np.mean(d["seconds"])),
-                        mse_vel=float(np.mean(d["mse_vel"]))) for m, d in data.items()}
+        data = {
+            m: d
+            for m in methods_of("B")
+            if (d := load("B", cell, m)) is not None and len(d["err2_pos"]) == 1000
+        }
+        rows = {
+            m: dict(
+                st(d),
+                cpu_seconds_per_traj=float(np.mean(d["seconds"])),
+                mse_vel=float(np.mean(d["mse_vel"])),
+            )
+            for m, d in data.items()
+        }
         n = len(data["v10fix_fast"]["err2_pos"])
         idx = rng.integers(0, n, size=(NBOOT, n))
         comps = {"best_huang": pre[cell]["best_huang"], "lib_deploy": "lib_deploy"}
@@ -106,15 +124,19 @@ def report():
                 mf, mr = float(np.mean(data[f]["err2_pos"])), float(np.mean(data[ref]["err2_pos"]))
                 vf, vr = rows[f]["mse_vel"], rows[ref]["mse_vel"]
                 pairs[f"{f}__vs__{name}"] = dict(
-                    ref=ref, mean_mse_diff=mean,
-                    ci95=[float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))] if fin
+                    ref=ref,
+                    mean_mse_diff=mean,
+                    ci95=[float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))]
+                    if fin
                     else [None, None],
                     bonferroni=[mean - ZBON * se, mean + ZBON * se] if fin else [None, None],
                     armse_diff=rows[f]["armse"] - rows[ref]["armse"],
                     frac_traj_fast_better=float(np.mean(dff < 0)),
-                    excess_share_pos=(mf - mr) / mf, excess_share_vel=(vf - vr) / vf,
+                    excess_share_pos=(mf - mr) / mf,
+                    excess_share_vel=(vf - vr) / vf,
                     nonfinite_fast=int((~np.isfinite(traj_mse(data[f]))).sum()),
-                    nonfinite_ref=int((~np.isfinite(traj_mse(data[ref]))).sum()))
+                    nonfinite_ref=int((~np.isfinite(traj_mse(data[ref]))).sum()),
+                )
         verdict = {}
         for name in comps:
             p = pairs.get(f"v10fix_fast__vs__{name}")
@@ -126,21 +148,37 @@ def report():
                 verdict[name] = "Fast better"
             else:
                 verdict[name] = "inconclusive"
-        res[cell] = dict(condition=cond, T=rec["T"], rows=rows, pairs=pairs, verdict=verdict,
-                         best_huang_preselected=comps["best_huang"],
-                         primary=not cond.startswith("O6"))
+        res[cell] = dict(
+            condition=cond,
+            T=rec["T"],
+            rows=rows,
+            pairs=pairs,
+            verdict=verdict,
+            best_huang_preselected=comps["best_huang"],
+            primary=not cond.startswith("O6"),
+        )
         lines.append(f"### {cell}\n")
         lines.append("| Method | ARMSE | Median | Mean | P95 | Div | NonFin | ANEES | CPU s/traj |")
         lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for m, r in sorted(rows.items(), key=lambda kv: kv[1]["armse"]):
             an = f"{r['anees']:.2f}" if r["anees"] is not None else "—"
-            lines.append(f"| {m} | {r['armse']:.3f} | {r['rmse_median']:.3f} | "
-                         f"{r['rmse_mean']:.3f} | {r['rmse_p95']:.3f} | {r['n_divergent']} | "
-                         f"{r['n_nonfinite']} | {an} | {r['cpu_seconds_per_traj']:.3f} |")
+            lines.append(
+                f"| {m} | {r['armse']:.3f} | {r['rmse_median']:.3f} | "
+                f"{r['rmse_mean']:.3f} | {r['rmse_p95']:.3f} | {r['n_divergent']} | "
+                f"{r['n_nonfinite']} | {an} | {r['cpu_seconds_per_traj']:.3f} |"
+            )
         lines.append("")
         print(cell, verdict, flush=True)
-    write(OUT / "summary-B.json", dict(cells=res, n_boot=NBOOT, seed=SEED, z_bonferroni=ZBON,
-                                       preselect_sha256=sha(OUT / "preselect-A.json")))
+    write(
+        OUT / "summary-B.json",
+        dict(
+            cells=res,
+            n_boot=NBOOT,
+            seed=SEED,
+            z_bonferroni=ZBON,
+            preselect_sha256=sha(OUT / "preselect-A.json"),
+        ),
+    )
     (OUT / "tables-B.md").write_text("\n".join(lines) + "\n")
 
 

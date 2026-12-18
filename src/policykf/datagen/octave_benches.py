@@ -43,12 +43,38 @@ from policykf.datagen.matlab_benches import model, utchol
 from policykf.datagen.octave_rng import OctaveRandom
 
 BENCHES = {
-    "B4": dict(q=1.0, r=100.0, ts=100, x0=(0.0, 0.0, 0.0, 0.0), P0=(1e4, 1e4, 100.0, 100.0),
-               U1=100.0, U2=100.0, p1=0.95, p2=0.90),
-    "B7": dict(q=0.1, r=10.0, ts=1000, x0=(0.0, 0.0, 0.0, 0.0), P0=(1e4, 1e4, 100.0, 100.0),
-               U1=100.0, U2=100.0, p1=0.95, p2=0.90),
-    "B8": dict(q=0.1, r=10.0, ts=100, x0=(0.0, 0.0, 10.0, 10.0), P0=(100.0,) * 4, p1=0.90,
-               delta=5.0, nu=5.0),
+    "B4": dict(
+        q=1.0,
+        r=100.0,
+        ts=100,
+        x0=(0.0, 0.0, 0.0, 0.0),
+        P0=(1e4, 1e4, 100.0, 100.0),
+        U1=100.0,
+        U2=100.0,
+        p1=0.95,
+        p2=0.90,
+    ),
+    "B7": dict(
+        q=0.1,
+        r=10.0,
+        ts=1000,
+        x0=(0.0, 0.0, 0.0, 0.0),
+        P0=(1e4, 1e4, 100.0, 100.0),
+        U1=100.0,
+        U2=100.0,
+        p1=0.95,
+        p2=0.90,
+    ),
+    "B8": dict(
+        q=0.1,
+        r=10.0,
+        ts=100,
+        x0=(0.0, 0.0, 10.0, 10.0),
+        P0=(100.0,) * 4,
+        p1=0.90,
+        delta=5.0,
+        nu=5.0,
+    ),
 }
 RNGS = OctaveRandom.NAMES
 
@@ -102,8 +128,17 @@ def generate(bench: str, seeds) -> dict[str, np.ndarray]:
         z = _matvec(H, x) + v
         truth[:, t] = x
         Z[:, t - 1] = z
-    out.update(F=F, H=H, P0=P0, x0=np.array(c["x0"])[:, None], x0_hat=x0_hat[:, None],
-               Q0=Q0, R0=R0, truth=truth, z=Z)
+    out.update(
+        F=F,
+        H=H,
+        P0=P0,
+        x0=np.array(c["x0"])[:, None],
+        x0_hat=x0_hat[:, None],
+        Q0=Q0,
+        R0=R0,
+        truth=truth,
+        z=Z,
+    )
     for name in RNGS:
         out[f"rng_{name}_after"] = rng.state(name)
     # Same memory layout as arrays read back from Octave's MAT file (column-major).
@@ -113,6 +148,7 @@ def generate(bench: str, seeds) -> dict[str, np.ndarray]:
 if hasattr(math, "fma"):  # Python >= 3.13
     _fma = math.fma
 else:
+
     def _fma(a: float, b: float, c: float) -> float:
         """Correctly rounded a*b + c (exact rational arithmetic, then one rounding)."""
         return float(Fraction(a) * Fraction(b) + Fraction(c))

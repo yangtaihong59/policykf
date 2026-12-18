@@ -22,7 +22,7 @@ C = 0.1
 
 
 def _armse(x: torch.Tensor, truth: np.ndarray) -> float:
-    e2 = ((x[..., :2].numpy() - truth[..., :2]) ** 2).sum(-1)       # [N,T]
+    e2 = ((x[..., :2].numpy() - truth[..., :2]) ** 2).sum(-1)  # [N,T]
     return float(np.mean(np.sqrt(e2.mean(-1))))
 
 
@@ -40,13 +40,17 @@ def test_amplitude_equivariance_c01():
             r = run(net, model, data["z"], data["x0_hat"], RunConfig())
             s = run(net, scaled, data["z"] * a, data["x0_hat"] * a, RunConfig())
             unscaled = copy.copy(net)
-            unscaled.r_train = float(scaled.R0[0, 0])  # forces r_scen / r_train = 1 (unscaled P_ref)
+            unscaled.r_train = float(
+                scaled.R0[0, 0]
+            )  # forces r_scen / r_train = 1 (unscaled P_ref)
             old = run(unscaled, scaled, data["z"] * a, data["x0_hat"] * a, RunConfig())
         feat_diff = float((s.feat - r.feat).abs().max())
         ratio = _armse(s.x, data["truth"] * a) / _armse(r.x, data["truth"])
         ratio_old = _armse(old.x, data["truth"] * a) / _armse(r.x, data["truth"])
-        print(f"seed {seed}: max feature diff {feat_diff:.3g}, ARMSE ratio - sqrt(0.1) = {ratio - a:.3g}, "
-              f"legacy ref vs ideal {ratio_old / a - 1:+.2%}")
+        print(
+            f"seed {seed}: max feature diff {feat_diff:.3g}, ARMSE ratio - sqrt(0.1) = {ratio - a:.3g}, "
+            f"legacy ref vs ideal {ratio_old / a - 1:+.2%}"
+        )
         assert feat_diff < 1e-5
         assert abs(ratio - a) < 1e-7
         assert abs(ratio_old / a - 1) > 0.01

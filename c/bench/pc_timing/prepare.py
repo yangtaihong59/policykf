@@ -104,11 +104,7 @@ def prepare() -> None:
         elif tag.startswith(("W16", "W32")):
             src = (
                 SL
-                / (
-                    "cpu-W16-L1-seed" + tag[-10:]
-                    if tag.startswith("W16")
-                    else "cpu-W32-L1"
-                )
+                / ("cpu-W16-L1-seed" + tag[-10:] if tag.startswith("W16") else "cpu-W32-L1")
                 / "c-timing/weights"
             )
             assert sha(src.parent / "timing.bin") == sha(BAYES / "timing.bin")

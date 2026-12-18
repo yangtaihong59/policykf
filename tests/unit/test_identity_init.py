@@ -42,7 +42,7 @@ def nominal_kf(z: torch.Tensor, x0_hat: torch.Tensor, device: str):
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
 def test_identity_init_bitwise_equals_nominal_kf(device: str) -> None:
     torch.manual_seed(0)
-    data = fixed_set(M, TRAIN_FAMILIES, 6, 120, seed=7)          # 60 trajectories covering F1-F10
+    data = fixed_set(M, TRAIN_FAMILIES, 6, 120, seed=7)  # 60 trajectories covering F1-F10
     d = data.to_torch(device)
     net = PolicyKFNet(64).to(device)
     net.r_train = 100.0

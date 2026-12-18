@@ -46,8 +46,9 @@ def make_input(home: str, T: int, seed: int, heavy: bool = True) -> FilterInput:
 def run_tab(inp, tab, M):
     T = inp.z.shape[0]
     x, P, n = np.empty((T, 4)), np.empty((T, 4, 4)), np.zeros(T, dtype=np.int64)
-    kernels.gsf_table(inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu,
-                      tab.hlp, M, x, P, n)
+    kernels.gsf_table(
+        inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu, tab.hlp, M, x, P, n
+    )
     return x, P
 
 
@@ -65,8 +66,12 @@ def brute(inp, tab):
             Q, R = tab.Qb[tab.hq[k, j]], tab.Rb[tab.hr[k, j]]
             S = H @ (F @ P @ F.T + Q) @ H.T + R
             y = inp.z[k] - H @ F @ x - tab.hmu[k, j]
-            lw += tab.hlp[k, j] - 0.5 * y @ np.linalg.solve(S, y) - 0.5 * np.log(
-                np.linalg.det(S)) - np.log(2 * np.pi)
+            lw += (
+                tab.hlp[k, j]
+                - 0.5 * y @ np.linalg.solve(S, y)
+                - 0.5 * np.log(np.linalg.det(S))
+                - np.log(2 * np.pi)
+            )
             x, P = kf_author(x, P, inp.z[k] - tab.hmu[k, j], Q, R)
             row.append((lw, x, P))
         hist.append(row)
@@ -75,8 +80,10 @@ def brute(inp, tab):
         w = np.exp(lw - lw.max())
         w /= w.sum()
         m = sum(wi * h[k][1] for wi, h in zip(w, hist, strict=True))
-        C = sum(wi * (h[k][2] + np.outer(h[k][1] - m, h[k][1] - m))
-                for wi, h in zip(w, hist, strict=True))
+        C = sum(
+            wi * (h[k][2] + np.outer(h[k][1] - m, h[k][1] - m))
+            for wi, h in zip(w, hist, strict=True)
+        )
         xs[k], Ps[k] = m, C
     return xs, Ps
 
@@ -99,16 +106,32 @@ def test_p0_reduces_to_author_kf():
     np.testing.assert_allclose(xn, x_ref, rtol=1e-10, atol=1e-9)
     Tn = 60
     xr, Pr = np.empty((Tn, 4)), np.empty((Tn, 4, 4))
-    kernels.rbpf_table(inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu,
-                       tab.hlp, 64, 3, 0.5, xr, Pr)
+    kernels.rbpf_table(
+        inp.z,
+        inp.x0_hat,
+        inp.P0,
+        F,
+        tab.Qb,
+        tab.Rb,
+        tab.hq,
+        tab.hr,
+        tab.hmu,
+        tab.hlp,
+        64,
+        3,
+        0.5,
+        xr,
+        Pr,
+    )
     np.testing.assert_allclose(xr, x_ref, rtol=1e-10, atol=1e-9)
     # Retaining only the "no contamination" class in R-prior must also degenerate to KF.
     knodes, klogw = prior.kappa_nodes(3)
     L = prior.ltab(Tn)
     only_clean = np.array([0.0, -np.inf, -np.inf, -np.inf])
     xp, Pp, n = np.empty((Tn, 4)), np.empty((Tn, 4, 4)), np.zeros(Tn, dtype=np.int64)
-    kernels.gsf_prior(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, only_clean,
-                      32, xp, Pp, n)
+    kernels.gsf_prior(
+        inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, only_clean, 32, xp, Pp, n
+    )
     np.testing.assert_allclose(xp, x_ref, rtol=1e-10, atol=1e-9)
     np.testing.assert_allclose(Pp, P_ref, rtol=1e-10, atol=1e-9)
 
@@ -143,8 +166,12 @@ def _I_joint_quad(aq, bq, ar, br):
         return f / (hi - lo)
 
     w = np.asarray(prior.CLASS_SHARE) / sum(prior.CLASS_SHARE)
-    return (w[0] * (aq == 0) * (ar == 0) + w[1] * (aq == 0) * integ(ar, br)
-            + w[2] * (ar == 0) * integ(aq, bq) + w[3] * integ(aq, bq) * integ(ar, br))
+    return (
+        w[0] * (aq == 0) * (ar == 0)
+        + w[1] * (aq == 0) * integ(ar, br)
+        + w[2] * (ar == 0) * integ(aq, bq)
+        + w[3] * integ(aq, bq) * integ(ar, br)
+    )
 
 
 def test_rprior_matches_independent_static_kappa_enumeration():
@@ -182,8 +209,22 @@ def test_rprior_matches_independent_static_kappa_enumeration():
         xs[k] = sum(wi * r[k][1] for wi, r in zip(w, rows, strict=True))
     L = prior.ltab(T)
     x, P, n = np.empty((T, 4)), np.empty((T, 4, 4)), np.zeros(T, dtype=np.int64)
-    kernels.gsf_prior(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L,
-                      prior.class_log_weights(), 100000, x, P, n)
+    kernels.gsf_prior(
+        inp.z,
+        inp.x0_hat,
+        inp.P0,
+        F,
+        inp.Q0,
+        inp.R0,
+        knodes,
+        klogw,
+        L,
+        prior.class_log_weights(),
+        100000,
+        x,
+        P,
+        n,
+    )
     np.testing.assert_allclose(x, xs, rtol=1e-8, atol=1e-7)
 
 
@@ -193,8 +234,23 @@ def test_rbpf_converges_to_gsf():
     tab = HOMES["YH10"]["rgen"](T, inp.Q0, inp.R0)
     xg, Pg = run_tab(inp, tab, 4096)
     xr, Pr = np.empty((T, 4)), np.empty((T, 4, 4))
-    kernels.rbpf_table(inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu,
-                       tab.hlp, 20000, 9, 0.5, xr, Pr)
+    kernels.rbpf_table(
+        inp.z,
+        inp.x0_hat,
+        inp.P0,
+        F,
+        tab.Qb,
+        tab.Rb,
+        tab.hq,
+        tab.hr,
+        tab.hmu,
+        tab.hlp,
+        20000,
+        9,
+        0.5,
+        xr,
+        Pr,
+    )
     sd = np.sqrt(np.einsum("tii->ti", Pg))
     # Monte Carlo error: max deviation ~0.1 sigma at N=2e4 (drops to 0.02 sigma at N=1e5; convergence with N verified manually).
     d = np.abs(xr - xg) / sd
@@ -203,11 +259,13 @@ def test_rbpf_converges_to_gsf():
     L = prior.ltab(T)
     cw = prior.class_log_weights()
     xp, Pp, n = np.empty((T, 4)), np.empty((T, 4, 4)), np.zeros(T, dtype=np.int64)
-    kernels.gsf_prior(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, cw, 8192,
-                      xp, Pp, n)
+    kernels.gsf_prior(
+        inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, cw, 8192, xp, Pp, n
+    )
     xq, Pq = np.empty((T, 4)), np.empty((T, 4, 4))
-    kernels.rbpf_prior(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, cw, 20000,
-                       4, 0.5, xq, Pq)
+    kernels.rbpf_prior(
+        inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, knodes, klogw, L, cw, 20000, 4, 0.5, xq, Pq
+    )
     sd = np.sqrt(np.einsum("tii->ti", Pp))
     d = np.abs(xq - xp) / sd
     assert d.max() < 0.15 and d.mean() < 0.02
@@ -243,8 +301,9 @@ def test_tables_are_normalized_and_follow_source_rules():
 def run_gpb(inp, tab, L):
     T = inp.z.shape[0]
     x, P = np.empty((T, 4)), np.empty((T, 4, 4))
-    kernels.gpb_table(inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu,
-                      tab.hlp, L, x, P)
+    kernels.gpb_table(
+        inp.z, inp.x0_hat, inp.P0, F, tab.Qb, tab.Rb, tab.hq, tab.hr, tab.hmu, tab.hlp, L, x, P
+    )
     return x, P
 
 
@@ -271,8 +330,7 @@ def test_gpb_p0_and_single_label_bank_reduce_to_kf_and_table():
         x, P = kf_author(x, P, inp.z[k], inp.Q0, inp.R0)
         x_ref.append(x)
     for L in (0, 2, 4):
-        np.testing.assert_allclose(run_gpb(inp, tab0, L)[0], np.array(x_ref), rtol=1e-10,
-                                   atol=1e-9)
+        np.testing.assert_allclose(run_gpb(inp, tab0, L)[0], np.array(x_ref), rtol=1e-10, atol=1e-9)
     # Single-label library (p_q=0.05, kappa_q=1000, p_r=0.1, kappa_r=1000) should match R-gen table GPB bitwise.
     tab = HOMES["YH16"]["rgen"](T, inp.Q0, inp.R0)
     sq = np.array([[1.0, 1.0, 1000.0, 1000.0]])
@@ -282,8 +340,23 @@ def test_gpb_p0_and_single_label_bank_reduce_to_kf_and_table():
         xg, Pg = run_gpb(inp, tab, L)
         xb, Pb = np.empty((T, 4)), np.empty((T, 4, 4))
         nl = np.zeros(T, dtype=np.int64)
-        kernels.gpb_bank(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, sq, sr, lp,
-                         np.zeros(1), L, 1e-16, xb, Pb, nl)
+        kernels.gpb_bank(
+            inp.z,
+            inp.x0_hat,
+            inp.P0,
+            F,
+            inp.Q0,
+            inp.R0,
+            sq,
+            sr,
+            lp,
+            np.zeros(1),
+            L,
+            1e-16,
+            xb,
+            Pb,
+            nl,
+        )
         np.testing.assert_allclose(xb, xg, rtol=1e-10, atol=1e-8)
         np.testing.assert_allclose(Pb, Pg, rtol=1e-10, atol=1e-8)
 
@@ -307,8 +380,11 @@ def test_gpb_bank_matches_static_label_enumeration():
                 S_ = H @ (F @ P @ F.T + Q) @ H.T + R
                 y = inp.z[k] - H @ F @ x
                 if np.isfinite(lw):
-                    lw += bank["lp"][s, j] - 0.5 * y @ np.linalg.solve(S_, y) - 0.5 * np.log(
-                        np.linalg.det(S_))
+                    lw += (
+                        bank["lp"][s, j]
+                        - 0.5 * y @ np.linalg.solve(S_, y)
+                        - 0.5 * np.log(np.linalg.det(S_))
+                    )
                 x, P = kf_author(x, P, inp.z[k], Q, R)
                 row.append((lw, x))
             rows.append(row)
@@ -319,6 +395,21 @@ def test_gpb_bank_matches_static_label_enumeration():
         w /= w.sum()
         xs[k] = sum(wi * r[k][1] for wi, r in zip(w, rows, strict=True))
     x, P, nl = np.empty((T, 4)), np.empty((T, 4, 4)), np.zeros(T, dtype=np.int64)
-    kernels.gpb_bank(inp.z, inp.x0_hat, inp.P0, F, inp.Q0, inp.R0, bank["sq"], bank["sr"],
-                     bank["lp"], bank["lw0"], T, 0.0, x, P, nl)
+    kernels.gpb_bank(
+        inp.z,
+        inp.x0_hat,
+        inp.P0,
+        F,
+        inp.Q0,
+        inp.R0,
+        bank["sq"],
+        bank["sr"],
+        bank["lp"],
+        bank["lw0"],
+        T,
+        0.0,
+        x,
+        P,
+        nl,
+    )
     np.testing.assert_allclose(x, xs, rtol=1e-8, atol=1e-7)

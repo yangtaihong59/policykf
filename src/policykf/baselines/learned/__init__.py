@@ -1,4 +1,5 @@
 """Static dispatch for learned baselines; each method owns its filter and checkpoint contract."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,15 +12,19 @@ def implementation(kind: str) -> Any:
     """Explicitly import known methods without directory scanning or dynamic module names."""
     if kind == "ma_ukf":
         from . import ma_ukf
+
         return ma_ukf
     if kind == "rkn":
         from . import rkn
+
         return rkn
     if kind == "kalmannet":
         from . import kalmannet
+
         return kalmannet
     if kind == "adaptive_kalmannet":
         from . import adaptive_kalmannet
+
         return adaptive_kalmannet
     raise ValueError(f"Unknown learned baseline kind: {kind}")
 

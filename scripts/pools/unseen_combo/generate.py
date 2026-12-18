@@ -1,4 +1,5 @@
 """OOFU preview generator. Pools and _chunk are injected only inside generation workers."""
+
 from pathlib import Path
 
 import numpy as np
@@ -76,7 +77,8 @@ def chunk(condition, T, B, rng, model):
             Lc = np.linalg.cholesky(s[:, None] * corr * s[None, :])
             contaminated = rng.random(shape) < c["p"]
             v[:, a:b] = np.sqrt(np.where(contaminated, c["kappa"], 1))[..., None] * (
-                rng.standard_normal((*shape, model.nz)) @ Lc.T)
+                rng.standard_normal((*shape, model.nz)) @ Lc.T
+            )
             mask = np.zeros((B, T), dtype=bool)
             mask[:, a:b] = contaminated
             labels["meas_contam"] = mask
@@ -87,8 +89,8 @@ def chunk(condition, T, B, rng, model):
                     length = min(int(rng.integers(20, 61)), hi - lo)
                     start = int(rng.integers(lo, hi - length + 1))
                     rate = rng.choice([-1.0, 1.0]) * rng.uniform(c["w_lo"], c["w_hi"])
-                    turns[i, start:start + length] = True
-                    omega[i, start:start + length] = rate
+                    turns[i, start : start + length] = True
+                    omega[i, start : start + length] = rate
             labels["turn"] = turns
             labels["omega"] = omega.astype(np.float32)
         elif c["kind"] == "range":
@@ -119,12 +121,16 @@ def chunk(condition, T, B, rng, model):
         sc = 1 + np.linalg.norm(x_true[:, a:b, :2], axis=-1) / d0
         v[:, a:b] *= sc[..., None]
         r_scale = np.ones((B, T), dtype=np.float32)
-        r_scale[:, a:b] = sc ** 2
+        r_scale[:, a:b] = sc**2
         labels["r_scale"] = r_scale
     z = x_true @ model.H.T + v
     x0_hat = model.x0[None] + rng.standard_normal((B, 4)) @ np.linalg.cholesky(model.P0).T
-    return dict(x_true=x_true, z=z, x0_hat=x0_hat,
-                **{f"label_{key}": value for key, value in labels.items()})
+    return dict(
+        x_true=x_true,
+        z=z,
+        x0_hat=x0_hat,
+        **{f"label_{key}": value for key, value in labels.items()},
+    )
 
 
 def work(cell, directory):
@@ -141,8 +147,7 @@ def work(cell, directory):
     arrays = oof.generate(name, T, "U", N)
     path = Path(directory) / f"{cell}.npz"
     save(path, **arrays)
-    return dict(path=str(path), cell=cell, pid=os.getpid(),
-                seconds=time.monotonic() - started)
+    return dict(path=str(path), cell=cell, pid=os.getpid(), seconds=time.monotonic() - started)
 
 
 if __name__ == "__main__":

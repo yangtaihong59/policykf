@@ -51,8 +51,8 @@ from policykf.datagen.noise import FAMILY_IDS, NoiseSpec, paper_specs, utchol
 from policykf.datagen.sim import TrajBatch, trajsim
 
 M = trackset()
-BIG = 1e300     # nu, v -> inf: (nu+n)/(nu+gamma) is exactly 1 in FP64
-TAO = 1e20      # Inverse-Wishart prior strength -> inf: pins E[P^-] and E[R] to nominal values
+BIG = 1e300  # nu, v -> inf: (nu+n)/(nu+gamma) is exactly 1 in FP64
+TAO = 1e20  # Inverse-Wishart prior strength -> inf: pins E[P^-] and E[R] to nominal values
 
 
 def _evalbatch(family: str, T: int, B: int) -> TrajBatch:
@@ -62,10 +62,17 @@ def _evalbatch(family: str, T: int, B: int) -> TrajBatch:
     tb = trajsim(M, paper_specs()[family], T, 1000, np.random.default_rng(noise_ss))
     n = tb.noise
     return TrajBatch(
-        x_true=tb.x_true[:B], z=tb.z[:B], x0_hat=tb.x0_hat[:B],
-        noise=type(n)(**{k: (None if getattr(n, k) is None else getattr(n, k)[:B])
-                         for k in n.__dataclass_fields__}),
-        spec=tb.spec, model=M,
+        x_true=tb.x_true[:B],
+        z=tb.z[:B],
+        x0_hat=tb.x0_hat[:B],
+        noise=type(n)(
+            **{
+                k: (None if getattr(n, k) is None else getattr(n, k)[:B])
+                for k in n.__dataclass_fields__
+            }
+        ),
+        spec=tb.spec,
+        model=M,
     )
 
 
@@ -126,8 +133,7 @@ DEGENERATE = {
         M, z, x0, v1=BIG, v2=BIG, pik=TAO, u0=TAO, rou=1.0, q_scales=(1.0,)
     ),
     "IVBKF U=0 ν,t→∞": lambda z, x0: ivbkf_run(M, z, x0, v=BIG, Ukk=np.zeros((2, 2)), tkk=TAO),
-    "SWRKF ω,ν,τ→∞": lambda z, x0: swrkf_run(M, z, x0, omega=BIG, nu=BIG, tao_Q=TAO,
-                                             tao_R=TAO),
+    "SWRKF ω,ν,τ→∞": lambda z, x0: swrkf_run(M, z, x0, omega=BIG, nu=BIG, tao_Q=TAO, tao_R=TAO),
     "SSMKF-multi ν→∞": lambda z, x0: ssmkf_2_run(M, z, x0, v=BIG),
     "NUV-OIKF I=1": lambda z, x0: nuv_am_run(M, z, x0, I=1),
     "MCKF σ→∞": lambda z, x0: mckf_run(M, z, x0, sigma=np.inf),
@@ -186,8 +192,15 @@ def test_oracle_removes_bias_on_p_bias():
     assert r_ora < 0.5 * r_nom, (r_ora, r_nom)
 
 
-ROBUST_BETTER_ON_P_KL = ("Huber-KF", "SSMKF", "SSMKF-S", "AORKF", "new_stkf", "SWRKF",
-                         "SSMKF-multi")
+ROBUST_BETTER_ON_P_KL = (
+    "Huber-KF",
+    "SSMKF",
+    "SSMKF-S",
+    "AORKF",
+    "new_stkf",
+    "SWRKF",
+    "SSMKF-multi",
+)
 
 
 @pytest.mark.parametrize("name", ROBUST_BETTER_ON_P_KL)
@@ -230,8 +243,7 @@ ASYM_TOL = {"new_stkf": 1e-5, "ASTF": 1e-5}
 
 
 @pytest.mark.parametrize("name", list(BASELINES))
-def test_covariance_symmetric_positive_definite(p_kl: TrajBatch, p_kl_results: dict,
-                                                 name: str):
+def test_covariance_symmetric_positive_definite(p_kl: TrajBatch, p_kl_results: dict, name: str):
     P = p_kl_results[name].P[:32]
     scale = np.abs(P).max(axis=(-1, -2), keepdims=True)
     asym = np.abs(P - np.swapaxes(P, -1, -2)) / scale

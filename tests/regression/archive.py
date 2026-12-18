@@ -73,7 +73,9 @@ def run_items(function, jobs, output, tag):
     """Run independent reductions in a spawn pool, logging real PID, progress, throughput, and ETA."""
     workers = min(int(os.environ.get("POLICYKF_BENCH_WORKERS", "16")), len(jobs))
     if not 2 <= workers <= min(24, len(os.sched_getaffinity(0)) - 1):
-        raise ValueError("Regression batch requires 2..24 workers and must reserve a CPU for the main process")
+        raise ValueError(
+            "Regression batch requires 2..24 workers and must reserve a CPU for the main process"
+        )
     output.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     results = []
@@ -276,9 +278,7 @@ def ablation_case(job):
 def bootstrap_case(job):
     """One work item covers all 40 blocks of a cell to avoid repeatedly loading huge error matrices."""
     paths, methods, seed, expected_dir, output = job
-    errors = np.concatenate([read_errors(p) for p in paths], 1).astype(
-        np.float64
-    )
+    errors = np.concatenate([read_errors(p) for p in paths], 1).astype(np.float64)
     values = []
     for block in range(40):
         value = bootstrap_block(errors, methods, seed, block)

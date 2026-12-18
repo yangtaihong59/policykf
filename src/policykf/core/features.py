@@ -20,6 +20,7 @@ from scipy.stats import chi2
 def evidence_threshold(nz: int) -> float:
     return float(chi2.ppf(0.99, nz))
 
+
 def whiten(m, nu: torch.Tensor, S: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """Return (nu_tilde [B,nz], d [B,1])."""
     if m.defer_errors:
@@ -30,9 +31,11 @@ def whiten(m, nu: torch.Tensor, S: torch.Tensor) -> tuple[torch.Tensor, torch.Te
     nu_w = torch.linalg.solve_triangular(L, nu[..., None], upper=False)[..., 0]
     return nu_w, (nu_w * nu_w).sum(-1, keepdim=True)
 
+
 def evidence_init(batch: int, nz: int, device) -> torch.Tensor:
     ev = torch.tensor([float(nz), float(nz), 0.01, 0.0], dtype=torch.float64, device=device)
     return ev.expand(batch, 4).clone()
+
 
 def evidence_update(ev: torch.Tensor, d: torch.Tensor, threshold: float) -> torch.Tensor:
     m50, m200, rate, c = ev.unbind(-1)
@@ -44,14 +47,25 @@ def evidence_update(ev: torch.Tensor, d: torch.Tensor, threshold: float) -> torc
     c = torch.where(exceed, torch.zeros_like(c), c + 1.0)
     return torch.stack((m50, m200, rate, c), dim=-1)
 
-def features(m, nu_w, d, S, P_minus, prev_out, dz, evidence, *, S_ref, P_ref, dz_scale) -> torch.Tensor:
+
+def features(
+    m, nu_w, d, S, P_minus, prev_out, dz, evidence, *, S_ref, P_ref, dz_scale
+) -> torch.Tensor:
     # Feature ordering matches published checkpoints: 6 innovation/state/action segments followed by evidence
-    parts = (torch.asinh(nu_w), torch.log1p(d), torch.log(m.diagonal(S) / S_ref),
-             torch.log(m.diagonal(P_minus) / P_ref), prev_out, dz / dz_scale)
+    parts = (
+        torch.asinh(nu_w),
+        torch.log1p(d),
+        torch.log(m.diagonal(S) / S_ref),
+        torch.log(m.diagonal(P_minus) / P_ref),
+        prev_out,
+        dz / dz_scale,
+    )
     return m.cat((*parts, evidence_features(evidence)), axis=-1)
+
 
 def evidence_features(ev: torch.Tensor) -> torch.Tensor:
     """Four-dimensional feature representation of evidence state; shared by tracking and navigation controllers."""
     m50, m200, rate, c = ev.unbind(-1)
-    return torch.stack((torch.log1p(m50), torch.log1p(m200), rate, torch.log1p(c) / math.log1p(400)),
-                       dim=-1)
+    return torch.stack(
+        (torch.log1p(m50), torch.log1p(m200), rate, torch.log1p(c) / math.log1p(400)), dim=-1
+    )

@@ -3,6 +3,7 @@
 core.run still receives [N*B, T, ...] with candidate major and trajectory minor; only the network call
 uses vmap to restore [N, B, ...]. Optimizers hold shared-storage views of slice i per parameter so states remain independent.
 """
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -36,7 +37,9 @@ class EnsembleNet(nn.Module):
             raise ValueError("Ensemble group cannot be empty")
         first = models[0]
         if any(m.config() != first.config() or m.r_train != first.r_train for m in models):
-            raise ValueError("Can only pack networks with identical architecture, feature reference, and nominal training R")
+            raise ValueError(
+                "Can only pack networks with identical architecture, feature reference, and nominal training R"
+            )
         params, buffers = stack_module_state(models)
         self.names = tuple(params)
         self.weights = nn.ParameterList([nn.Parameter(p) for p in params.values()])
@@ -49,12 +52,25 @@ class EnsembleNet(nn.Module):
         for parent in list(template.modules()):
             for name, child in list(parent.named_children()):
                 if isinstance(child, nn.GRUCell):
-                    parent.add_module(name, _GRUCellForVmap(child.input_size, child.hidden_size,
-                                                          bias=child.bias, device="meta"))
+                    parent.add_module(
+                        name,
+                        _GRUCellForVmap(
+                            child.input_size, child.hidden_size, bias=child.bias, device="meta"
+                        ),
+                    )
         object.__setattr__(self, "template", template)
         self.count, self.net_config = len(models), first.config()
-        for key in ("hidden", "layers", "cal_hidden", "bias_clip", "feature_p_ref_diag",
-                    "loss_mse_reference", "actuator_mask", "radar", "r_train"):
+        for key in (
+            "hidden",
+            "layers",
+            "cal_hidden",
+            "bias_clip",
+            "feature_p_ref_diag",
+            "loss_mse_reference",
+            "actuator_mask",
+            "radar",
+            "r_train",
+        ):
             setattr(self, key, getattr(first, key))
 
     def config(self) -> dict:
@@ -77,8 +93,11 @@ class EnsembleNet(nn.Module):
             return out.log_lam, out.log_alpha, out.db_tilde, out.log_s, out.log_gamma, nxt
 
         values = vmap(member, in_dims=(0, 0, 0, 0), randomness="error")(
-            params, buffers, feat.reshape(self.count, -1, feat.shape[-1]),
-            h.reshape(self.count, -1, h.shape[-1]))
+            params,
+            buffers,
+            feat.reshape(self.count, -1, feat.shape[-1]),
+            h.reshape(self.count, -1, h.shape[-1]),
+        )
         flat = [v.flatten(0, 1) for v in values]
         return NetOut(*flat[:5]), flat[5]
 
@@ -86,18 +105,23 @@ class EnsembleNet(nn.Module):
         """Leaf parameter views for independent AdamW; assigning grad and stepping updates the grouped parameter slice in-place."""
         if not 0 <= index < self.count:
             raise IndexError(index)
-        return {k: nn.Parameter(p[index].detach(), requires_grad=p.requires_grad)
-                for k, p in zip(self.names, self.weights, strict=True)}
+        return {
+            k: nn.Parameter(p[index].detach(), requires_grad=p.requires_grad)
+            for k, p in zip(self.names, self.weights, strict=True)
+        }
 
     def copy_gradients(self, index: int, views: dict[str, nn.Parameter]) -> None:
         for key, p in zip(self.names, self.weights, strict=True):
             views[key].grad = None if p.grad is None else p.grad[index]
 
     def member_state(self, index: int) -> dict[str, torch.Tensor]:
-        return {k: p[index].detach().cpu().clone()
-                for k, p in zip(self.names, self.weights, strict=True)} | {
-                    k: getattr(self, f"buffer_{i}")[index].detach().cpu().clone()
-                    for i, k in enumerate(self.buffer_names)}
+        return {
+            k: p[index].detach().cpu().clone()
+            for k, p in zip(self.names, self.weights, strict=True)
+        } | {
+            k: getattr(self, f"buffer_{i}")[index].detach().cpu().clone()
+            for i, k in enumerate(self.buffer_names)
+        }
 
     def member(self, index: int, device: str | torch.device = "cpu") -> PolicyKFNet:
         net = net_from_config(self.net_config)

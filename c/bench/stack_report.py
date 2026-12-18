@@ -53,19 +53,36 @@ def depth(fn, own, edges, memo, stack=()):
 def report(dirpath: Path) -> dict:
     own, kind, edges, external = load(dirpath)
     memo: dict = {}
-    entries = sorted(f for f in own if re.search(r"_(init|step|work_bytes)$", f)
-                     or f in ("gpb_bank_build", "cv_model_trackset", "policykf_net_load",
-                              "policykf_net_forward"))
+    entries = sorted(
+        f
+        for f in own
+        if re.search(r"_(init|step|work_bytes)$", f)
+        or f in ("gpb_bank_build", "cv_model_trackset", "policykf_net_load", "policykf_net_forward")
+    )
     rows = []
     for f in entries:
         d, path = depth(f, own, edges, memo)
         ext = sorted({g for p in path for g in edges.get(p, ()) if g not in own})
-        rows.append(dict(entry=f, own_bytes=own[f], kind=kind[f], chain_bytes=d,
-                         chain=" > ".join(path), external_calls=ext))
+        rows.append(
+            dict(
+                entry=f,
+                own_bytes=own[f],
+                kind=kind[f],
+                chain_bytes=d,
+                chain=" > ".join(path),
+                external_calls=ext,
+            )
+        )
     dyn = sorted(f for f, k in kind.items() if k != "static")
-    return dict(dir=str(dirpath), functions=len(own), dynamic_frames=dyn,
-                max_own=max(own.values()), max_own_fn=max(own, key=own.get), entries=rows,
-                external_functions=sorted(external))
+    return dict(
+        dir=str(dirpath),
+        functions=len(own),
+        dynamic_frames=dyn,
+        max_own=max(own.values()),
+        max_own_fn=max(own, key=own.get),
+        entries=rows,
+        external_functions=sorted(external),
+    )
 
 
 def main():
@@ -73,13 +90,18 @@ def main():
     for d in sys.argv[1:]:
         r = report(Path(d))
         out[d] = r
-        print(f"== {d}: {r['functions']} functions, max single frame {r['max_own']} B ({r['max_own_fn']}), "
-              f"non-static frames: {r['dynamic_frames'] or 'none'}")
+        print(
+            f"== {d}: {r['functions']} functions, max single frame {r['max_own']} B ({r['max_own_fn']}), "
+            f"non-static frames: {r['dynamic_frames'] or 'none'}"
+        )
         for e in r["entries"]:
-            print(f"  {e['entry']:22s} own {e['own_bytes']:5d} B  worst-chain {e['chain_bytes']:5d} B  "
-                  f"[{e['chain']}]  ext: {','.join(e['external_calls']) or '-'}")
+            print(
+                f"  {e['entry']:22s} own {e['own_bytes']:5d} B  worst-chain {e['chain_bytes']:5d} B  "
+                f"[{e['chain']}]  ext: {','.join(e['external_calls']) or '-'}"
+            )
     Path(sys.argv[1]).parent.joinpath("stack_report.json").write_text(
-        json.dumps(out, ensure_ascii=False, indent=1))
+        json.dumps(out, ensure_ascii=False, indent=1)
+    )
 
 
 if __name__ == "__main__":

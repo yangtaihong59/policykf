@@ -1,4 +1,5 @@
 """Fixed-pool training windows; holdout retains native length and default path does not crop."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -6,8 +7,9 @@ import numpy as np
 from policykf.bench.pools import check_forbidden
 
 
-def training_windows(data: dict, cell: dict, indices: np.ndarray,
-                     window: dict | None) -> tuple[dict, np.ndarray | None, dict | None]:
+def training_windows(
+    data: dict, cell: dict, indices: np.ndarray, window: dict | None
+) -> tuple[dict, np.ndarray | None, dict | None]:
     """Fix one training window per trajectory while preserving each trajectory's original prior error.
 
     Truth time 0 corresponds to after the first prediction; for start > 0, the prior truth is taken at start - 1.
@@ -20,7 +22,8 @@ def training_windows(data: dict, cell: dict, indices: np.ndarray,
     if not 0 < length <= T:
         raise ValueError("Training window length must be within native trajectory length")
     starts = np.random.Generator(np.random.PCG64(np.random.SeedSequence(seed))).integers(
-        0, T - length + 1, len(indices))
+        0, T - length + 1, len(indices)
+    )
     # load_pool already verified the entire tune pool; here we only read initial truth metadata for the same records.
     initial = []
     for i in indices:
@@ -37,5 +40,15 @@ def training_windows(data: dict, cell: dict, indices: np.ndarray,
     result["x0_hat"] = prior + (data["x0_hat"][indices] - initial)
     lookup = np.full(len(data["z"]), -1, dtype=np.int64)
     lookup[indices] = np.arange(len(indices))
-    return result, lookup, dict(length=length, seed=seed, trajectory_indices=indices.tolist(),
-        starts=starts.tolist(), holdout_T=T, state_reset="original_P0_and_zero_hidden_calibration")
+    return (
+        result,
+        lookup,
+        dict(
+            length=length,
+            seed=seed,
+            trajectory_indices=indices.tolist(),
+            starts=starts.tolist(),
+            holdout_T=T,
+            state_reset="original_P0_and_zero_hidden_calibration",
+        ),
+    )

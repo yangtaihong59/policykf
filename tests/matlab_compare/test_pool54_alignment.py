@@ -99,7 +99,9 @@ def test_alignment_helpers_enforce_tiers():
     P = np.broadcast_to(np.eye(4), (2, 6, 4, 4)).copy()
     res = BaselineResult(x=x, P=P, diag={"w": np.ones((2, 6))})
 
-    assert_rollout_aligned(res, x.copy(), P.copy(), tier=AlignmentTier.BITWISE, ref_diag={"w": np.ones((2, 6))})
+    assert_rollout_aligned(
+        res, x.copy(), P.copy(), tier=AlignmentTier.BITWISE, ref_diag={"w": np.ones((2, 6))}
+    )
     res_eps = BaselineResult(x=x + 1e-8, P=P, diag={})
     assert_rollout_aligned(res_eps, x, P, tier=AlignmentTier.TIGHT, rtol=1e-6, atol=1e-7)
     with pytest.raises(AssertionError):
@@ -147,7 +149,9 @@ def test_pool54_local_reference_alignment():
             spec = POOL54_ALGORITHMS[key]
             if spec.runner is None:
                 continue
-            params = spec.param_adapter(cfg["params"]) if spec.param_adapter else dict(cfg["params"])
+            params = (
+                spec.param_adapter(cfg["params"]) if spec.param_adapter else dict(cfg["params"])
+            )
             with np.errstate(all="ignore"):
                 res = spec.runner(model, z, x0_hat, P0=P0f, **params)
             py_err2 = compute_err2(res, x_true)

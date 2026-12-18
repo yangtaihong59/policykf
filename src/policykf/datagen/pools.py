@@ -56,6 +56,7 @@ def _save(path: Path, **arrays) -> None:
 
 # ---------------------------------------------------------------- single pools
 
+
 def _prior(job) -> str:
     from policykf.datagen.data import fixed_set
     from policykf.datagen.model import trackset
@@ -64,11 +65,21 @@ def _prior(job) -> str:
     model = trackset()
     b = fixed_set(model, (fam,), 1024, 400, PRIOR_SEED, p0_profile="random_p0_v1")
     name = f"pool-prior-{fam}.npz"
-    _save(Path(out) / name, z=b.z, x0_hat=b.x0_hat, x_true=b.x_true, P0_filter=b.P0_filter,
-          p0_group=b.p0_group, meas_contam=b.meas_contam, proc_contam=b.proc_contam,
-          q_scale=b.q_scale.astype(np.float32), r_scale=b.r_scale.astype(np.float32),
-          bias_true=b.bias_true, family_id=b.family_id,
-          **{k: getattr(model, k) for k in MODEL_KEYS})
+    _save(
+        Path(out) / name,
+        z=b.z,
+        x0_hat=b.x0_hat,
+        x_true=b.x_true,
+        P0_filter=b.P0_filter,
+        p0_group=b.p0_group,
+        meas_contam=b.meas_contam,
+        proc_contam=b.proc_contam,
+        q_scale=b.q_scale.astype(np.float32),
+        r_scale=b.r_scale.astype(np.float32),
+        bias_true=b.bias_true,
+        family_id=b.family_id,
+        **{k: getattr(model, k) for k in MODEL_KEYS},
+    )
     return name
 
 
@@ -81,8 +92,15 @@ def _long(job) -> str:
     model = trackset()
     b = family_batch(model, fam, 64, T, rng)
     name = f"pool-long-{fam}-T{T}.npz"
-    _save(Path(out) / name, z=b.z, x_true=b.x_true, x0_hat=b.x0_hat, proc=b.proc_contam,
-          meas=b.meas_contam, **{k: getattr(model, k) for k in MODEL_KEYS})
+    _save(
+        Path(out) / name,
+        z=b.z,
+        x_true=b.x_true,
+        x0_hat=b.x0_hat,
+        proc=b.proc_contam,
+        meas=b.meas_contam,
+        **{k: getattr(model, k) for k in MODEL_KEYS},
+    )
     return name
 
 
@@ -94,8 +112,11 @@ def perturb_pool(background: str, n: int = PERTURB_N) -> dict[str, np.ndarray]:
     m = trackset()
     bi = int(background[1])
     pq, pr = PERTURB_EVENTS[background]
-    LQ, LR, LP = (np.linalg.cholesky(m.Q0).T, np.linalg.cholesky(m.R0).T,
-                  np.linalg.cholesky(m.P0).T)
+    LQ, LR, LP = (
+        np.linalg.cholesky(m.Q0).T,
+        np.linalg.cholesky(m.R0).T,
+        np.linalg.cholesky(m.P0).T,
+    )
     T = PERTURB_T
     rows = []
     for i in range(n):
@@ -109,9 +130,17 @@ def perturb_pool(background: str, n: int = PERTURB_N) -> dict[str, np.ndarray]:
         v = v * np.sqrt(np.where(r_event, 1000.0, 1.0))[:, None]
         x0_hat = m.x0 + rng.standard_normal(4) @ LP
         phi = rng.uniform(0, 2 * np.pi)
-        rows.append(dict(w=w, v=v, q_event=q_event, r_event=r_event, x0_hat=x0_hat,
-                         direction=np.array([np.cos(phi), np.sin(phi)]),
-                         seed=np.array(seed, dtype=np.uint64)))
+        rows.append(
+            dict(
+                w=w,
+                v=v,
+                q_event=q_event,
+                r_event=r_event,
+                x0_hat=x0_hat,
+                direction=np.array([np.cos(phi), np.sin(phi)]),
+                seed=np.array(seed, dtype=np.uint64),
+            )
+        )
     a = {k: np.stack([r[k] for r in rows]) for k in rows[0]}
     win = slice(PERTURB_T0 - 5, PERTURB_T0 + 11)
     a["clean_local"] = ~(a["q_event"][:, win] | a["r_event"][:, win]).any(1)
@@ -129,8 +158,11 @@ def _bayes_ref(job) -> str:
     from policykf.baselines.bayes_ref import oof, temporal
 
     out, kind, cond, T = job
-    mod, pool, prefix = ((temporal, "dev", "pool-temporal-dev") if kind == "temporal"
-                         else (oof, "A", "pool-oofa-dev"))
+    mod, pool, prefix = (
+        (temporal, "dev", "pool-temporal-dev")
+        if kind == "temporal"
+        else (oof, "A", "pool-oofa-dev")
+    )
     name = f"{prefix}-{mod.cell_id(cond, T)}.npz"
     _save(Path(out) / name, **mod.generate(cond, T, pool, 256))
     return name
@@ -153,10 +185,12 @@ def _l96c(job) -> str:
 
 def _l96d_part(job):
     from policykf.l96.holdout import generate
+
     return generate(job)
 
 
 # ---------------------------------------------------------------- job lists
+
 
 def _jobs(kind: str, out: str) -> list:
     if kind == "prior":
@@ -167,10 +201,12 @@ def _jobs(kind: str, out: str) -> list:
         return [(_perturb, (out, b)) for b in PERTURB_EVENTS]
     if kind in ("temporal", "oofa"):
         from policykf.baselines.bayes_ref import oof, temporal
+
         mod = temporal if kind == "temporal" else oof
         return [(_bayes_ref, (out, kind, c, T)) for c, T in mod.cells()]
     if kind == "l96c":
         from policykf.l96.splits import SPLITS
+
         return [(_l96c, (out, s, i)) for s in L96C_SPLITS for i in range(SPLITS[s][1])]
     raise ValueError(kind)
 
@@ -198,8 +234,8 @@ def _l96d(out: Path, workers: int) -> list[str]:
 
 def bench_splits() -> list[tuple[str, str]]:
     from policykf.datagen.native_recipe import BENCHES, load_tune
-    return [(b, s) for b in BENCHES
-            for s in ("dev", "confirm", *sorted(load_tune(b)["pools"]))]
+
+    return [(b, s) for b in BENCHES for s in ("dev", "confirm", *sorted(load_tune(b)["pools"]))]
 
 
 def _bench(out: Path, workers: int, check: bool) -> int:
@@ -208,6 +244,7 @@ def _bench(out: Path, workers: int, check: bool) -> int:
     rc = 0
     for b, s in bench_splits():
         from policykf.datagen.native_recipe import load_recipe, split_asset
+
         asset = split_asset(load_recipe(b), s)
         argv = ["--bench", b, "--split", s, "--out", str(out / asset), "--workers", str(workers)]
         rc |= datagen(argv + (["--check"] if check else []))
@@ -215,6 +252,7 @@ def _bench(out: Path, workers: int, check: bool) -> int:
 
 
 # ---------------------------------------------------------------- checks
+
 
 def _manifest_digests(require_pools_manifest: bool = True) -> dict[str, set[str]]:
     """File name relative to --out -> set of accepted SHA-256 digests.
@@ -265,13 +303,19 @@ def check(out: Path, names: list[str]) -> list[str]:
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="python -m policykf pools", description=__doc__,
-                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        prog="python -m policykf pools",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     p.add_argument("--kind", required=True, choices=(*KINDS, "all"), nargs="+")
     p.add_argument("--out", help="output directory (default $POLICYKF_ASSETS)")
     p.add_argument("--workers", type=int, default=os.cpu_count() or 1)
-    p.add_argument("--check", action="store_true",
-                   help="compare every generated file with its registered sha256")
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help="compare every generated file with its registered sha256",
+    )
     a = p.parse_args(argv)
     out_s = a.out or os.environ.get("POLICYKF_ASSETS")
     if not out_s:
@@ -292,7 +336,10 @@ def main(argv=None) -> int:
                 names = list(ex.map(_call, jobs))
         if a.check:
             bad = check(out, names)
-            print(f"  {kind}: {len(names) - len(bad)}/{len(names)} match the manifest", file=sys.stderr)
+            print(
+                f"  {kind}: {len(names) - len(bad)}/{len(names)} match the manifest",
+                file=sys.stderr,
+            )
             rc |= bool(bad)
     return rc
 

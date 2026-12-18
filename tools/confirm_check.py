@@ -17,6 +17,7 @@ Example::
     python -m policykf stats  --exp configs/experiments/paper/confirm-check.yaml
     python -m policykf report --exp configs/experiments/paper/confirm-check.yaml
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,17 +32,32 @@ BENCHES = tuple(f"B{i}" for i in range(1, 9))
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--repo", required=True, type=Path, help="checkout to modify (use a separate copy)")
-    parser.add_argument("--bench", nargs="+", choices=BENCHES,
-                        help="only these benchmarks (default: all eight)")
-    parser.add_argument("--manifest", type=Path,
-                        help="path to pools.manifest.json (default: $POLICYKF_ASSETS/pools.manifest.json)")
-    parser.add_argument("--no-baselines", action="store_true",
-                        help="omit compare.baselines so confirm-check runs without baseline error arrays")
-    parser.add_argument("--baselines-dir", type=Path,
-                        help="local baselines directory to record under compare.baselines_dir")
-    parser.add_argument("--baseline-source", choices=("auto", "local", "release"),
-                        help="baseline resolution policy to record under compare.baseline_source")
+    parser.add_argument(
+        "--repo", required=True, type=Path, help="checkout to modify (use a separate copy)"
+    )
+    parser.add_argument(
+        "--bench", nargs="+", choices=BENCHES, help="only these benchmarks (default: all eight)"
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="path to pools.manifest.json (default: $POLICYKF_ASSETS/pools.manifest.json)",
+    )
+    parser.add_argument(
+        "--no-baselines",
+        action="store_true",
+        help="omit compare.baselines so confirm-check runs without baseline error arrays",
+    )
+    parser.add_argument(
+        "--baselines-dir",
+        type=Path,
+        help="local baselines directory to record under compare.baselines_dir",
+    )
+    parser.add_argument(
+        "--baseline-source",
+        choices=("auto", "local", "release"),
+        help="baseline resolution policy to record under compare.baseline_source",
+    )
     args = parser.parse_args(argv)
     benches = [b for b in BENCHES if not args.bench or b in args.bench]
     root = args.repo.resolve()
@@ -68,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
     manifest_dst = root / "configs/manifests/pools.manifest.json"
     manifest_dst.parent.mkdir(parents=True, exist_ok=True)
     manifest_dst.write_text(json.dumps(manifest), encoding="utf-8")
-    exp = yaml.safe_load((root / "configs/experiments/paper/paper-seeds5.yaml").read_text(encoding="utf-8"))
+    exp = yaml.safe_load(
+        (root / "configs/experiments/paper/paper-seeds5.yaml").read_text(encoding="utf-8")
+    )
     exp["name"] = "confirm-check"
     exp["pools"] = list(benches)
     compare = exp.setdefault("compare", {})

@@ -1,4 +1,5 @@
 """Explicit GPU contract test for accelerated forward and training gradients."""
+
 import pytest
 import torch
 

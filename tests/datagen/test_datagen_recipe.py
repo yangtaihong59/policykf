@@ -3,6 +3,7 @@
 Most cases use synthetic author files or the built-in Python generator and require
 no external author code, Octave installation, or release assets.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -31,12 +32,17 @@ def _synthetic(tmp_path):
         "bench": "BX",
         "generator_file": "generator.m",
         "generator_sha256": _sha(expected.encode()),
-        "author_files": {"entry": {"name": "entry.m", "sha256": _sha(body.encode()),
-                                   "encoding": "utf-8"}},
-        "author_dir_helpers": [{"name": "helper.m",
-                                "sha256": _sha((src / "helper.m").read_bytes())}],
-        "ops": [["author", "entry", 1, 1], ["text", "lh_x = 0;"],
-                ["author_sub", "entry", 3, "+ 1", "+ 2"]],
+        "author_files": {
+            "entry": {"name": "entry.m", "sha256": _sha(body.encode()), "encoding": "utf-8"}
+        },
+        "author_dir_helpers": [
+            {"name": "helper.m", "sha256": _sha((src / "helper.m").read_bytes())}
+        ],
+        "ops": [
+            ["author", "entry", 1, 1],
+            ["text", "lh_x = 0;"],
+            ["author_sub", "entry", 3, "+ 1", "+ 2"],
+        ],
     }
     return tmp_path / "author", recipe, expected
 
@@ -126,10 +132,29 @@ def test_missing_octave_gives_install_hint(tmp_path, monkeypatch):
 
 def test_cli_errors_return_2(tmp_path, capsys):
     assert nr.main(["--bench", "B5", "--split", "confirm", "--engine", "matlab"]) == 2
-    assert nr.main(["--bench", "B8", "--split", "confirm", "--engine", "octave",
-                    "--out", str(tmp_path)]) == 2
-    assert nr.main(["--bench", "B8", "--split", "dev", "--engine", "octave",
-                    "--author-src", str(tmp_path), "--out", str(tmp_path / "o")]) == 2
+    assert (
+        nr.main(
+            ["--bench", "B8", "--split", "confirm", "--engine", "octave", "--out", str(tmp_path)]
+        )
+        == 2
+    )
+    assert (
+        nr.main(
+            [
+                "--bench",
+                "B8",
+                "--split",
+                "dev",
+                "--engine",
+                "octave",
+                "--author-src",
+                str(tmp_path),
+                "--out",
+                str(tmp_path / "o"),
+            ]
+        )
+        == 2
+    )
     assert nr.main(["--bench", "B4", "--split", "dev", "--from-mat", str(tmp_path)]) == 2
     err = capsys.readouterr().err
     assert "--author-src" in err
@@ -139,8 +164,21 @@ def test_cli_errors_return_2(tmp_path, capsys):
 @pytest.mark.parametrize("split", ["dev", "confirm"])
 def test_python_engine_head_bitwise(bench, split, tmp_path, capsys):
     """Default Python engine regenerates the first two records of each benchmark split, matching reference sha256 byte-for-byte."""
-    rc = nr.main(["--bench", bench, "--split", split, "--range", "0:2", "--workers", "1",
-                  "--out", str(tmp_path), "--check"])
+    rc = nr.main(
+        [
+            "--bench",
+            bench,
+            "--split",
+            split,
+            "--range",
+            "0:2",
+            "--workers",
+            "1",
+            "--out",
+            str(tmp_path),
+            "--check",
+        ]
+    )
     rep = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert rc == 0 and rep["match"] == 2 and rep["n_mismatch"] == 0, rep
 
@@ -169,8 +207,10 @@ def test_tune_seed_files_cover_registry(bench):
         assert all(len(s) == width for _, s in recs)
 
 
-@pytest.mark.parametrize("bench,split", [(b, "tune1000") for b in nr.BENCHES]
-                         + [("B1", "tune-reserve-J"), ("B5", "tune-reserve-05")])
+@pytest.mark.parametrize(
+    "bench,split",
+    [(b, "tune1000") for b in nr.BENCHES] + [("B1", "tune-reserve-J"), ("B5", "tune-reserve-05")],
+)
 def test_python_engine_tune_head_bitwise(bench, split, tmp_path, capsys):
     """First two records of tuning/reserve pools match Octave 10.3.0 digests bitwise."""
     from policykf.bench.pools import MissingManifestError
@@ -179,15 +219,32 @@ def test_python_engine_tune_head_bitwise(bench, split, tmp_path, capsys):
         nr.pools_manifest_path()
     except MissingManifestError as exc:
         pytest.skip(str(exc))
-    rc = nr.main(["--bench", bench, "--split", split, "--range", "0:2", "--workers", "1",
-                  "--out", str(tmp_path), "--check"])
+    rc = nr.main(
+        [
+            "--bench",
+            bench,
+            "--split",
+            split,
+            "--range",
+            "0:2",
+            "--workers",
+            "1",
+            "--out",
+            str(tmp_path),
+            "--check",
+        ]
+    )
     rep = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert rc == 0 and rep["match"] == 2 and rep["n_mismatch"] == 0, rep
 
 
 def test_tune_split_rejects_other_engines(tmp_path):
-    assert nr.main(["--bench", "B1", "--split", "tune1000", "--engine", "matlab",
-                    "--out", str(tmp_path)]) == 2
+    assert (
+        nr.main(
+            ["--bench", "B1", "--split", "tune1000", "--engine", "matlab", "--out", str(tmp_path)]
+        )
+        == 2
+    )
     with pytest.raises(SystemExit):
         nr.main(["--bench", "B1", "--split", "tune9"])
 
@@ -197,8 +254,21 @@ def test_python_engine_known_ulp_record(tmp_path, capsys):
     rel = "selection-P_MULTI-0063.npz"
     recipe = nr.load_recipe("B6")
     assert rel in recipe["python_known_ulp"]["dev"]
-    rc = nr.main(["--bench", "B6", "--split", "dev", "--range", "62:63", "--workers", "1",
-                  "--out", str(tmp_path), "--check"])
+    rc = nr.main(
+        [
+            "--bench",
+            "B6",
+            "--split",
+            "dev",
+            "--range",
+            "62:63",
+            "--workers",
+            "1",
+            "--out",
+            str(tmp_path),
+            "--check",
+        ]
+    )
     rep = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert rc == 0 and rep["known_ulp"] == [rel] and rep["n_mismatch"] == 0
 
@@ -231,4 +301,6 @@ def _octave_or_skip():
 
 def test_regenerate_b8_confirm_head_bitwise(tmp_path):
     _octave_or_skip()
-    pytest.skip("Optional Octave cross-check requires external original author MATLAB sources (--author-src)")
+    pytest.skip(
+        "Optional Octave cross-check requires external original author MATLAB sources (--author-src)"
+    )

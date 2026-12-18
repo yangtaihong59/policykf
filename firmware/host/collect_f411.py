@@ -47,13 +47,8 @@ def variant(job: tuple, location: str) -> tuple:
         objects.append(obj)
     result = image(tag, names, opts, objects, weights, tracks, KIT)
     mem = result[2]
-    symbols = subprocess.check_output(
-        ["arm-none-eabi-nm", folder / "board.elf"], text=True
-    )
-    addresses = {
-        name: int(addr, 16)
-        for addr, name in re.findall(r"(?m)^(\w+) . (\w+)$", symbols)
-    }
+    symbols = subprocess.check_output(["arm-none-eabi-nm", folder / "board.elf"], text=True)
+    addresses = {name: int(addr, 16) for addr, name in re.findall(r"(?m)^(\w+) . (\w+)$", symbols)}
     start = addresses["_" + location + "_net"]
     stop = addresses["_edata" if location == "sram" else "_flash_net_end"]
     low = 0x20000000 if location == "sram" else 0x08000000
@@ -102,11 +97,7 @@ def verify_pairs(results: list) -> None:
                     raise ValueError((tag, ref, file))
         elif "w64" in tag and mode != "int8" and mem["network_bytes"] <= 131072:
             raise ValueError("Re-evaluate W64 SRAM capacity")
-    if (
-        len(results) != 24
-        or len(covered) != 72
-        or sum(len(r[3]) for r in results) != 128
-    ):
+    if len(results) != 24 or len(covered) != 72 or sum(len(r[3]) for r in results) != 128:
         raise ValueError("Incomplete image or trajectory coverage")
 
 

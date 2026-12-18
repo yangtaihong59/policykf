@@ -25,9 +25,7 @@ BUILD_ROOT = Path(os.environ.get("POLICYKF_MCU_BUILD", C_DIR / "build/mcu")).res
 ROOT = Path(os.environ.get("POLICYKF_F411_OUT", BUILD_ROOT / "f411")).resolve()
 SN = "00112233445566778899AABB"
 UID = "11223344 55667788 99AABBCC"
-ORIGINAL = (
-    struct.pack("<II", 0x20020000, 0x08001001) + bytes(range(256)) * 2047 + bytes(248)
-)
+ORIGINAL = struct.pack("<II", 0x20020000, 0x08001001) + bytes(range(256)) * 2047 + bytes(248)
 REAL_SERIAL = serial.Serial
 VCP = "/dev/cu.usbmodemTEST01"
 
@@ -82,10 +80,7 @@ class Board:
             return
         tag = self.writes[-1]
         if case == "read":
-            if (
-                not select.select([master], [], [], 2)[0]
-                or os.read(master, 100) != b"READ\n"
-            ):
+            if not select.select([master], [], [], 2)[0] or os.read(master, 100) != b"READ\n":
                 return
             self.did_read = True
         with Path("expected.csv").open() as f:
@@ -189,9 +184,7 @@ class Board:
                 assert p == ["-rst"] and self.port and self.port.is_open
                 self.thread = Thread(target=self.respond)
                 self.thread.start()
-        return subprocess.CompletedProcess(
-            cmd, 0, ("\x1b[32m" + text + "\x1b[0m").encode()
-        )
+        return subprocess.CompletedProcess(cmd, 0, ("\x1b[32m" + text + "\x1b[0m").encode())
 
 
 def run(app, manifest, case, source=None):
@@ -210,14 +203,10 @@ def run(app, manifest, case, source=None):
         tag = "int8-O3-w64a-sram"
     if case in ("all", "tie", "w32_crc"):
         tag = "all"
-    args = argparse.Namespace(
-        image=tag, restore=source, port=VCP
-    )
+    args = argparse.Namespace(image=tag, restore=source, port=VCP)
     folder = Path("results") / case
     folder.mkdir(parents=True)
-    target = (
-        Path("expected.csv") if case == "expected" else Path("bin") / (tag + "." + case)
-    )
+    target = Path("expected.csv") if case == "expected" else Path("bin") / (tag + "." + case)
     corrupt_hex = second and case == "hex"
     if corrupt_hex:
         manifest["images"][tag]["hex"], saved_hex = (
@@ -299,9 +288,7 @@ def run(app, manifest, case, source=None):
         if not source:
             assert (folder / "before.bin").read_bytes() == ORIGINAL
             assert len(list(folder.glob("*.csv"))) == (
-                len(plan)
-                if tag == "all"
-                else int(case in ("read", "hsi", "post_echo", "readback"))
+                len(plan) if tag == "all" else int(case in ("read", "hsi", "post_echo", "readback"))
             )
     print("PASS", case, flush=True)
     return folder
@@ -334,9 +321,7 @@ def main() -> None:
                 pass
             else:
                 raise AssertionError(f"Missing identity argument did not raise an error: {missing}")
-        good_args = argparse.Namespace(
-            config=None, cli=None, stlink_sn=SN, uid=UID, port=VCP
-        )
+        good_args = argparse.Namespace(config=None, cli=None, stlink_sn=SN, uid=UID, port=VCP)
         app.SN, app.UID, _, _ = app.load_device_config(good_args)
         app.ECHO_TIMEOUT = 0.6
         app.TIMEOUT = 1

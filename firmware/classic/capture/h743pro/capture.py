@@ -28,16 +28,20 @@ _MAC_CLI = (
     Path.home()
     / "Library/Application Support/stm32cube/bundles/programmer/2.24.0+st.1/bin/STM32_Programmer_CLI"
 )
-DEFAULT_CLI = _MAC_CLI if _MAC_CLI.exists() else Path(shutil.which("STM32_Programmer_CLI") or "STM32_Programmer_CLI")
+DEFAULT_CLI = (
+    _MAC_CLI
+    if _MAC_CLI.exists()
+    else Path(shutil.which("STM32_Programmer_CLI") or "STM32_Programmer_CLI")
+)
 CLI = Path(os.environ.get("STM32_PROGRAMMER_CLI", DEFAULT_CLI))
 EXCLUDE_STLINK_SNS: set[str] = set()
 STLINK_PIDS = {0x374B, 0x374E, 0x3752}
 BASE = "0x08000000"
 SIZE = 2 * 1024 * 1024
-SMOKE = (
-    "DBGMCU_IDCODE,dev_id,rev_id,dwt_hz_tim2,tim2_us,icache,dcache,dwt,isolated,fp64"
+SMOKE = "DBGMCU_IDCODE,dev_id,rev_id,dwt_hz_tim2,tim2_us,icache,dcache,dwt,isolated,fp64"
+BENCH = (
+    "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
 )
-BENCH = "build,method,track,steps,status,warmup,repeat,cycles_per_step_median,us_per_step_median,crc32"
 KEYS = "hold K_BOOT, press and release K_RST, then release K_BOOT"
 RESULTS = Path("results")
 GO_TIMEOUT = 15
@@ -68,11 +72,7 @@ def cube(log: BinaryIO, *args: str, timeout: int = 180) -> str:
     )
     log.write(proc.stdout)
     output = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", proc.stdout.decode(errors="replace"))
-    if (
-        args[0] == "-l"
-        and "No STM32 device in DFU mode" in output
-        and "Device Index" not in output
-    ):
+    if args[0] == "-l" and "No STM32 device in DFU mode" in output and "Device Index" not in output:
         return output
     if proc.returncode or re.search(r"(?im)^\s*(?:error\b|.*\bfailed\b)", output):
         raise ValueError(f"CubeProgrammer error; see {log.name}")
@@ -85,7 +85,9 @@ def parse_dfu(output: str) -> tuple[str, str] | None:
     if not ports and (counts == ["0"] or "No STM32 device in DFU mode" in output):
         return None
     if len(ports) != 1 or counts and counts != ["1"]:
-        raise ValueError("Did not detect a unique DFU device; connect only one board and check CLI list")
+        raise ValueError(
+            "Did not detect a unique DFU device; connect only one board and check CLI list"
+        )
     serials = re.findall(r"(?im)^\s*Serial number\s*:\s*(\S+)", output)
     ids = re.findall(r"(?im)^\s*Device ID\s*:\s*(\S+)", output)
     if not (
@@ -157,10 +159,7 @@ def h743_ports(log: BinaryIO, phase: str, seen: set[str]) -> list[str]:
         sn = port.serial_number or ""
         if sn.upper() in EXCLUDE_STLINK_SNS or (
             vid == 0x0483
-            and (
-                pid in STLINK_PIDS
-                or "STLINK" in (port.product or "").upper().replace("-", "")
-            )
+            and (pid in STLINK_PIDS or "STLINK" in (port.product or "").upper().replace("-", ""))
         ):
             status = "excluded ST-Link"
         elif (vid, pid) == (0xCAFE, 0x4001) and port.product == "H743PRO CDC":
@@ -183,12 +182,12 @@ def h743_ports(log: BinaryIO, phase: str, seen: set[str]) -> list[str]:
 def flash(log: BinaryIO, dev: tuple[str, str], info: dict) -> None:
     verify(info)
     if h743_ports(log, "pre-flash", set()):
-        raise ValueError("H743 CDC still present before flashing; ensure previous firmware has exited")
+        raise ValueError(
+            "H743 CDC still present before flashing; ensure previous firmware has exited"
+        )
     target = [info["hex"]["file"]] if "hex" in info else [info["bin"]["file"], BASE]
     output = cube(log, *connect(dev), "-w", *target, "-v")
-    if not re.search(
-        r"(?i)\b(?:verified successfully|verification successful)\b", output
-    ):
+    if not re.search(r"(?i)\b(?:verified successfully|verification successful)\b", output):
         raise ValueError("Flash verification success not seen; aborting boot")
     # Connection may drop before CLI returns when ROM exits DFU; tolerate GO failure only after verification.
     try:
@@ -215,9 +214,7 @@ def open_port(seconds: int, log: BinaryIO) -> serial.Serial:
             if len(paths) > 1:
                 raise ValueError("Multiple H743 CDC ports detected; stopping capture")
             if paths:
-                return serial.Serial(
-                    paths[0], 115200, timeout=0.2, write_timeout=3, exclusive=True
-                )
+                return serial.Serial(paths[0], 115200, timeout=0.2, write_timeout=3, exclusive=True)
             time.sleep(0.2)
     raise ValueError(
         "H743 CDC still not enumerated; stopping capture. Record the D2 blink count per group and check chip, clock, USB wiring, and power"
@@ -273,9 +270,7 @@ def check_smoke(row: list[str]) -> str:
 def check_bench(name: str, tag: str, rows: list[list[str]]) -> str:
     with open("expected.csv", newline="") as f:
         expected = [
-            r
-            for r in list(csv.reader(f))[1:]
-            if r[0] == tag and name in (tag, tag + "-" + r[1])
+            r for r in list(csv.reader(f))[1:] if r[0] == tag and name in (tag, tag + "-" + r[1])
         ]
     if len(expected) != len(rows):
         raise ValueError("QEMU expected row count mismatch")
@@ -310,16 +305,16 @@ def load_device_config(args: argparse.Namespace) -> tuple[str, set[str], Path]:
     elif Path("device.json").is_file():
         cfg = json.loads(Path("device.json").read_text())
     dfu_serial = args.dfu_serial or cfg.get("dfu_serial") or ""
-    if not isinstance(dfu_serial, str) or not re.fullmatch(
-        r"[0-9a-fA-F]+", dfu_serial.strip()
-    ):
+    if not isinstance(dfu_serial, str) or not re.fullmatch(r"[0-9a-fA-F]+", dfu_serial.strip()):
         raise ValueError(
             "Missing valid H743 DFU serial number: provide via --dfu-serial or local device.json (see device.json.example)"
         )
     raw_exclude = cfg.get("exclude_stlink_sn") or []
     if isinstance(raw_exclude, str):
         raw_exclude = [raw_exclude]
-    exclude = {s.strip().upper() for s in [*raw_exclude, *(args.exclude_stlink_sn or [])] if s.strip()}
+    exclude = {
+        s.strip().upper() for s in [*raw_exclude, *(args.exclude_stlink_sn or [])] if s.strip()
+    }
     cli_val = args.cli or cfg.get("cli") or os.environ.get("STM32_PROGRAMMER_CLI")
     cli_path = Path(cli_val).expanduser() if cli_val else DEFAULT_CLI
     return dfu_serial.strip().upper(), exclude, cli_path
@@ -331,13 +326,18 @@ def main() -> None:
     images = manifest["images"]
     parser = argparse.ArgumentParser(prog="./run.sh")
     parser.add_argument("image", choices=[*images, "all"])
-    parser.add_argument("--dfu-serial", help="Target H743 ROM DFU serial number (hex; required or set in device.json)")
+    parser.add_argument(
+        "--dfu-serial",
+        help="Target H743 ROM DFU serial number (hex; required or set in device.json)",
+    )
     parser.add_argument(
         "--exclude-stlink-sn",
         action="append",
         help="Local ST-Link serial numbers to exclude (repeatable or set in device.json)",
     )
-    parser.add_argument("--config", type=Path, help="Local device config JSON (defaults to ./device.json)")
+    parser.add_argument(
+        "--config", type=Path, help="Local device config JSON (defaults to ./device.json)"
+    )
     parser.add_argument("--cli", help="Path to STM32_Programmer_CLI")
     args = parser.parse_args()
     dfu_serial, EXCLUDE_STLINK_SNS, CLI = load_device_config(args)

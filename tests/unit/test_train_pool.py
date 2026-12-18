@@ -1,4 +1,5 @@
 """Contracts for fixed-pool loading, deterministic splitting, full-parameter warm start, and holdout early stopping."""
+
 from __future__ import annotations
 
 import copy
@@ -32,32 +33,62 @@ def pool_case(tmp_path):
     records = []
     for i in range(8):
         p = tmp_path / f"input-{i}.npz"
-        np.savez(p, **{k: getattr(model, k) for k in ("F", "H", "Q0", "R0", "P0")},
-                 x0=model.x0[None], x0_hat=np.array([[i, -i, 0., 0.]]),
-                 z=np.full((1, 4, 2), i, dtype=np.float64),
-                 x_true=np.full((1, 4, 4), i * .1, dtype=np.float64),
-                 q_event=np.full((1, 4, 4), i % 2 == 0),
-                 r_event=np.full((1, 4, 2), i % 3 == 0),
-                 q_scale=np.ones((1, 4, 4)), r_scale=np.ones((1, 4, 2)))
+        np.savez(
+            p,
+            **{k: getattr(model, k) for k in ("F", "H", "Q0", "R0", "P0")},
+            x0=model.x0[None],
+            x0_hat=np.array([[i, -i, 0.0, 0.0]]),
+            z=np.full((1, 4, 2), i, dtype=np.float64),
+            x_true=np.full((1, 4, 4), i * 0.1, dtype=np.float64),
+            q_event=np.full((1, 4, 4), i % 2 == 0),
+            r_event=np.full((1, 4, 2), i % 3 == 0),
+            q_scale=np.ones((1, 4, 4)),
+            r_scale=np.ones((1, 4, 2)),
+        )
         records.append(dict(path=str(p), sha256=sha256_file(p), trajectory_id=i))
-    (tmp_path / "pools.yaml").write_text(yaml.safe_dump(dict(schema_version=1,
-        forbidden=[], pools=dict(tiny=dict(kind="tune", format="native", n=8, T=4,
-                                          records=records)))))
-    recipe = load_recipe(RECIPE, ["net.hidden=4", "device=cpu", "compile=eager",
-        "data.pool=tiny", "data.train_count=6", "data.holdout_count=2", "data.batch=2",
-        "data.steps_per_epoch=3", "optim.epochs=2", "early_stop.patience=1"])
+    (tmp_path / "pools.yaml").write_text(
+        yaml.safe_dump(
+            dict(
+                schema_version=1,
+                forbidden=[],
+                pools=dict(tiny=dict(kind="tune", format="native", n=8, T=4, records=records)),
+            )
+        )
+    )
+    recipe = load_recipe(
+        RECIPE,
+        [
+            "net.hidden=4",
+            "device=cpu",
+            "compile=eager",
+            "data.pool=tiny",
+            "data.train_count=6",
+            "data.holdout_count=2",
+            "data.batch=2",
+            "data.steps_per_epoch=3",
+            "optim.epochs=2",
+            "early_stop.patience=1",
+        ],
+    )
     torch.manual_seed(71)
     net = PolicyKFNet(**recipe["net"])
     # Nonzero action and calibration heads so zero heads cannot mask missing parameter loads; keep magnitudes numerically benign.
     with torch.no_grad():
         for p in net.parameters():
-            p.add_(torch.randn_like(p) * .01)
+            p.add_(torch.randn_like(p) * 0.01)
     net.r_train = recipe["model"]["r"]
     parent = tmp_path / "parent.pt"
     sd = net.state_dict()
-    digest = save_checkpoint(parent, dict(schema=CHECKPOINT_SCHEMA, net_config=net.config(),
-        state_dict=sd, state_dict_sha256=state_dict_sha256(sd),
-        config=dict(model=recipe["model"])))
+    digest = save_checkpoint(
+        parent,
+        dict(
+            schema=CHECKPOINT_SCHEMA,
+            net_config=net.config(),
+            state_dict=sd,
+            state_dict_sha256=state_dict_sha256(sd),
+            config=dict(model=recipe["model"]),
+        ),
+    )
     recipe["init"] = dict(checkpoint=str(parent), sha256=digest)
     return tmp_path, recipe, net
 
@@ -78,9 +109,10 @@ def test_pool_reader_labels_and_deterministic_split(pool_case):
     with pytest.raises(ValueError, match="partition"):
         split_indices(1000, 800, 201, 0)
     w, disabled = effective_weights(data, recipe["loss"])
-    assert not disabled and w.label == .5 and w.scale == .5
-    w, disabled = effective_weights({k: v for k, v in data.items()
-                                    if k not in ("meas_contam", "proc_contam")}, recipe["loss"])
+    assert not disabled and w.label == 0.5 and w.scale == 0.5
+    w, disabled = effective_weights(
+        {k: v for k, v in data.items() if k not in ("meas_contam", "proc_contam")}, recipe["loss"]
+    )
     assert disabled == ["label", "reg", "scale"] and w.label == w.reg == w.scale == 0
 
 
@@ -114,6 +146,7 @@ def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, mon
     root, recipe, parent = pool_case
     model, data, cell = load_pool("tiny", root)
     import policykf.train.pool as pool
+
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     warm, _ = initialize(recipe)
     assert state_dict_sha256(warm.state_dict()) == state_dict_sha256(parent.state_dict())
@@ -126,8 +159,10 @@ def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, mon
     parent.eval()
     saved.eval()
     with torch.no_grad():
-        a, b = (run(n, model, data["z"], data["x0_hat"], RunConfig(influence_cap=100))
-                for n in (parent, saved))
+        a, b = (
+            run(n, model, data["z"], data["x0_hat"], RunConfig(influence_cap=100))
+            for n in (parent, saved)
+        )
     for name in ("x", "P", "P_rep", "lam_act", "alpha", "b", "s", "log_gamma"):
         assert torch.equal(getattr(a, name), getattr(b, name)), name
 
@@ -140,13 +175,13 @@ def test_holdout_stop_saves_best_and_remote_replays(pool_case, monkeypatch):
 
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     # epoch 0=3m, epoch 1=2m, epoch 2=4m; final value saves the best holdout error.
-    values = iter((9., 4., 16., 4.))
+    values = iter((9.0, 4.0, 16.0, 4.0))
     monkeypatch.setattr(pool, "errors", lambda *args: np.full((2, 4), next(values)))
     out = root / "trained"
     recipe["output"]["holdout_errors"] = "full"
     summary = train_pool(recipe, 123, out)
     assert summary["early_stopped"] and summary["updates"] == 6
-    assert summary["best_update"] == 3 and summary["best_holdout_armse_m"] == 2.
+    assert summary["best_update"] == 3 and summary["best_holdout_armse_m"] == 2.0
     with np.load(out / "holdout_summary.npz") as a, np.load(out / "holdout.npz") as b:
         np.testing.assert_array_equal(a["trajectory_rmse_m"], np.sqrt(b["err2_pos"].mean(1)))
         assert np.sqrt(a["mean_err2_by_step"]).mean() == summary["best_holdout_armse_m"]
@@ -190,6 +225,7 @@ def test_pool_missing_labels_disable_supervision(pool_case, monkeypatch):
     root, recipe, _ = pool_case
     model, data, cell = load_pool("tiny", root)
     import policykf.train.pool as pool
+
     data = {k: v for k, v in data.items() if k in ("z", "x_true", "x0_hat")}
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     recipe["optim"]["epochs"] = 1

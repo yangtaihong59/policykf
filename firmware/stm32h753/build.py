@@ -16,39 +16,23 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 C = HERE.parents[1] / "c"
 BUILD_ROOT = Path(os.environ.get("POLICYKF_MCU_BUILD", C / "build/mcu")).resolve()
-DATA = (
-    Path(os.environ["POLICYKF_DATA"]).resolve()
-    if os.environ.get("POLICYKF_DATA")
-    else None
-)
+DATA = Path(os.environ["POLICYKF_DATA"]).resolve() if os.environ.get("POLICYKF_DATA") else None
 OUT = Path(os.environ.get("POLICYKF_H753_OUT", BUILD_ROOT / "h753")).resolve()
 P7 = (
     Path(os.environ["POLICYKF_P7_DIR"]).resolve()
     if os.environ.get("POLICYKF_P7_DIR")
-    else (
-        DATA / "p7"
-        if DATA
-        else Path("$POLICYKF_DATA/p7")
-    )
+    else (DATA / "p7" if DATA else Path("$POLICYKF_DATA/p7"))
 )
 B = P7 / "c_snapshot"
 TIMING_BIN = (
     Path(os.environ["POLICYKF_MCU_TIMING_BIN"]).resolve()
     if os.environ.get("POLICYKF_MCU_TIMING_BIN")
-    else (
-        DATA / "timing/timing.bin"
-        if DATA
-        else Path("$POLICYKF_DATA/timing/timing.bin")
-    )
+    else (DATA / "timing/timing.bin" if DATA else Path("$POLICYKF_DATA/timing/timing.bin"))
 )
 WEIGHTS = (
     Path(os.environ["POLICYKF_C_WEIGHTS"]).resolve()
     if os.environ.get("POLICYKF_C_WEIGHTS")
-    else (
-        DATA / "weights-v2"
-        if DATA
-        else Path("$POLICYKF_DATA/weights-v2")
-    )
+    else (DATA / "weights-v2" if DATA else Path("$POLICYKF_DATA/weights-v2"))
 )
 TOOLS = (
     Path(os.environ["POLICYKF_MCU_TOOLS"]).resolve()
@@ -98,6 +82,8 @@ def require_build_env(*, need_qemu: bool = True) -> None:
             f"error: external C baseline snapshot header not found: {ext_hdr}. "
             "Set POLICYKF_DATA=/path/to/policykf-data (or POLICYKF_P7_DIR); see firmware/README.md."
         )
+
+
 EXT = "ext ssmkf_joint multi_robust ivbkf vbakf_pr swvakf native_rstkf native_stkf mixture_stkf gsm"
 SOURCES = [
     *sorted((C / "src").glob("*.c")),

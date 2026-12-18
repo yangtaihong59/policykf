@@ -30,7 +30,9 @@ class TorchOps:
         self.batch_shape = tuple(int(value) for value in batch_shape)
         resolved = torch.device("cpu" if device is None else device)
         if resolved.type == "cuda" and not torch.cuda.is_available():
-            raise RuntimeError(f"Torch CUDA backend requested on {resolved}, but CUDA is unavailable")
+            raise RuntimeError(
+                f"Torch CUDA backend requested on {resolved}, but CUDA is unavailable"
+            )
         self.device = resolved
         self.defer_errors = bool(defer_errors)
         self._pending: dict[str, list[Array]] = {}
@@ -71,7 +73,9 @@ class TorchOps:
             safe = torch.where(valid, diagonal, torch.ones_like(diagonal))
             solution, info = rhs / safe[..., None, None], (~valid).to(dtype=torch.int32)
         else:
-            factor, info = torch.linalg.cholesky_ex(self.symmetrize(matrix), upper=False, check_errors=False)
+            factor, info = torch.linalg.cholesky_ex(
+                self.symmetrize(matrix), upper=False, check_errors=False
+            )
             lower = torch.linalg.solve_triangular(factor, rhs, upper=False)
             solution = torch.linalg.solve_triangular(factor.mT, lower, upper=True)
         if self.defer_errors:
@@ -87,7 +91,9 @@ class TorchOps:
 
     def pending_errors(self) -> dict[str, Array]:
         """Return ``{label: 0-D bool device tensor}`` for failures since last ``clear_errors()``."""
-        return {label: torch.cat(queue).ne(0).any() for label, queue in self._pending.items() if queue}
+        return {
+            label: torch.cat(queue).ne(0).any() for label, queue in self._pending.items() if queue
+        }
 
     def clear_errors(self) -> None:
         self._pending.clear()
@@ -103,7 +109,9 @@ class TorchOps:
         flags = torch.stack([pending[label] for label in selected]).cpu().tolist()
         failed = [label for label, bad in zip(selected, flags, strict=True) if bad]
         if failed:
-            raise torch.linalg.LinAlgError(f"deferred linear-algebra failure (status != 0) in: {', '.join(failed)}")
+            raise torch.linalg.LinAlgError(
+                f"deferred linear-algebra failure (status != 0) in: {', '.join(failed)}"
+            )
 
 
 @dataclass(frozen=True)

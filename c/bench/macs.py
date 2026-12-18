@@ -27,15 +27,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/python"))
 from policykf_c import CLib  # noqa: E402
 
 # Per-stage MAC constants (this implementation; see README "Operation Count" section)
-CPRED = 16 + 64 + 64                  # F*x + (F*P)*F^T
-U_KFM = 8 + 32 + 16 + 32 + 9 + 8 + 32 + 64   # kf.m measurement update: Hx, HP, HPH^T, PH^T, K, Knu, KH, KHP = 201
-NORMS = 8                             # Convergence check ||dx||, ||x||
-D_FULL = 16 + 4 + 8 + 48              # dx*dx^T + r*r^T + Hx + HPH^T = 76 (D in complexity.md)
+CPRED = 16 + 64 + 64  # F*x + (F*P)*F^T
+U_KFM = (
+    8 + 32 + 16 + 32 + 9 + 8 + 32 + 64
+)  # kf.m measurement update: Hx, HP, HPH^T, PH^T, K, Knu, KH, KHP = 201
+NORMS = 8  # Convergence check ||dx||, ||x||
+D_FULL = 16 + 4 + 8 + 48  # dx*dx^T + r*r^T + Hx + HPH^T = 76 (D in complexity.md)
 SOLVE44, SOLVE22, RDIV42 = 62, 5, 9
-ASTF_IT = 248                         # ASTF per iteration (see README)
-SW_FWD = CPRED + U_KFM                # SWRKF forward step: 345
-SW_BWD = 762                          # SWRKF backward step (RTS + F_Q + F_R)
-SW_NOISE = SOLVE44 + SOLVE22          # SWRKF per-window-step tr(F_Q Q^-1), tr(F_R R^-1)
+ASTF_IT = 248  # ASTF per iteration (see README)
+SW_FWD = CPRED + U_KFM  # SWRKF forward step: 345
+SW_BWD = 762  # SWRKF backward step (RTS + F_Q + F_R)
+SW_NOISE = SOLVE44 + SOLVE22  # SWRKF per-window-step tr(F_Q Q^-1), tr(F_R R^-1)
 
 FORMULA = {
     "KF": "Cpred(144) + U_kf.m(201) = 345; minimal KSK^T form in complexity.md is 265",
@@ -80,9 +82,21 @@ def formula_per_step(method: str, d: np.ndarray) -> np.ndarray:
 
 
 # ---- PolicyKF (C2): network uses E11 closed form (dense matmul), plus LN variance dot and actual KF count ----
-POLICYKF_KF = dict(Cpred=144, innov=8 + 32 + 16, dz=8, whiten=1 + 1 + 2, PHt=32, Sk=16, chol=1,
-               solve=8, Hx=8, Kinnov=8, KS=16, KSKt=32)       # Steady-state 333; first step skips dz H*xhat+ (325)
-E11_KF = 320                                                   # E11 REPORT.md: full step = network + 320
+POLICYKF_KF = dict(
+    Cpred=144,
+    innov=8 + 32 + 16,
+    dz=8,
+    whiten=1 + 1 + 2,
+    PHt=32,
+    Sk=16,
+    chol=1,
+    solve=8,
+    Hx=8,
+    Kinnov=8,
+    KS=16,
+    KSKt=32,
+)  # Steady-state 333; first step skips dz H*xhat+ (325)
+E11_KF = 320  # E11 REPORT.md: full step = network + 320
 
 
 def policykf_formula(H: int, L: int, resln: bool, T: int) -> dict:
@@ -107,13 +121,26 @@ def policykf_rows(lib, wdir: Path, inputs) -> list[dict]:
             lib.net_eval(blob, np.zeros((T, 23)), np.zeros((T, info["hidden"] * info["layers"])))
             net = lib.macs() / T
             f = policykf_formula(info["hidden"], info["layers"], bool(info["resln"]), T)
-            rows.append(dict(method="PolicyKF", model=m["name"], input=name, T=T, n_params=m["n_params"],
-                             macs_instrumented=total, net_instrumented=net,
-                             kf_instrumented=total - net, formula=f,
-                             net_equals_formula=bool(abs(net - f["net_e11"] - f["ln"]) < 1e-9),
-                             kf_equals_formula=bool(abs(total - net - f["kf"]) < 1e-9)))
-            print(f"{name:16s} {m['name']:28s} inst {total:10.1f} (net {net:.0f}, KF {total - net:.2f})"
-                  f"  formula {f['total']:.2f}  E11 {f['e11_total']}", flush=True)
+            rows.append(
+                dict(
+                    method="PolicyKF",
+                    model=m["name"],
+                    input=name,
+                    T=T,
+                    n_params=m["n_params"],
+                    macs_instrumented=total,
+                    net_instrumented=net,
+                    kf_instrumented=total - net,
+                    formula=f,
+                    net_equals_formula=bool(abs(net - f["net_e11"] - f["ln"]) < 1e-9),
+                    kf_equals_formula=bool(abs(total - net - f["kf"]) < 1e-9),
+                )
+            )
+            print(
+                f"{name:16s} {m['name']:28s} inst {total:10.1f} (net {net:.0f}, KF {total - net:.2f})"
+                f"  formula {f['total']:.2f}  E11 {f['e11_total']}",
+                flush=True,
+            )
     return rows
 
 
@@ -123,7 +150,7 @@ def read_bin(path: Path):
     n = struct.unpack_from("<i", raw, 8)[0]
     off, out = 12, []
     for _ in range(n):
-        name = raw[off:off + 64].split(b"\0")[0].decode()
+        name = raw[off : off + 64].split(b"\0")[0].decode()
         T = struct.unpack_from("<i", raw, off + 64)[0]
         model = np.frombuffer(raw, "<f8", 64, off + 68).copy()
         z = np.frombuffer(raw, "<f8", 2 * T, off + 68 + 512).reshape(T, 2).copy()
@@ -137,7 +164,11 @@ def main():
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--skip-rprior-long", action="store_true")
-    ap.add_argument("--policykf", default="", help="PolicyKF weights directory: measure PolicyKF only and write macs_policykf.json")
+    ap.add_argument(
+        "--policykf",
+        default="",
+        help="PolicyKF weights directory: measure PolicyKF only and write macs_policykf.json",
+    )
     args = ap.parse_args()
     lib = CLib("macs")
     out = Path(args.out)
@@ -156,10 +187,17 @@ def main():
             _, _, d = lib.run(cm, model, z, par=PAR.get(method))
             measured = lib.macs() / len(z)
             f = float(formula_per_step(method, d).mean())
-            row = dict(method=method, input=name, T=len(z), macs_instrumented=measured,
-                       macs_formula=f, upper_bound=UPPER[method], formula=FORMULA[method])
+            row = dict(
+                method=method,
+                input=name,
+                T=len(z),
+                macs_instrumented=measured,
+                macs_formula=f,
+                upper_bound=UPPER[method],
+                formula=FORMULA[method],
+            )
             if method in PAR:
-                row["complexity_md_actual"] = f       # parents*144 + cands*121 (actual surviving counts)
+                row["complexity_md_actual"] = f  # parents*144 + cands*121 (actual surviving counts)
                 row["mean_parents"] = float(d[:, 1].mean())
                 row["mean_cands"] = float(d[:, 2].mean())
                 row["mean_alive_labels"] = float(d[:, 0].mean())
@@ -171,8 +209,10 @@ def main():
                 if method == "ASTF":
                     row["mean_match"] = float(d[:, 2].mean())
             rows.append(row)
-            print(f"{name:16s} {method:8s} inst {measured:14.1f}  formula {f:14.1f}  upper {UPPER[method]}",
-                  flush=True)
+            print(
+                f"{name:16s} {method:8s} inst {measured:14.1f}  formula {f:14.1f}  upper {UPPER[method]}",
+                flush=True,
+            )
     (out / "macs.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
 
 

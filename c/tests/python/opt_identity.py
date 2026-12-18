@@ -18,9 +18,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inputs as I  # noqa: E402
 from policykf_c import GPB1, RPRIOR, CLib  # noqa: E402
 
-WEIGHTS = Path(os.environ.get("POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"))
-CASES = (("KF", None), ("GPB1", GPB1), ("AORKF", None), ("SSMKF-S", None), ("SWRKF", None),
-         ("ASTF", None), ("RSTKF", None))
+WEIGHTS = Path(
+    os.environ.get(
+        "POLICYKF_C_WEIGHTS", os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/weights"
+    )
+)
+CASES = (
+    ("KF", None),
+    ("GPB1", GPB1),
+    ("AORKF", None),
+    ("SSMKF-S", None),
+    ("SWRKF", None),
+    ("ASTF", None),
+    ("RSTKF", None),
+)
 
 
 def policykf_blobs():
@@ -36,8 +47,11 @@ def main():
     items += I.selection("YH21", 0, 1)
     for cell in I.oof_cells():
         items += I.oof(cell, 0, 1)
-    policykf_items = [I.selection("YH16", 0, 1)[0], I.oof(I.oof_cells()[0], 0, 1)[0],
-                  I.e8_items("B0", 0, 1)[3]]
+    policykf_items = [
+        I.selection("YH16", 0, 1)[0],
+        I.oof(I.oof_cells()[0], 0, 1)[0],
+        I.e8_items("B0", 0, 1)[3],
+    ]
     res = {}
     for prec in ("fp64", "fp32"):
         a, b = CLib(prec), CLib(f"o3n_{prec}")
@@ -46,13 +60,16 @@ def main():
         for it in items:
             cases = list(CASES) + ([("R-prior", RPRIOR)] if it.T <= 100 else [])
             for name, par in cases:
-                if name == "ASTF" and prec == "fp32":       # ASTF does not support FP32 build
+                if name == "ASTF" and prec == "fp32":  # ASTF does not support FP32 build
                     continue
                 cm = "GPB" if par else name
                 xa, Pa, da = a.run(cm, it.model64(), it.z, par=par)
                 xb, Pb, db = b.run(cm, it.model64(), it.z, par=par)
-                same = (np.array_equal(xa, xb, equal_nan=True) and np.array_equal(Pa, Pb, equal_nan=True)
-                        and np.array_equal(da, db, equal_nan=True))
+                same = (
+                    np.array_equal(xa, xb, equal_nan=True)
+                    and np.array_equal(Pa, Pb, equal_nan=True)
+                    and np.array_equal(da, db, equal_nan=True)
+                )
                 n += 1
                 n_same += same
                 if not same:

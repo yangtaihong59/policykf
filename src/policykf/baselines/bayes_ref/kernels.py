@@ -162,8 +162,21 @@ def gsf_table(z, x0, P0, F, Qb, Rb, hq, hr, hmu, hlp, M, out_x, out_P, out_n):
                 if lp == NEG_INF:
                     continue
                 mu = hmu[t, k]
-                ll = _update(mp, Pp, Qb[hq[t, k]], 1.0, Rb[hr[t, k]], 1.0, mu[0], mu[1],
-                             z[t, 0], z[t, 1], nm[c], nP[c], Pk)
+                ll = _update(
+                    mp,
+                    Pp,
+                    Qb[hq[t, k]],
+                    1.0,
+                    Rb[hr[t, k]],
+                    1.0,
+                    mu[0],
+                    mu[1],
+                    z[t, 0],
+                    z[t, 1],
+                    nm[c],
+                    nP[c],
+                    Pk,
+                )
                 nlw[c] = clw[j] + lp + ll
                 c += 1
         lse, mx = _logsumexp(nlw, c)
@@ -253,10 +266,23 @@ def rbpf_table(z, x0, P0, F, Qb, Rb, hq, hr, hmu, hlp, N, seed, ess_frac, out_x,
                     ba[c] = NEG_INF
                     continue
                 mu = hmu[t, k]
-                ll = _update(mp, Pp, Qb[hq[t, k]], 1.0, Rb[hr[t, k]], 1.0, mu[0], mu[1],
-                             z[t, 0], z[t, 1], bm[c], bP[c], Pk)
+                ll = _update(
+                    mp,
+                    Pp,
+                    Qb[hq[t, k]],
+                    1.0,
+                    Rb[hr[t, k]],
+                    1.0,
+                    mu[0],
+                    mu[1],
+                    z[t, 0],
+                    z[t, 1],
+                    bm[c],
+                    bP[c],
+                    Pk,
+                )
                 ba[c] = lp + ll
-            l_i, _ = _logsumexp(ba[i * K:(i + 1) * K], K)
+            l_i, _ = _logsumexp(ba[i * K : (i + 1) * K], K)
             li[i] = l_i
             for k in range(K):
                 blw[i * K + k] = plw[i] + ba[i * K + k]
@@ -401,8 +427,9 @@ def gsf_prior(z, x0, P0, F, Q0, R0, knodes, klogw, L, logcw, M, out_x, out_P, ou
             nr = _prior_options(clr[j], knodes, klogw, rs, rl, rw, ri)
             for a in range(nq):
                 for b in range(nr):
-                    ll = _update(mp, Pp, Q0, qs[a], R0, rs[b], 0.0, 0.0, z[t, 0], z[t, 1],
-                                 nm[c], nP[c], Pk)
+                    ll = _update(
+                        mp, Pp, Q0, qs[a], R0, rs[b], 0.0, 0.0, z[t, 0], z[t, 1], nm[c], nP[c], Pk
+                    )
                     nll[c] = cll[j] + qw[a] + rw[b] + ll
                     naq[c] = caq[j] + qi[a]
                     nar[c] = car[j] + ri[b]
@@ -499,8 +526,9 @@ def rbpf_prior(z, x0, P0, F, Q0, R0, knodes, klogw, L, logcw, N, seed, ess_frac,
             c = c0
             for a in range(nq):
                 for b in range(nr):
-                    ll = _update(mp, Pp, Q0, qs[a], R0, rs[b], 0.0, 0.0, z[t, 0], z[t, 1],
-                                 bm[c], bP[c], Pk)
+                    ll = _update(
+                        mp, Pp, Q0, qs[a], R0, rs[b], 0.0, 0.0, z[t, 0], z[t, 1], bm[c], bP[c], Pk
+                    )
                     baq[c] = paq[i] + qi[a]
                     bar[c] = par[i] + ri[b]
                     blq[c] = ql[a]
@@ -508,7 +536,7 @@ def rbpf_prior(z, x0, P0, F, Q0, R0, knodes, klogw, L, logcw, N, seed, ess_frac,
                     lpri = _logI(L, logcw, baq[c], bar[c], t + 1) - base + qw[a] + rw[b]
                     ba[c] = lpri + ll
                     c += 1
-            l_i, _ = _logsumexp(ba[c0:c0 + B], B)
+            l_i, _ = _logsumexp(ba[c0 : c0 + B], B)
             li[i] = l_i
             for k in range(B):
                 blw[c0 + k] = plw[i] + ba[c0 + k]
@@ -578,8 +606,9 @@ def rbpf_prior(z, x0, P0, F, Q0, R0, knodes, klogw, L, logcw, N, seed, ess_frac,
 
 
 @nb.njit(cache=True)
-def rbpf_yh07(z, x0, P0, F, Q0, pq_out, kq, delta, sigma2, shape, scale, N, seed, ess_frac,
-              out_x, out_P):
+def rbpf_yh07(
+    z, x0, P0, F, Q0, pq_out, kq, delta, sigma2, shape, scale, N, seed, ess_frac, out_x, out_P
+):
     """Process indicator enumerated via optimal proposal; per-channel (lambda, |n|) drawn from generative prior (bootstrap)."""
     np.random.seed(seed)
     T = z.shape[0]
@@ -621,10 +650,11 @@ def rbpf_yh07(z, x0, P0, F, Q0, pq_out, kq, delta, sigma2, shape, scale, N, seed
             Rm[1, 1] = sigma2 / lam1
             for k in range(K):
                 c = i * K + k
-                ll = _update(mp, Pp, Q0, sqs[k], Rm, 1.0, mu0, mu1, z[t, 0], z[t, 1],
-                             bm[c], bP[c], Pk)
+                ll = _update(
+                    mp, Pp, Q0, sqs[k], Rm, 1.0, mu0, mu1, z[t, 0], z[t, 1], bm[c], bP[c], Pk
+                )
                 ba[c] = lpq[k] + ll
-            l_i, _ = _logsumexp(ba[i * K:(i + 1) * K], K)
+            l_i, _ = _logsumexp(ba[i * K : (i + 1) * K], K)
             li[i] = l_i
             for k in range(K):
                 blw[i * K + k] = plw[i] + ba[i * K + k]
@@ -762,8 +792,21 @@ def gpb_table(z, x0, P0, F, Qb, Rb, hq, hr, hmu, hlp, L, out_x, out_P):
                     continue
                 c = j * K + k
                 mu = hmu[t, k]
-                ll = _update(mp, Pp, Qb[hq[t, k]], 1.0, Rb[hr[t, k]], 1.0, mu[0], mu[1],
-                             z[t, 0], z[t, 1], nm[c], nP[c], Pk)
+                ll = _update(
+                    mp,
+                    Pp,
+                    Qb[hq[t, k]],
+                    1.0,
+                    Rb[hr[t, k]],
+                    1.0,
+                    mu[0],
+                    mu[1],
+                    z[t, 0],
+                    z[t, 1],
+                    nm[c],
+                    nP[c],
+                    Pk,
+                )
                 nlw[c] = clw[j] + lp + ll
                 keys[c] = (j * K + k) % C
         lse, _ = _logsumexp(nlw, C * K)
@@ -777,8 +820,24 @@ def gpb_table(z, x0, P0, F, Qb, Rb, hq, hr, hmu, hlp, L, out_x, out_P):
 
 
 @nb.njit(cache=True)
-def gpb_bank(z, x0, P0, F, Q0, R0, lab_sq, lab_sr, lab_lp, lab_lw0, L, prune_rel, out_x, out_P,
-             out_labels, out_pred=None):
+def gpb_bank(
+    z,
+    x0,
+    P0,
+    F,
+    Q0,
+    R0,
+    lab_sq,
+    lab_sr,
+    lab_lp,
+    lab_lw0,
+    L,
+    prune_rel,
+    out_x,
+    out_P,
+    out_labels,
+    out_pred=None,
+):
     """R-prior: static hyperparameter label bank x per-label GPB-L.
 
     lab_sq/lab_sr/lab_lp: [S,K] branch scales (multiplying Q0/R0) and time-invariant log-probs per label;
@@ -837,8 +896,21 @@ def gpb_bank(z, x0, P0, F, Q0, R0, lab_sq, lab_sr, lab_lp, lab_lw0, L, prune_rel
                     if lp == NEG_INF:
                         continue
                     c = g * K + k
-                    ll = _update(mp, Pp, Q0, lab_sq[s, k], R0, lab_sr[s, k], 0.0, 0.0,
-                                 z[t, 0], z[t, 1], nm[c], nP[c], Pk)
+                    ll = _update(
+                        mp,
+                        Pp,
+                        Q0,
+                        lab_sq[s, k],
+                        R0,
+                        lab_sr[s, k],
+                        0.0,
+                        0.0,
+                        z[t, 0],
+                        z[t, 1],
+                        nm[c],
+                        nP[c],
+                        Pk,
+                    )
                     nlw[c] = clw[g] + lp + ll
                     keys[c] = base + (j * K + k) % C
         if out_pred is not None:

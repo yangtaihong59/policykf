@@ -80,7 +80,9 @@ def main(argv):
     write(
         job,
         dict(
-            name="fake", resolved_command=[sys.executable, "-m", "policykf.train"], expected_updates=2
+            name="fake",
+            resolved_command=[sys.executable, "-m", "policykf.train"],
+            expected_updates=2,
         ),
     )
     progress = tmp_path / "progress.json"

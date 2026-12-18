@@ -132,9 +132,11 @@ class MT19937:
         for k in range(N - M, N - 1, N - M):
             hi = min(k + (N - M), N - 1)
             y = (mt[k:hi] & _UPPER) | (mt[k + 1 : hi + 1] & _LOWER)
-            new[k:hi] = new[k + M - N : hi + M - N] ^ (y >> np.uint64(1)) ^ mag[
-                (y & np.uint64(1)).astype(np.intp)
-            ]
+            new[k:hi] = (
+                new[k + M - N : hi + M - N]
+                ^ (y >> np.uint64(1))
+                ^ mag[(y & np.uint64(1)).astype(np.intp)]
+            )
         y = (mt[N - 1] & _UPPER) | (new[0] & _LOWER)
         new[N - 1] = new[M - 1] ^ (y >> np.uint64(1)) ^ mag[int(y & np.uint64(1))]
         self.mt = new.astype(np.uint32)
@@ -195,7 +197,9 @@ class MT19937:
                 continue
             u = self.uniform()
             xsq = x * x
-            if u >= 1.0 - 0.0331 * xsq * xsq and math.log(u) >= 0.5 * xsq + d * (1.0 - v + math.log(v)):
+            if u >= 1.0 - 0.0331 * xsq * xsq and math.log(u) >= 0.5 * xsq + d * (
+                1.0 - v + math.log(v)
+            ):
                 continue
             return d * v
 

@@ -1,4 +1,5 @@
 """KalmanNet / Adaptive KalmanNet baselines (B2 supplement): legacy checkpoint loading, finite bench interface, and shift equivariance."""
+
 from __future__ import annotations
 
 import os
@@ -20,16 +21,30 @@ def _ckpt(release_name: str, legacy_rel: str) -> str:
     return os.path.join(legacy, legacy_rel) if legacy else ""
 
 
-CASES = [(kalmannet, _ckpt("kn-v2-A-kalmannet-s2026311101-u00828.pt",
-                           "r5/returned/runs/kalmannet-formal/update-00828.pt")),
-         (adaptive_kalmannet, _ckpt("kn-v2-A-adaptive-s2026311101-u00767.pt",
-                                    "r9/returned/runs/Adaptive-adaptive-A-0118/update-00767.pt"))]
+CASES = [
+    (
+        kalmannet,
+        _ckpt(
+            "kn-v2-A-kalmannet-s2026311101-u00828.pt",
+            "r5/returned/runs/kalmannet-formal/update-00828.pt",
+        ),
+    ),
+    (
+        adaptive_kalmannet,
+        _ckpt(
+            "kn-v2-A-adaptive-s2026311101-u00767.pt",
+            "r9/returned/runs/Adaptive-adaptive-A-0118/update-00767.pt",
+        ),
+    ),
+]
 
 
 @pytest.mark.parametrize("mod,ckpt", CASES)
 def test_os_checkpoint_runs_and_push_shifts_position(mod, ckpt):
     if not (ckpt and os.path.isfile(ckpt)):
-        pytest.skip("KalmanNet v2 checkpoint not found: run tools/fetch_assets.py --groups kn-v2 and set POLICYKF_ASSETS")
+        pytest.skip(
+            "KalmanNet v2 checkpoint not found: run tools/fetch_assets.py --groups kn-v2 and set POLICYKF_ASSETS"
+        )
     d = P.native("B3", 2)
     net = mod.load_checkpoint(ckpt)
     batch = dict(model=P._model(d), z=d["z"][:, :120], x0=d["x0_hat"])

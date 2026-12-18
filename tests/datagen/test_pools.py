@@ -2,6 +2,7 @@
 
 Reads configuration files only; does not generate data.
 """
+
 from __future__ import annotations
 
 import re
@@ -21,8 +22,9 @@ def test_l96_sha256_covers_every_generated_file_once():
         m = LINE.fullmatch(line)
         assert m, line
         names.append(m.group(1))
-    expected = {f"data-l96-40c-pools/{s}/{i}.npz"
-                for s in pools.L96C_SPLITS for i in range(SPLITS[s][1])}
+    expected = {
+        f"data-l96-40c-pools/{s}/{i}.npz" for s in pools.L96C_SPLITS for i in range(SPLITS[s][1])
+    }
     expected |= {f"data-l96-40d-{s}.npz" for s in holdout40.SETS}
     assert len(names) == len(set(names)) == 302
     assert set(names) == expected

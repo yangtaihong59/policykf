@@ -29,20 +29,29 @@ def _project_root() -> Path:
 
 
 PROJECT = _project_root()
-PRODUCTION = (
-    resource_path(PROJECT
-    / "outputs/transfers/matlab-return/20260929T001400-67061c35/open-data/production-20260928")
+PRODUCTION = resource_path(
+    PROJECT
+    / "outputs/transfers/matlab-return/20260929T001400-67061c35/open-data/production-20260928"
 )
 REGULAR_SEARCH = resource_path(PROJECT / "outputs/evaluations/regular_home_search_inputs_20260929")
-OLD_ALIAS = {"YH10": "P_KL", "YH22": "P_SSMFW", "YH16": "P_AORKF", "YH13": "P_MULTI",
-             "YH21": "P_SWT"}
+OLD_ALIAS = {
+    "YH10": "P_KL",
+    "YH22": "P_SSMFW",
+    "YH16": "P_AORKF",
+    "YH13": "P_MULTI",
+    "YH21": "P_SWT",
+}
 NEW_HOMES = ("YH02", "YH07", "YH09", "YH12", "YH15", "YH17", "YH20")
 
 
 def _q0(q: float) -> np.ndarray:
     T = 1.0
-    return np.block([[T**3 / 3 * np.eye(2), T**2 / 2 * np.eye(2)],
-                     [T**2 / 2 * np.eye(2), T * np.eye(2)]]) * q
+    return (
+        np.block(
+            [[T**3 / 3 * np.eye(2), T**2 / 2 * np.eye(2)], [T**2 / 2 * np.eye(2), T * np.eye(2)]]
+        )
+        * q
+    )
 
 
 @dataclass(frozen=True)
@@ -158,7 +167,9 @@ def _yh07(T, Q0, R0, gmm) -> HypothesisTable:
                 hmu.append([mu[a], mu[b]])
                 hlp.append(np.log(pq) + np.log(w[a]) + np.log(w[b]))
     return HypothesisTable(
-        Qb, np.stack(Rb), np.tile(np.asarray(hq, dtype=np.int64)[None], (T, 1)),
+        Qb,
+        np.stack(Rb),
+        np.tile(np.asarray(hq, dtype=np.int64)[None], (T, 1)),
         np.tile(np.asarray(hr, dtype=np.int64)[None], (T, 1)),
         np.tile(np.asarray(hmu, dtype=np.float64)[None], (T, 1, 1)),
         np.tile(np.asarray(hlp, dtype=np.float64)[None], (T, 1)),
@@ -168,77 +179,109 @@ def _yh07(T, Q0, R0, gmm) -> HypothesisTable:
 # Per-home specifications: nominal parameters (for input verification), R-gen builders, and author source line refs.
 HOMES: dict[str, dict] = {
     "YH10": dict(
-        alias="P_KL", T=100, q=1.0, r=100.0, P0=(100, 100, 100, 100),
+        alias="P_KL",
+        T=100,
+        q=1.0,
+        r=100.0,
+        P0=(100, 100, 100, 100),
         source="10_2019_KLD_Adaptive_Student_t/code/src/main.m",
         lines="Model 9-19; contam 22-25 (U1=U2=1000, p1=p2=0.95); truth init 39-41, "
-              "est init 44; loop 93-114 (one rand each for test1/test2, block-scaled Q/R)",
+        "est init 44; loop 93-114 (one rand each for test1/test2, block-scaled Q/R)",
         rgen=lambda T, Q0, R0: _stationary(T, Q0, R0, 0.05, 1000.0, 0.05, 1000.0),
         rprior="iid",
     ),
     "YH22": dict(
-        alias="P_SSMFW", T=200, q=1.0, r=100.0, P0=(10000, 10000, 100, 100),
+        alias="P_SSMFW",
+        T=200,
+        q=1.0,
+        r=100.0,
+        P0=(10000, 10000, 100, 100),
         source="22_2021_SSM_Robust_KF_Framework/code/src/main_data.m (init main_1.m 50-56)",
         lines="Model 9-19; contam 22-25 (U1=100, U2=500, p1=p2=0.95); gen 45-66 (test1 then "
-              "randn(nx), then test2 and randn(nz)); est init main_1.m 50-55",
+        "randn(nx), then test2 and randn(nz)); est init main_1.m 50-55",
         rgen=lambda T, Q0, R0: _stationary(T, Q0, R0, 0.05, 100.0, 0.05, 500.0),
         rprior="iid",
     ),
     "YH16": dict(
-        alias="P_AORKF", T=200, q=0.5, r=100.0, P0=(10000, 10000, 100, 100),
+        alias="P_AORKF",
+        T=200,
+        q=0.5,
+        r=100.0,
+        P0=(10000, 10000, 100, 100),
         source="16_2022_SSM_Adaptive_Robust_KF/code/src/Code on Statistical Similarity "
-               "MeasureSSM-based Adaptive Robust KF/main.m",
+        "MeasureSSM-based Adaptive Robust KF/main.m",
         lines="Model 21-31; init 47-53; in-loop contam 73-76 (U1=U2=1000, p1=0.95, p2=0.90); "
-              "gen 84-106",
+        "gen 84-106",
         rgen=lambda T, Q0, R0: _stationary(T, Q0, R0, 0.05, 1000.0, 0.10, 1000.0),
         rprior="iid",
     ),
     "YH21": dict(
-        alias="P_SWT", T=5000, q=0.5, r=100.0, P0=(10000, 10000, 100, 100),
+        alias="P_SWT",
+        T=5000,
+        q=0.5,
+        r=100.0,
+        P0=(10000, 10000, 100, 100),
         source="21_2022_Sliding_Window_Student_t_KF/code/src/Matlab code of A Sliding Window "
-               "Variational Outlier-Robust Kalman Filter based on Student's t Noise "
-               "Modelling/main_data.m (init main.m 41-47)",
+        "Variational Outlier-Robust Kalman Filter based on Student's t Noise "
+        "Modelling/main_data.m (init main.m 41-47)",
         lines="Model & contam 19-33 (U1=U2=100, p1=p2=0.9); gen 46-71; est init main.m 41-46",
         rgen=lambda T, Q0, R0: _stationary(T, Q0, R0, 0.10, 100.0, 0.10, 100.0),
         rprior="iid",
     ),
     "YH09": dict(
-        alias=None, T=100, q=1.0, r=100.0, P0=(10000, 10000, 100, 100),
+        alias=None,
+        T=100,
+        q=1.0,
+        r=100.0,
+        P0=(10000, 10000, 100, 100),
         source="09_2017_Robust_Student_t_KF/code/src/RSTKF Matlab Code/main.m",
         lines="Model 8-19; contam 22-25 (U1=U2=100, p1=0.95, p2=0.90); truth init 39-40 (x=0), "
-              "est init 44; gen 64-85",
+        "est init 44; gen 64-85",
         rgen=lambda T, Q0, R0: _stationary(T, Q0, R0, 0.05, 100.0, 0.10, 100.0),
         rprior="iid",
     ),
     "YH12": dict(
-        alias=None, T=1000, q=0.1, r=10.0, P0=(10000, 10000, 100, 100),
+        alias=None,
+        T=1000,
+        q=0.1,
+        r=10.0,
+        P0=(10000, 10000, 100, 100),
         source="12_2021_Heavy_Tailed_Mixture_Cooperative/code/src/Demo code for the paper "
-               "''A Novel Heavy-Tailed Mixture Distribution Based Robust Kalman Filter for "
-               "Cooperative Localization''/main2.m",
+        "''A Novel Heavy-Tailed Mixture Distribution Based Robust Kalman Filter for "
+        "Cooperative Localization''/main2.m",
         lines="Model 17-28 (qa=0.1, r=10, nominal Q1/R1); contam 42-45 (U1=U2=100, p1=0.95, "
-              "p2=0.90); init 56-61; gen 92-129: Qt/Rt mixture scaled per segment by (20,10)/(50,15)/(20,10) "
-              "for t in [1,300]/[301,700]/[701,1000] (109-120)",
+        "p2=0.90); init 56-61; gen 92-129: Qt/Rt mixture scaled per segment by (20,10)/(50,15)/(20,10) "
+        "for t in [1,300]/[301,700]/[701,1000] (109-120)",
         rgen=lambda T, Q0, R0: _yh12(T, Q0, R0),
         rprior="outside",
     ),
     "YH13": dict(
-        alias="P_MULTI", T=1000, q=1.0, r=100.0, P0=(10000, 10000, 100, 100),
+        alias="P_MULTI",
+        T=1000,
+        q=1.0,
+        r=100.0,
+        P0=(10000, 10000, 100, 100),
         source="13_2022_Multiple_Outlier_Robust_KF/code/src/Demo code for the paper ''A novel "
-               "multiple-outlier-robust Kalman filter''/main.m",
+        "multiple-outlier-robust Kalman filter''/main.m",
         lines="Model 9-19; init 32-38; in-loop params 94-104 (U0=300, U1=400, U2=500, U3=300, "
-              "p1=p2=0.97, p3=0.90); stage 1 t<=500 block-scaled 111-126; stage 2 t>=501 independent "
-              "x/y-axis Q blocks and R diagonals 129-171; gen 174-181",
+        "p1=p2=0.97, p3=0.90); stage 1 t<=500 block-scaled 111-126; stage 2 t>=501 independent "
+        "x/y-axis Q blocks and R diagonals 129-171; gen 174-181",
         rgen=lambda T, Q0, R0: _yh13(T, Q0, R0),
         rprior="outside",
     ),
     "YH07": dict(
-        alias=None, T=100, q=0.1, r=10.0, P0=(100, 100, 100, 100),
+        alias=None,
+        T=100,
+        q=0.1,
+        r=10.0,
+        P0=(100, 100, 100, 100),
         source="07_2019_Gaussian_Scale_Mixture_KF/code/src/Matlab codes for the paper "
-               "``09-Robust Kalman Filters Based on Gaussian Scale Mixture Distributions With "
-               "Application to Target Tracking''/main.m and skew_noise.m",
+        "``09-Robust Kalman Filters Based on Gaussian Scale Mixture Distributions With "
+        "Application to Target Tracking''/main.m and skew_noise.m",
         lines="Model 8-20; p1=0.90 (23); init 36-41; gen 102-117: process Q0 if test1<=0.9 else "
-              "100Q0 (105-110), meas skew_noise(diag([5;5]),R0,5) (113); skew_noise.m 1-17: "
-              "lambda_i~gamrnd(nu/2,nu/2) (Octave statistics 1.7.7 2nd arg is scale), "
-              "u=|diag(lambda^-1/2) n|, y=Delta*u+diag((10/lambda)^1/2) n'",
+        "100Q0 (105-110), meas skew_noise(diag([5;5]),R0,5) (113); skew_noise.m 1-17: "
+        "lambda_i~gamrnd(nu/2,nu/2) (Octave statistics 1.7.7 2nd arg is scale), "
+        "u=|diag(lambda^-1/2) n|, y=Delta*u+diag((10/lambda)^1/2) n'",
         rgen=None,  # Requires skew.gmm; see build_rgen
         rprior="outside",
     ),
@@ -338,8 +381,10 @@ def selection_paths(home: str, verify: bool = True, *, approved: bool = False) -
     if home in OLD_ALIAS:
         alias = OLD_ALIAS[home]
         manifest = json.loads((PRODUCTION / "manifest.json").read_text())
-        rows = sorted((r for r in manifest if r["home"] == alias and r["pool"] == "selection"),
-                      key=lambda r: r["trajectory_id"])
+        rows = sorted(
+            (r for r in manifest if r["home"] == alias and r["pool"] == "selection"),
+            key=lambda r: r["trajectory_id"],
+        )
         paths = [PRODUCTION / r["npz"] for r in rows]
         if verify:
             for p, r in zip(paths, rows, strict=True):
@@ -365,5 +410,14 @@ def selection_paths(home: str, verify: bool = True, *, approved: bool = False) -
     return paths
 
 
-__all__ = ["HOMES", "HypothesisTable", "NEW_HOMES", "OLD_ALIAS", "build_rgen", "check_nominal",
-           "deterministic_schedule", "dev_paths", "selection_paths"]
+__all__ = [
+    "HOMES",
+    "HypothesisTable",
+    "NEW_HOMES",
+    "OLD_ALIAS",
+    "build_rgen",
+    "check_nominal",
+    "deterministic_schedule",
+    "dev_paths",
+    "selection_paths",
+]

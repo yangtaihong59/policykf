@@ -103,9 +103,7 @@ def simulate(elf: Path) -> bytes:
     return elf.with_suffix(".bin").read_bytes()
 
 
-def verify(
-    folder: Path, tag: str, names: list, tracks: list, data: bytes, crcs: bytes
-) -> tuple:
+def verify(folder: Path, tag: str, names: list, tracks: list, data: bytes, crcs: bytes) -> tuple:
     lines = (folder / "diag.log").read_text().splitlines()
     if lines[-1] != "F411_DONE" or not lines[-2].startswith("STACK_FREE,"):
         raise ValueError(lines[-2:])
@@ -162,10 +160,7 @@ def image(
     generate.cases_file(folder / "cases.c", [(n, weights.get(n)) for n in names])
     opts = [*opts, f'-DBUILD_TAG="{tag}"']
     common = [*core, compile_one(folder, folder / "cases.c", opts)]
-    board = [
-        compile_one(folder, HERE / src, opts)
-        for src in ("board.c", "bench.c", "result.c")
-    ]
+    board = [compile_one(folder, HERE / src, opts) for src in ("board.c", "bench.c", "result.c")]
     elf = link(folder, "board", common + board)
     binary = kit / "bin" / (tag + ".bin")
     hexfile = binary.with_suffix(".hex")
@@ -195,25 +190,16 @@ def image(
     dis = subprocess.check_output(["arm-none-eabi-objdump", "-d", elf], text=True)
     (folder / "board.dis").write_text(dis)
     boot = dis.split("<Reset_Handler>:", 1)[1].split("<main>", 1)[0]
-    if (
-        re.search(r"\tv\w+", boot)
-        or "isb" not in boot
-        or "dsb" not in boot
-        or "bkpt" in dis
-    ):
+    if re.search(r"\tv\w+", boot) or "isb" not in boot or "dsb" not in boot or "bkpt" in dis:
         raise ValueError("Startup path or semihosting error")
     if "int8" in tag and "smlad" not in dis:
         raise ValueError("SMLAD instruction not generated")
     nm = subprocess.check_output(["arm-none-eabi-nm", elf], text=True)
     ram = int(re.search(r"(?m)^(\w+) . _ebss$", nm)[1], 16) - 0x20000000
-    trace = link(
-        folder, "trace", common + [compile_one(folder, build.HERE / "trace.c", opts)]
-    )
+    trace = link(folder, "trace", common + [compile_one(folder, build.HERE / "trace.c", opts)])
     data = simulate(trace)
     if "int8" in tag:
-        alt = compile_one(
-            folder, NN_SOURCES[-1], [*opts, "-U__ARM_FEATURE_DSP"], "scalar"
-        )
+        alt = compile_one(folder, NN_SOURCES[-1], [*opts, "-U__ARM_FEATURE_DSP"], "scalar")
         scalar = [alt if p.stem == NN_SOURCES[-1].stem else p for p in common]
         if simulate(link(folder, "scalar", scalar + [folder / "trace.o"])) != data:
             raise ValueError("CMSIS-NN DSP and scalar results differ")
@@ -252,9 +238,7 @@ def prepare(mode: str, opt: str, *, second: bool = False) -> list:
         "-" + opt,
     ]
     if second or opt == "O2" or mode == "int8":
-        build.generate(
-            gen, [*opts, *(NN_SOURCES if mode == "int8" else [])], networks_only=True
-        )
+        build.generate(gen, [*opts, *(NN_SOURCES if mode == "int8" else [])], networks_only=True)
     manifest = json.loads((gen / "manifest.json").read_text())
     ref = json.loads((REFERENCE / "fp32/manifest.json").read_text())
     if manifest != dict(ref, vb=[]) or ref["vb"] != list(VB):
@@ -302,12 +286,9 @@ def prepare(mode: str, opt: str, *, second: bool = False) -> list:
         core = [
             compact[p].result() if key != "vb" and p in compact else obj
             for p, obj in zip(sources, objs)
-            if p.stem not in weights.values()
-            or p.stem in [weights.get(n) for n in names]
+            if p.stem not in weights.values() or p.stem in [weights.get(n) for n in names]
         ]
-        jobs.append(
-            (f"{mode}-{opt}-{key}", names, opts, core, weights, manifest["tracks"])
-        )
+        jobs.append((f"{mode}-{opt}-{key}", names, opts, core, weights, manifest["tracks"]))
     return jobs
 
 
@@ -316,8 +297,7 @@ def compare_m7(raw: bytes, opt: str) -> None:
     m7 = (REFERENCE / ("fp32-" + opt) / "qemu.bin").read_bytes()
     config = json.loads((REFERENCE / "fp32/manifest.json").read_text())
     truth = {
-        t["name"]: inputs.selection(t["family"], 0, 1)[0].truth()[:, :2]
-        for t in config["tracks"]
+        t["name"]: inputs.selection(t["family"], 0, 1)[0].truth()[:, :2] for t in config["tracks"]
     }
     offset = 0
     rows = []
@@ -330,16 +310,11 @@ def compare_m7(raw: bytes, opt: str) -> None:
             if name == "ASTF":
                 continue
             n = track["steps"]
-            a, b = [
-                np.frombuffer(x, "<f4", width * n, offset).reshape(n, width)
-                for x in (raw, m7)
-            ]
+            a, b = [np.frombuffer(x, "<f4", width * n, offset).reshape(n, width) for x in (raw, m7)]
             if not np.isfinite([a, b]).all() or not np.array_equal(a[:, 0], b[:, 0]):
                 raise ValueError((name, track))
             ref = truth[track["name"]]
-            p, q = [
-                np.sqrt(np.mean(np.sum((x[:, 1:3] - ref) ** 2, axis=1))) for x in (a, b)
-            ]
+            p, q = [np.sqrt(np.mean(np.sum((x[:, 1:3] - ref) ** 2, axis=1))) for x in (a, b)]
             rows.append(
                 dict(
                     method=name,
@@ -360,15 +335,9 @@ def compare_m7(raw: bytes, opt: str) -> None:
 def archive(kit: Path = KIT) -> None:
     docs = "README-mac.md"
     for name in ("capture.py", "run.sh", "device.json.example", docs):
-        shutil.copy2(
-            HERE / "mac" / name, kit / ("README-mac.md" if name == docs else name)
-        )
+        shutil.copy2(HERE / "mac" / name, kit / ("README-mac.md" if name == docs else name))
     newlib_candidates = [
-        *(
-            [TOOLS / "share/doc/libnewlib-arm-none-eabi/copyright"]
-            if TOOLS is not None
-            else []
-        ),
+        *([TOOLS / "share/doc/libnewlib-arm-none-eabi/copyright"] if TOOLS is not None else []),
         Path("/usr/share/doc/libnewlib-arm-none-eabi/copyright"),
     ]
     newlib_notice = next(
@@ -376,10 +345,7 @@ def archive(kit: Path = KIT) -> None:
         "See system Newlib license notice.\n",
     )
     (kit / "LICENSES.txt").write_text(
-        "CMSIS-NN 7.0.0 (Arm)\n"
-        + (NN / "LICENSE").read_text()
-        + "\nNewlib\n"
-        + newlib_notice
+        "CMSIS-NN 7.0.0 (Arm)\n" + (NN / "LICENSE").read_text() + "\nNewlib\n" + newlib_notice
     )
     name = kit.name + ".tar.gz"
     with tarfile.open(TMP / name, "w:gz") as tar:
@@ -432,8 +398,7 @@ def main() -> None:
             w.writerows(rows)
     shutil.copyfile(KIT / "expected.csv", KEEP / "expected.csv")
     (KIT / "manifest.json").write_text(
-        json.dumps(dict(images=images, expected=digest(KIT / "expected.csv")), indent=2)
-        + "\n"
+        json.dumps(dict(images=images, expected=digest(KIT / "expected.csv")), indent=2) + "\n"
     )
     archive()
 

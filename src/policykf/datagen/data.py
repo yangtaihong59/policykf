@@ -58,15 +58,24 @@ SWITCH_FAMILY = "F11"
 SWITCH_SHARE = 0.20
 SLOW_FAMILY = "F7"
 WIDE_SLOW_FAMILY = "F12"
-MIX_VERSIONS: tuple[str, ...] = ("v1", "v2", "v3", "v4", "balanced_persistence", "rprior_iid_v1", "rprior_iid_soft_v1", "balanced_persistence_f10m_v1")
+MIX_VERSIONS: tuple[str, ...] = (
+    "v1",
+    "v2",
+    "v3",
+    "v4",
+    "balanced_persistence",
+    "rprior_iid_v1",
+    "rprior_iid_soft_v1",
+    "balanced_persistence_f10m_v1",
+)
 # E10 Stage 3 training events (push-training)
-EVENT_T_RANGE = (50, 350)          # Event step range (inclusive, 0-based); requires sequence length T > 350
-PUSH_M_RANGE = (2.0, 20.0)         # Push magnitude m (multiples of sigma_R), log-uniform
-PUSH_SCALE_RANGE = (0.01, 1.0)     # Covariance P scaling factor c, log-uniform
-PUSH_SCALE_PROB = 0.5              # Probability of also scaling P when a push occurs
-STEP_M_RANGE = (2.0, 20.0)         # Bias step magnitude (multiples of sigma_R), log-uniform
-PUSH_STREAM = 0x50555348           # Independent substream tag for push parameters ("PUSH")
-STEP_STREAM = 0x53544550           # Independent substream tag for bias step parameters ("STEP")
+EVENT_T_RANGE = (50, 350)  # Event step range (inclusive, 0-based); requires sequence length T > 350
+PUSH_M_RANGE = (2.0, 20.0)  # Push magnitude m (multiples of sigma_R), log-uniform
+PUSH_SCALE_RANGE = (0.01, 1.0)  # Covariance P scaling factor c, log-uniform
+PUSH_SCALE_PROB = 0.5  # Probability of also scaling P when a push occurs
+STEP_M_RANGE = (2.0, 20.0)  # Bias step magnitude (multiples of sigma_R), log-uniform
+PUSH_STREAM = 0x50555348  # Independent substream tag for push parameters ("PUSH")
+STEP_STREAM = 0x53544550  # Independent substream tag for bias step parameters ("STEP")
 
 
 def train_mix(mix: str = "v1") -> dict[str, float]:
@@ -79,15 +88,14 @@ def train_mix(mix: str = "v1") -> dict[str, float]:
     if mix not in MIX_VERSIONS:
         raise ValueError(f"Unknown training mix {mix!r}; expected one of {MIX_VERSIONS}")
     if mix == "balanced_persistence_f10m_v1":
-        return {**{f: .90*p for f, p in train_mix("balanced_persistence").items()}, "F10m": .10}
+        return {**{f: 0.90 * p for f, p in train_mix("balanced_persistence").items()}, "F10m": 0.10}
     if mix == "rprior_iid_soft_v1":
         narrow, wide = train_mix("rprior_iid_v1"), train_mix("balanced_persistence")
         return {f: 0.8 * narrow.get(f, 0.0) + 0.2 * p for f, p in wide.items()}
     if mix == "rprior_iid_v1":
-        return {"F9": 0.20/0.35, "F1": 0.05/0.35, "F2": 0.05/0.35, "F10": 0.05/0.35}
+        return {"F9": 0.20 / 0.35, "F1": 0.05 / 0.35, "F2": 0.05 / 0.35, "F10": 0.05 / 0.35}
     if mix == "balanced_persistence":
-        out = {f: p if f == CLEAN_FAMILY else 0.75 * p
-               for f, p in train_mix("v3").items()}
+        out = {f: p if f == CLEAN_FAMILY else 0.75 * p for f, p in train_mix("v3").items()}
         return {**out, "F13": 0.15, "F14": 0.05}
     if mix == "v4":
         out = {f: p if f == CLEAN_FAMILY else p / 2 for f, p in train_mix("v3").items()}
@@ -102,7 +110,7 @@ def train_mix(mix: str = "v1") -> dict[str, float]:
     out[SWITCH_FAMILY] = SWITCH_SHARE
     if mix == "v2":
         return {f: out[f] for f in (*TRAIN_FAMILIES, SWITCH_FAMILY)}
-    half = out[SLOW_FAMILY] / 2.0             # v3: split F7 share equally with F12
+    half = out[SLOW_FAMILY] / 2.0  # v3: split F7 share equally with F12
     out[SLOW_FAMILY] = half
     out[WIDE_SLOW_FAMILY] = half
     return {f: out[f] for f in (*TRAIN_FAMILIES, SWITCH_FAMILY, WIDE_SLOW_FAMILY)}
@@ -156,7 +164,9 @@ class Batch:
     push_offset: np.ndarray | None = None  # [B,nz] position offset for push (m)
     push_scale: np.ndarray | None = None  # [B] P scaling factor on push (1 = unscaled)
     bias_step_t: np.ndarray | None = None  # [B] int64 bias step start step (-1 = none)
-    bias_step_level: np.ndarray | None = None  # [B,nz] step bias (m), already added to z and bias_true
+    bias_step_level: np.ndarray | None = (
+        None  # [B,nz] step bias (m), already added to z and bias_true
+    )
     redraws: np.ndarray | None = None
 
     def to_torch(self, device: torch.device | str) -> dict[str, torch.Tensor]:
@@ -207,34 +217,63 @@ def family_batch(
     if isinstance(family, NoiseSpec):
         spec: NoiseSpec | list[NoiseSpec] = family
     else:
-        spec = ([noiseset(family, rng, model, T, iid_only=True) for _ in range(B)]
-                if iid_only else [noiseset(family, rng, model, T) for _ in range(B)])
-    tb = (trajsim(model, spec, T, B, rng, with_latents=True) if with_oracle
-          else trajsim(model, spec, T, B, rng))
+        spec = (
+            [noiseset(family, rng, model, T, iid_only=True) for _ in range(B)]
+            if iid_only
+            else [noiseset(family, rng, model, T) for _ in range(B)]
+        )
+    tb = (
+        trajsim(model, spec, T, B, rng, with_latents=True)
+        if with_oracle
+        else trajsim(model, spec, T, B, rng)
+    )
     oracle_fields = {}
     if with_oracle:
         from policykf.datagen.oracle_full import oracle_full_run
+
         xo = oracle_full_run(tb).x
         mse = np.square(tb.x_true[..., :2] - xo[..., :2]).sum(-1)
-        oracle_fields = dict(oracle_x=xo, oracle_mse=mse.mean(1),
-                             oracle_tail_mse=(mse[:, 19:].mean(1) if T >= 20 else np.zeros(B)))
+        oracle_fields = dict(
+            oracle_x=xo,
+            oracle_mse=mse.mean(1),
+            oracle_tail_mse=(mse[:, 19:].mean(1) if T >= 20 else np.zeros(B)),
+        )
     n = tb.noise
     rate_true = None
     if with_rates:
         specs = [spec] * B if isinstance(spec, NoiseSpec) else spec
-        rate_true = np.asarray([mean_contam_rate(s, model, T) for s in specs],
-                               dtype=np.float64).reshape(B, 2)
+        rate_true = np.asarray(
+            [mean_contam_rate(s, model, T) for s in specs], dtype=np.float64
+        ).reshape(B, 2)
     return Batch(
-        x_true=tb.x_true, z=tb.z, redraws=tb.redraws, x0_hat=tb.x0_hat, meas_contam=n.meas_contam,
-        proc_contam=n.proc_contam, bias_true=n.bias_true, family_id=n.family_id,
-        q_scale=n.q_scale, r_scale=n.r_scale, rate_true=rate_true, **oracle_fields,
+        x_true=tb.x_true,
+        z=tb.z,
+        redraws=tb.redraws,
+        x0_hat=tb.x0_hat,
+        meas_contam=n.meas_contam,
+        proc_contam=n.proc_contam,
+        bias_true=n.bias_true,
+        family_id=n.family_id,
+        q_scale=n.q_scale,
+        r_scale=n.r_scale,
+        rate_true=rate_true,
+        **oracle_fields,
     )
 
 
 def sample_batch(
-    model: TrackModel, B: int, T: int, seed: int, epoch: int, batch_idx: int,
-    mix: str = "v1", with_rates: bool = False, p0_profile: str = "fixed",
-    with_oracle: bool = False, push_prob: float = 0.0, bias_step_prob: float = 0.0,
+    model: TrackModel,
+    B: int,
+    T: int,
+    seed: int,
+    epoch: int,
+    batch_idx: int,
+    mix: str = "v1",
+    with_rates: bool = False,
+    p0_profile: str = "fixed",
+    with_oracle: bool = False,
+    push_prob: float = 0.0,
+    bias_step_prob: float = 0.0,
 ) -> Batch:
     """Sample one online batch according to the training mix (vectorized per family, then concatenated in family order).
 
@@ -247,23 +286,44 @@ def sample_batch(
         # Sample narrow and wide sources separately to preserve the distinct iid_only semantics of both F10 components.
         components = soft_mix_components()
         counts = rng.multinomial(B, [p for _, _, p in components])
-        parts = [family_batch(model, f, int(n), T, rng, with_rates=with_rates,
-                              with_oracle=with_oracle, iid_only=iid)
-                 for (f, iid, _), n in zip(components, counts, strict=True) if n > 0]
+        parts = [
+            family_batch(
+                model,
+                f,
+                int(n),
+                T,
+                rng,
+                with_rates=with_rates,
+                with_oracle=with_oracle,
+                iid_only=iid,
+            )
+            for (f, iid, _), n in zip(components, counts, strict=True)
+            if n > 0
+        ]
         batch = with_initial_covariance(_concat(parts), model, [seed, epoch, batch_idx], p0_profile)
     else:
         probs = train_mix(mix)
         fams = list(probs)
         counts = rng.multinomial(B, [probs[f] for f in fams])
-        parts = [family_batch(model, f, int(n), T, rng, with_rates=with_rates,
-                              with_oracle=with_oracle,
-                              iid_only=(mix == "rprior_iid_v1" and f == "F10"))
-                 for f, n in zip(fams, counts, strict=True) if n > 0]
-        batch = with_initial_covariance(_concat(parts), model, [seed, epoch, batch_idx],
-                                        p0_profile)
+        parts = [
+            family_batch(
+                model,
+                f,
+                int(n),
+                T,
+                rng,
+                with_rates=with_rates,
+                with_oracle=with_oracle,
+                iid_only=(mix == "rprior_iid_v1" and f == "F10"),
+            )
+            for f, n in zip(fams, counts, strict=True)
+            if n > 0
+        ]
+        batch = with_initial_covariance(_concat(parts), model, [seed, epoch, batch_idx], p0_profile)
     if push_prob > 0 or bias_step_prob > 0:
-        batch = with_training_events(batch, model, [seed, epoch, batch_idx], push_prob,
-                                     bias_step_prob)
+        batch = with_training_events(
+            batch, model, [seed, epoch, batch_idx], push_prob, bias_step_prob
+        )
     return batch
 
 
@@ -282,16 +342,23 @@ def fixed_set(
     parts = []
     for f in families:
         rng = np.random.default_rng(np.random.SeedSequence([seed, FAMILY_IDS[f], T]))
-        parts.append(family_batch(model, f, per_family, T, rng, with_rates=with_rates, with_oracle=with_oracle))
+        parts.append(
+            family_batch(
+                model, f, per_family, T, rng, with_rates=with_rates, with_oracle=with_oracle
+            )
+        )
     return with_initial_covariance(_concat(parts), model, [seed, T], p0_profile)
 
 
 PRIOR_NOISE_DEX = 0.5
-PRIOR_STREAM = 0x505249   # Independent substream tag for prior noise (does not share RNG with data stream)
+PRIOR_STREAM = (
+    0x505249  # Independent substream tag for prior noise (does not share RNG with data stream)
+)
 
 
-def noisy_prior(rate_true: np.ndarray, rng: np.random.Generator,
-                dex: float = PRIOR_NOISE_DEX) -> np.ndarray:
+def noisy_prior(
+    rate_true: np.ndarray, rng: np.random.Generator, dex: float = PRIOR_NOISE_DEX
+) -> np.ndarray:
     """Training prior rate: add uniform +/-dex noise to log10(max(rate_true, 1e-4)), clip to [-4, 0], return probabilities [B,2].
 
     When the true rate is 0 (no contamination on that side), noise is added around log10 = -4 and clipped,
@@ -302,12 +369,30 @@ def noisy_prior(rate_true: np.ndarray, rng: np.random.Generator,
     return 10.0 ** np.clip(lg, -4.0, 0.0)
 
 
-__all__ = ["Batch", "CLEAN_SHARE", "EVENT_T_RANGE", "MIX_VERSIONS", "PUSH_M_RANGE", "PUSH_SCALE_PROB",
-           "PUSH_SCALE_RANGE", "PUSH_STREAM", "SLOW_FAMILY", "STEP_M_RANGE", "STEP_STREAM",
-           "WIDE_SLOW_FAMILY", "with_training_events",
-           "PRIOR_NOISE_DEX", "PRIOR_STREAM",
-           "SWITCH_SHARE", "family_batch", "fixed_set", "noisy_prior", "sample_batch",
-           "train_mix", "val_families"]
+__all__ = [
+    "Batch",
+    "CLEAN_SHARE",
+    "EVENT_T_RANGE",
+    "MIX_VERSIONS",
+    "PUSH_M_RANGE",
+    "PUSH_SCALE_PROB",
+    "PUSH_SCALE_RANGE",
+    "PUSH_STREAM",
+    "SLOW_FAMILY",
+    "STEP_M_RANGE",
+    "STEP_STREAM",
+    "WIDE_SLOW_FAMILY",
+    "with_training_events",
+    "PRIOR_NOISE_DEX",
+    "PRIOR_STREAM",
+    "SWITCH_SHARE",
+    "family_batch",
+    "fixed_set",
+    "noisy_prior",
+    "sample_batch",
+    "train_mix",
+    "val_families",
+]
 
 
 P0_PROFILE = "random_p0_v1"
@@ -320,21 +405,23 @@ def with_initial_covariance(batch: Batch, model: TrackModel, identity, profile: 
     if profile == "fixed":
         return batch
     if profile != P0_PROFILE or model.nx not in (4, 7):
-        raise ValueError(f"Unknown initial covariance profile or state dimension: {profile}, {model.nx}")
+        raise ValueError(
+            f"Unknown initial covariance profile or state dimension: {profile}, {model.nx}"
+        )
     B = batch.size
     rng = np.random.default_rng(np.random.SeedSequence([*identity, 0x50303131]))
-    sigma = np.exp(rng.uniform(np.log([3., 1.]), np.log([300., 30.]), (B, 2)))
-    anchor = rng.permutation(B)[:B // 4]
-    sigma[anchor] = [100., 10.]
-    diag = np.repeat(sigma ** 2, 2, axis=1)
+    sigma = np.exp(rng.uniform(np.log([3.0, 1.0]), np.log([300.0, 30.0]), (B, 2)))
+    anchor = rng.permutation(B)[: B // 4]
+    sigma[anchor] = [100.0, 10.0]
+    diag = np.repeat(sigma**2, 2, axis=1)
     if model.measurement is Measurement.RANGE_BEARING:
         diag = diag[:, [0, 2, 1, 3]]
     if model.measurement is Measurement.RADAR:
-        diag = np.column_stack([np.tile(sigma**2, (1,3)), np.full(B, model.P0[6,6])])
+        diag = np.column_stack([np.tile(sigma**2, (1, 3)), np.full(B, model.P0[6, 6])])
     P = diag[:, :, None] * np.eye(model.nx)[None]
     erng = np.random.default_rng(np.random.SeedSequence([*identity, 0x45303131]))
     x0_hat = model.x0 + erng.standard_normal((B, model.nx)) * np.sqrt(diag)
-    group = np.digitize(sigma[:, 0], [10., 100.]).astype(np.int64) + 1
+    group = np.digitize(sigma[:, 0], [10.0, 100.0]).astype(np.int64) + 1
     group[anchor] = 0
     return replace(batch, x0_hat=x0_hat, P0_filter=P, p0_group=group)
 
@@ -345,8 +432,9 @@ def _direction(rng: np.random.Generator, B: int) -> np.ndarray:
     return np.stack((np.cos(phi), np.sin(phi)), axis=1)
 
 
-def with_training_events(batch: Batch, model: TrackModel, identity, push_prob: float,
-                         bias_step_prob: float) -> Batch:
+def with_training_events(
+    batch: Batch, model: TrackModel, identity, push_prob: float, bias_step_prob: float
+) -> Batch:
     """Perturbation-sample training events: push parameters and bias steps on independent substreams.
 
     For each enabled event type, candidate parameters (occurrence, step, magnitude, direction, and for push
@@ -358,7 +446,7 @@ def with_training_events(batch: Batch, model: TrackModel, identity, push_prob: f
     lo, hi = EVENT_T_RANGE
     radar = model.measurement is Measurement.RADAR
     if radar:
-        lo, hi = round(T/8), min(round(7*T/8), T-21)
+        lo, hi = round(T / 8), min(round(7 * T / 8), T - 21)
         if lo > hi or bias_step_prob:
             raise ValueError("radar push requires a full recovery window and no extra bias")
     if T <= hi:
@@ -374,23 +462,28 @@ def with_training_events(batch: Batch, model: TrackModel, identity, push_prob: f
         m = np.exp(rng.uniform(np.log(PUSH_M_RANGE[0]), np.log(PUSH_M_RANGE[1]), size=B))
         d = _direction(rng, B)
         if radar:
-            height = rng.uniform(-1., 1., B)
-            d = np.column_stack((d*np.sqrt(1-height**2)[:, None], height))
+            height = rng.uniform(-1.0, 1.0, B)
+            d = np.column_stack((d * np.sqrt(1 - height**2)[:, None], height))
         scaled = rng.random(B) < PUSH_SCALE_PROB
         c = np.exp(rng.uniform(np.log(PUSH_SCALE_RANGE[0]), np.log(PUSH_SCALE_RANGE[1]), size=B))
         # State perturbation is in metres on both axes.
         pos_sig = sig[0] if model.measurement is not Measurement.LINEAR else sig[None, :]
-        out.update(push_t=np.where(on, t, -1).astype(np.int64),
-                   push_offset=np.where(on[:, None], m[:, None] * pos_sig * d, 0.0),
-                   push_scale=np.where(on & scaled, c, 1.0))
+        out.update(
+            push_t=np.where(on, t, -1).astype(np.int64),
+            push_offset=np.where(on[:, None], m[:, None] * pos_sig * d, 0.0),
+            push_scale=np.where(on & scaled, c, 1.0),
+        )
     if bias_step_prob > 0:
         rng = np.random.default_rng(np.random.SeedSequence([*identity, STEP_STREAM]))
         on = rng.random(B) < bias_step_prob
         t = rng.integers(lo, hi + 1, size=B)
         m = np.exp(rng.uniform(np.log(STEP_M_RANGE[0]), np.log(STEP_M_RANGE[1]), size=B))
         level = np.where(on[:, None], m[:, None] * sig[None, :] * _direction(rng, B), 0.0)
-        step = ((np.arange(T)[None, :] >= t[:, None]) & on[:, None])[..., None]      # [B,T,1]
-        out.update(z=np.where(step, batch.z + level[:, None, :], batch.z),
-                   bias_true=np.where(step, batch.bias_true + level[:, None, :], batch.bias_true),
-                   bias_step_t=np.where(on, t, -1).astype(np.int64), bias_step_level=level)
+        step = ((np.arange(T)[None, :] >= t[:, None]) & on[:, None])[..., None]  # [B,T,1]
+        out.update(
+            z=np.where(step, batch.z + level[:, None, :], batch.z),
+            bias_true=np.where(step, batch.bias_true + level[:, None, :], batch.bias_true),
+            bias_step_t=np.where(on, t, -1).astype(np.int64),
+            bias_step_level=level,
+        )
     return replace(batch, **out)

@@ -4,6 +4,7 @@ Does not call data generators and never accepts dev/confirm pools as training in
 training loss/backward pass; initialization includes the calibration head while rebuilding the optimizer.
 Zero-update runs save the full initial model for bit-exact warm-start contract verification.
 """
+
 from __future__ import annotations
 
 import json
@@ -32,8 +33,9 @@ from policykf.core.run import RunConfig, run
 from policykf.train.loss import NLL_DELTA, LossWeights
 
 
-def split_indices(n: int, train_count: int, holdout_count: int, seed: int
-                  ) -> tuple[np.ndarray, np.ndarray]:
+def split_indices(
+    n: int, train_count: int, holdout_count: int, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
     """Permute via PCG64(SeedSequence(seed)): first train_count for training, remainder for holdout (no label stratification)."""
     if train_count <= 0 or holdout_count <= 0 or train_count + holdout_count != n:
         raise ValueError("Train and holdout splits must partition the tune pool without overlap")
@@ -68,9 +70,15 @@ def load_pool(name: str, config_dir: str | Path | None = None) -> tuple[object, 
     for key in sorted(common):
         data[key] = np.concatenate([row[key] for row in labels])
     n, T = cell["n"], cell["T"]
-    shapes = dict(z=(n, T, 2), x_true=(n, T, 4), x0_hat=(n, 4),
-                  meas_contam=(n, T, 2), proc_contam=(n, T),
-                  q_scale=(n, T, 4), r_scale=(n, T, 2))
+    shapes = dict(
+        z=(n, T, 2),
+        x_true=(n, T, 4),
+        x0_hat=(n, 4),
+        meas_contam=(n, T, 2),
+        proc_contam=(n, T),
+        q_scale=(n, T, 4),
+        r_scale=(n, T, 2),
+    )
     for key, value in data.items():
         if value.shape != shapes[key] or not np.isfinite(value).all():
             raise ValueError(f"Fixed-pool field {key!r} has invalid shape or non-finite values")
@@ -112,7 +120,7 @@ def errors(net: PolicyKFNet, model: object, data: dict, batch: int) -> np.ndarra
     net.eval()
     result = []
     for start in range(0, len(data["z"]), batch):
-        d = {k: v[start:start + batch] for k, v in data.items()}
+        d = {k: v[start : start + batch] for k, v in data.items()}
         out = run(net, model, d["z"], d["x0_hat"], RunConfig(influence_cap=100))
         e = ((out.x[..., :2] - d["x_true"][..., :2]) ** 2).sum(-1)
         if not torch.isfinite(out.x).all() or not torch.isfinite(out.P).all():
@@ -122,8 +130,7 @@ def errors(net: PolicyKFNet, model: object, data: dict, batch: int) -> np.ndarra
     return np.concatenate(result)
 
 
-def train_pool(recipe: dict, seed: int, out: str | Path,
-               max_updates: int | None = None) -> dict:
+def train_pool(recipe: dict, seed: int, out: str | Path, max_updates: int | None = None) -> dict:
     """Iterate without replacement per epoch; cosine period is frozen by recipe, and only holdout selects best.pt."""
     from policykf.train import loop
 
@@ -145,30 +152,51 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
         torch.cuda.reset_peak_memory_stats(recipe["device"])
     out = check_forbidden(out)
     if out.exists() and any(out.iterdir()):
-        raise FileExistsError(f"Training output directory is non-empty; refusing to overwrite: {out}")
+        raise FileExistsError(
+            f"Training output directory is non-empty; refusing to overwrite: {out}"
+        )
     out.mkdir(parents=True, exist_ok=True)
-    write = loop.atomic_write_json  # Remote observer also hooks this single progress-writing entry point.
+    write = (
+        loop.atomic_write_json
+    )  # Remote observer also hooks this single progress-writing entry point.
     tensor = {k: torch.as_tensor(v, device=recipe["device"]) for k, v in arrays.items()}
     holdout = {k: v[ho] for k, v in tensor.items()}
     from policykf.train.window import training_windows
+
     cropped, window_lookup, window_record = training_windows(arrays, cell, tr, dc.get("window"))
-    training = tensor if window_lookup is None else {
-        k: torch.as_tensor(v, device=recipe["device"]) for k, v in cropped.items()}
+    training = (
+        tensor
+        if window_lookup is None
+        else {k: torch.as_tensor(v, device=recipe["device"]) for k, v in cropped.items()}
+    )
     opt = torch.optim.AdamW(net.parameters(), lr=op["lr"], weight_decay=op["weight_decay"])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=limit)
     filt = [p for k, p in net.named_parameters() if not k.startswith(loop.CAL_PREFIXES)]
     cal = [p for k, p in net.named_parameters() if k.startswith(loop.CAL_PREFIXES)]
     src = Path(__file__).parent.parent
-    config = dict(recipe=recipe, seed=seed, model=recipe["model"], net=net.config(),
-                  torch=str(torch.__version__), pool=cell, train_indices=tr.tolist(),
-                  holdout_indices=ho.tolist(), disabled_losses=disabled,
-                  effective_loss_weights=weights.__dict__, parent_state_dict_sha256=parent[
-                      "state_dict_sha256"],
-                  source_sha256={str(p.relative_to(src)): sha256_file(p)
-                                 for group in ("core", "train", "accel", "bench")
-                                 for p in sorted((src / group).glob("*.py"))})
-    config["runtime_memory"] = dict(oom_microbatch_enabled=retry_oom,
-        allocator=os.environ.get("PYTORCH_CUDA_ALLOC_CONF"), logical_batch=dc["batch"])
+    config = dict(
+        recipe=recipe,
+        seed=seed,
+        model=recipe["model"],
+        net=net.config(),
+        torch=str(torch.__version__),
+        pool=cell,
+        train_indices=tr.tolist(),
+        holdout_indices=ho.tolist(),
+        disabled_losses=disabled,
+        effective_loss_weights=weights.__dict__,
+        parent_state_dict_sha256=parent["state_dict_sha256"],
+        source_sha256={
+            str(p.relative_to(src)): sha256_file(p)
+            for group in ("core", "train", "accel", "bench")
+            for p in sorted((src / group).glob("*.py"))
+        },
+    )
+    config["runtime_memory"] = dict(
+        oom_microbatch_enabled=retry_oom,
+        allocator=os.environ.get("PYTORCH_CUDA_ALLOC_CONF"),
+        logical_batch=dc["batch"],
+    )
     if window_record is not None:
         config["training_window"] = window_record
     write(out / "config.json", config)
@@ -182,29 +210,45 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
     def save() -> dict:
         sd = {k: v.detach().cpu() for k, v in net.state_dict().items()}
         path = out / "best.pt"
-        digest = save_checkpoint(path, dict(schema=CHECKPOINT_SCHEMA, epoch=epoch,
-            updates=updates, net_config=net.config(), nll=dict(mode=lc["nll"], delta=NLL_DELTA),
-            config=config, state_dict=sd, state_dict_sha256=state_dict_sha256(sd),
-            optimizer=opt.state_dict(), scheduler=sched.state_dict(), val_history=list(history)))
+        digest = save_checkpoint(
+            path,
+            dict(
+                schema=CHECKPOINT_SCHEMA,
+                epoch=epoch,
+                updates=updates,
+                net_config=net.config(),
+                nll=dict(mode=lc["nll"], delta=NLL_DELTA),
+                config=config,
+                state_dict=sd,
+                state_dict_sha256=state_dict_sha256(sd),
+                optimizer=opt.state_dict(),
+                scheduler=sched.state_dict(),
+                val_history=list(history),
+            ),
+        )
         return dict(path=str(path), sha256=digest)
 
-    checkpoint = save()  # Epoch 0 is a valid candidate so fine-tuning regression never loses the parent model.
+    checkpoint = (
+        save()
+    )  # Epoch 0 is a valid candidate so fine-tuning regression never loses the parent model.
     log = out / "train_log.jsonl"
     log.touch(exist_ok=False)
     progress = os.environ.get("POLICYKF_PROGRESS_PATH")
     memory_events = []
     for epoch in range(1, maximum // dc["steps_per_epoch"] + 1):
-        order = np.random.Generator(np.random.PCG64(
-            np.random.SeedSequence([seed, epoch]))).permutation(tr)
+        order = np.random.Generator(
+            np.random.PCG64(np.random.SeedSequence([seed, epoch]))
+        ).permutation(tr)
         acc, norms = {}, []
         for start in range(0, len(tr), dc["batch"]):
-            ids = order[start:start + dc["batch"]]
+            ids = order[start : start + dc["batch"]]
             train_ids = ids if window_lookup is None else window_lookup[ids]
             d = {k: v[train_ids] for k, v in training.items()}
             while True:
                 cpu_rng = torch.get_rng_state() if retry_oom and cuda else None
-                cuda_rng = (torch.cuda.get_rng_state(recipe["device"])
-                            if cpu_rng is not None else None)
+                cuda_rng = (
+                    torch.cuda.get_rng_state(recipe["device"]) if cpu_rng is not None else None
+                )
                 try:
                     parts = loop.backward(net, model, d, weights, runtime_recipe, opt)
                     break
@@ -215,11 +259,20 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
                     if previous <= 1:
                         raise
                     smaller = max(m for m in range(1, previous) if dc["batch"] % m == 0)
-                    memory_events.append(dict(signature="cuda_out_of_memory", epoch=epoch,
-                        updates=updates, microbatch_before=previous, microbatch_after=smaller,
-                        logical_batch=dc["batch"], optimizer_advanced=False, utc=time.time(),
-                        peak_allocated_bytes=torch.cuda.max_memory_allocated(recipe["device"]),
-                        peak_reserved_bytes=torch.cuda.max_memory_reserved(recipe["device"])))
+                    memory_events.append(
+                        dict(
+                            signature="cuda_out_of_memory",
+                            epoch=epoch,
+                            updates=updates,
+                            microbatch_before=previous,
+                            microbatch_after=smaller,
+                            logical_batch=dc["batch"],
+                            optimizer_advanced=False,
+                            utc=time.time(),
+                            peak_allocated_bytes=torch.cuda.max_memory_allocated(recipe["device"]),
+                            peak_reserved_bytes=torch.cuda.max_memory_reserved(recipe["device"]),
+                        )
+                    )
                     write(out / "memory_events.json", dict(events=memory_events))
                     runtime_recipe["optim"]["microbatch"] = smaller
                     opt.zero_grad(set_to_none=True)
@@ -236,8 +289,18 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
             sched.step()
             updates += 1
             if progress:
-                write(Path(progress), dict(status="training", epoch=epoch, updates=updates,
-                    loss=parts["total"], loss_parts=parts, pid=os.getpid(), utc=time.time()))
+                write(
+                    Path(progress),
+                    dict(
+                        status="training",
+                        epoch=epoch,
+                        updates=updates,
+                        loss=parts["total"],
+                        loss_parts=parts,
+                        pid=os.getpid(),
+                        utc=time.time(),
+                    ),
+                )
             for key, value in parts.items():
                 acc[key] = acc.get(key, 0.0) + value / dc["steps_per_epoch"]
         metric = position_metrics(errors(net, model, holdout, dc["batch"]))
@@ -250,10 +313,18 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
         # min_delta only governs patience; best.pt always tracks the strict minimum.
         improved = history[-1] < min(history[:-1]) - stop["min_delta"]
         stale = 0 if improved else stale + 1
-        row = dict(epoch=epoch, updates=updates, lr=sched.get_last_lr()[0], train_loss=acc,
-                   grad_norm_mean=np.mean(norms, axis=0).tolist(), holdout=metric,
-                   best_armse_m=best, best_update=best_update, stale_epochs=stale,
-                   elapsed_seconds=time.perf_counter() - t0)
+        row = dict(
+            epoch=epoch,
+            updates=updates,
+            lr=sched.get_last_lr()[0],
+            train_loss=acc,
+            grad_norm_mean=np.mean(norms, axis=0).tolist(),
+            holdout=metric,
+            best_armse_m=best,
+            best_update=best_update,
+            stale_epochs=stale,
+            elapsed_seconds=time.perf_counter() - t0,
+        )
         with log.open("a") as stream:
             stream.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
@@ -262,20 +333,36 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
     selected, _ = load_checkpoint(out / "best.pt")
     selected.to(recipe["device"])
     best_errors = errors(selected, model, holdout, dc["batch"])
-    np.savez(out / "holdout_summary.npz", trajectory_rmse_m=np.sqrt(best_errors.mean(1)),
-             mean_err2_by_step=best_errors.mean(0), trajectory_indices=ho)
+    np.savez(
+        out / "holdout_summary.npz",
+        trajectory_rmse_m=np.sqrt(best_errors.mean(1)),
+        mean_err2_by_step=best_errors.mean(0),
+        trajectory_indices=ho,
+    )
     if recipe["output"]["holdout_errors"] == "full":
         np.savez(out / "holdout.npz", err2_pos=best_errors, trajectory_indices=ho)
     if recipe["device"].startswith("cuda"):
         torch.cuda.synchronize()
-    summary = dict(updates=updates, early_stopped=stale >= stop["patience"],
+    summary = dict(
+        updates=updates,
+        early_stopped=stale >= stop["patience"],
         stop_reason="holdout_patience" if stale >= stop["patience"] else "max_updates",
-        epochs_completed=epoch, recipe_updates=limit, max_updates=maximum,
-        final_checkpoint=checkpoint, best_update=best_update, best_holdout_armse_m=best,
-        initial_holdout=initial, disabled_losses=disabled, elapsed_seconds=time.perf_counter() - t0)
-    summary["runtime_memory"] = dict(logical_batch=dc["batch"],
-        final_microbatch=runtime_recipe["optim"]["microbatch"], oom_retries=len(memory_events),
+        epochs_completed=epoch,
+        recipe_updates=limit,
+        max_updates=maximum,
+        final_checkpoint=checkpoint,
+        best_update=best_update,
+        best_holdout_armse_m=best,
+        initial_holdout=initial,
+        disabled_losses=disabled,
+        elapsed_seconds=time.perf_counter() - t0,
+    )
+    summary["runtime_memory"] = dict(
+        logical_batch=dc["batch"],
+        final_microbatch=runtime_recipe["optim"]["microbatch"],
+        oom_retries=len(memory_events),
         peak_allocated_bytes=torch.cuda.max_memory_allocated(recipe["device"]) if cuda else None,
-        peak_reserved_bytes=torch.cuda.max_memory_reserved(recipe["device"]) if cuda else None)
+        peak_reserved_bytes=torch.cuda.max_memory_reserved(recipe["device"]) if cuda else None,
+    )
     write(out / "summary.json", summary)
     return summary

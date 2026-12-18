@@ -22,8 +22,14 @@ from policykf.baselines.bayes_ref import api, kernels, prior
 from policykf.baselines.bayes_ref.inputs import FilterInput
 from policykf.datagen.model import TrackModel
 
-PY_NAME = {"KF": "KF-nominal", "AORKF": "AORKF", "SSMKF-S": "SSMKF-S", "SWRKF": "SWRKF",
-           "ASTF": "new_stkf", "RSTKF": "RSTKF"}
+PY_NAME = {
+    "KF": "KF-nominal",
+    "AORKF": "AORKF",
+    "SSMKF-S": "SSMKF-S",
+    "SWRKF": "SWRKF",
+    "ASTF": "new_stkf",
+    "RSTKF": "RSTKF",
+}
 GPB_CFG = {"GPB1": (3, 3, 1), "R-prior": (5, 5, 4)}
 PRUNE = 1e-16
 
@@ -50,8 +56,13 @@ def _install() -> None:
 
     _ssmkf.fun_lamda = fl
     # Per-step entrypoints: record counts for the current step
-    for mod, name in ((_aorkf, "aorkf"), (_ssmkf, "new_ssmkf_1"), (_swrkf, "swrkf"),
-                      (_stkf, "new_stkf"), (_stkf, "apivbkf_1")):
+    for mod, name in (
+        (_aorkf, "aorkf"),
+        (_ssmkf, "new_ssmkf_1"),
+        (_swrkf, "swrkf"),
+        (_stkf, "new_stkf"),
+        (_stkf, "apivbkf_1"),
+    ):
         orig = getattr(mod, name)
 
         def step(*a, _orig=orig, **k):
@@ -66,8 +77,9 @@ def _install() -> None:
 
 
 def track_model(it) -> TrackModel:
-    return TrackModel(F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0=np.zeros(4), T=1.0,
-                      nx=4, nz=2)
+    return TrackModel(
+        F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0=np.zeros(4), T=1.0, nx=4, nz=2
+    )
 
 
 def run_baseline(method: str, it, x0_hat: np.ndarray | None = None):
@@ -96,13 +108,29 @@ def run_gpb(method: str, it, bank: dict | None = None):
     x = np.empty((T, 4))
     P = np.empty((T, 4, 4))
     nl = np.zeros(T, dtype=np.int64)
-    logZ = kernels.gpb_bank(it.z, it.x0_hat, it.P0, it.F, it.Q0, it.R0, bank["sq"], bank["sr"],
-                            bank["lp"], bank["lw0"], L, PRUNE, x, P, nl)
+    logZ = kernels.gpb_bank(
+        it.z,
+        it.x0_hat,
+        it.P0,
+        it.F,
+        it.Q0,
+        it.R0,
+        bank["sq"],
+        bank["sr"],
+        bank["lp"],
+        bank["lw0"],
+        L,
+        PRUNE,
+        x,
+        P,
+        nl,
+    )
     return x, P, nl, float(logZ)
 
 
 def run_kf_nominal_numba(it):
-    inp = FilterInput(F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0_hat=it.x0_hat, z=it.z,
-                      source=it.source)
+    inp = FilterInput(
+        F=it.F, H=it.H, Q0=it.Q0, R0=it.R0, P0=it.P0, x0_hat=it.x0_hat, z=it.z, source=it.source
+    )
     x, P, _ = api.run("GENERIC", inp, {"kind": "kf_nominal"})
     return x, P

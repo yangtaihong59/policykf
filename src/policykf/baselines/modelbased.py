@@ -395,8 +395,18 @@ def mckf_run(
             break
         if bool(alive.all()):
             xkk, Pkk, it_k, bad_k = mckf(
-                xkk, Pkk, F, H, z[:, k], Q_m, R_m,
-                sigma=sigma, tol=tol, cap=n_cap, Bri=Bri, Hw=Hw,
+                xkk,
+                Pkk,
+                F,
+                H,
+                z[:, k],
+                Q_m,
+                R_m,
+                sigma=sigma,
+                tol=tol,
+                cap=n_cap,
+                Bri=Bri,
+                Hw=Hw,
             )
             failed |= bad_k
             xs[:, k], Ps[:, k] = xkk, Pkk
@@ -404,8 +414,18 @@ def mckf_run(
         else:
             idx = np.flatnonzero(alive)
             x_a, P_a, it_a, bad_a = mckf(
-                xkk[idx], Pkk[idx], F, H, z[idx, k], Q_m, R_m,
-                sigma=sigma, tol=tol, cap=n_cap, Bri=Bri, Hw=Hw,
+                xkk[idx],
+                Pkk[idx],
+                F,
+                H,
+                z[idx, k],
+                Q_m,
+                R_m,
+                sigma=sigma,
+                tol=tol,
+                cap=n_cap,
+                Bri=Bri,
+                Hw=Hw,
             )
             failed[idx] |= bad_a
             xkk[idx], Pkk[idx] = x_a, P_a

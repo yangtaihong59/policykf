@@ -67,8 +67,8 @@ def build_bank(Kp: int, Kk: int) -> dict[str, np.ndarray]:
     cw = class_log_weights()
     labels = []
     for c, (hasq, hasr) in enumerate(zip(CLASS_PROC, CLASS_MEAS, strict=True)):
-        for q in (cont if hasq else side):
-            for r in (cont if hasr else side):
+        for q in cont if hasq else side:
+            for r in cont if hasr else side:
                 labels.append((c, q, r, cw[c] + q[2] + r[2]))
     S = len(labels)
     sq = np.ones((S, 4))
@@ -84,14 +84,16 @@ def build_bank(Kp: int, Kk: int) -> dict[str, np.ndarray]:
                     sq[s, k] = q[1] if iq else 1.0
                     sr[s, k] = r[1] if ir else 1.0
                     lp[s, k] = (np.log(q[0]) if iq else np.log1p(-q[0])) + (
-                        np.log(r[0]) if ir else np.log1p(-r[0]))
+                        np.log(r[0]) if ir else np.log1p(-r[0])
+                    )
             lw0[s] = lw
             meta[s] = (c, q[0], q[1], r[0], r[1])
     return dict(sq=sq, sr=sr, lp=lp, lw0=lw0, meta=meta)
 
 
-def log_beta_integral(a: np.ndarray, b: np.ndarray,
-                      lo: float = P_RANGE[0], hi: float = P_RANGE[1]) -> np.ndarray:
+def log_beta_integral(
+    a: np.ndarray, b: np.ndarray, lo: float = P_RANGE[0], hi: float = P_RANGE[1]
+) -> np.ndarray:
     """log E_{p~U[lo,hi]}[p^a (1-p)^b] for nonnegative integer arrays a, b; returns -inf on underflow."""
     a = np.asarray(a, dtype=np.float64) + 1.0
     b = np.asarray(b, dtype=np.float64) + 1.0
@@ -116,6 +118,17 @@ def ltab(T: int, amax: int | None = None) -> np.ndarray:
     return out
 
 
-__all__ = ["CLASS_MEAS", "CLASS_NAMES", "CLASS_PROC", "CLASS_SHARE", "KAPPA_RANGE", "P_RANGE",
-           "build_bank", "class_log_weights", "kappa_nodes", "log_beta_integral", "ltab",
-           "p_nodes"]
+__all__ = [
+    "CLASS_MEAS",
+    "CLASS_NAMES",
+    "CLASS_PROC",
+    "CLASS_SHARE",
+    "KAPPA_RANGE",
+    "P_RANGE",
+    "build_bank",
+    "class_log_weights",
+    "kappa_nodes",
+    "log_beta_integral",
+    "ltab",
+    "p_nodes",
+]

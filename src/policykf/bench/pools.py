@@ -59,7 +59,9 @@ def _yaml_raw(path: Path, mtime_ns: int) -> dict[str, Any]:
 
 
 @lru_cache(maxsize=8)
-def _yaml(path: Path, mtime_ns: int, manifest_path: Path | None, manifest_mtime_ns: int) -> dict[str, Any]:
+def _yaml(
+    path: Path, mtime_ns: int, manifest_path: Path | None, manifest_mtime_ns: int
+) -> dict[str, Any]:
     """Load and cache a static YAML registry merged with its optional manifest JSON."""
     result = dict(_yaml_raw(path, mtime_ns))
     if "manifest" in result:
@@ -260,7 +262,9 @@ def get_baseline(
     """
     eff_source = default_baseline_source() if source is None else source.strip().lower()
     if eff_source not in BASELINE_SOURCES:
-        raise ValueError(f"Unknown baseline source: {eff_source!r} (expected one of {BASELINE_SOURCES})")
+        raise ValueError(
+            f"Unknown baseline source: {eff_source!r} (expected one of {BASELINE_SOURCES})"
+        )
 
     baselines = load_registry("baselines", config_dir)["baselines"]
     registry_record = baselines.get(name)

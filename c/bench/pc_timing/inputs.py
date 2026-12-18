@@ -16,14 +16,8 @@ D = Path(_DATA_ENV).resolve() if _DATA_ENV else Path("$POLICYKF_DATA")
 ROOT = Path(os.environ.get("PC_TIMING_ROOT", C / "build/pc_timing")).resolve()
 BUILD = ROOT / "scratch"
 OUT = ROOT / "derived"
-P7 = Path(
-    os.environ.get("PC_TIMING_P7", D / "pc-timing/gapfill-eval")
-)
-MB = Path(
-    os.environ.get(
-        "PC_TIMING_MB", D / "pc-timing/modelbased-prior"
-    )
-)
+P7 = Path(os.environ.get("PC_TIMING_P7", D / "pc-timing/gapfill-eval"))
+MB = Path(os.environ.get("PC_TIMING_MB", D / "pc-timing/modelbased-prior"))
 CT = Path(os.environ.get("PC_TIMING_CT", D / "c-bench"))
 SL = Path(os.environ.get("PC_TIMING_SL", D / "pc-timing/small-ladder"))
 TUNED = Path(os.environ.get("PC_TIMING_TUNED", D / "tuned-cost-20261204/out"))
@@ -77,19 +71,13 @@ def trajectories(folder: Path) -> list:
     result = []
     with path.open("rb") as f:
         magic, n = struct.unpack("<8si", f.read(12))
-        assert magic == b"PKFBIN01" and n == len(meta["items"]) == (
-            60 if folder == MAIN else 4
-        )
+        assert magic == b"PKFBIN01" and n == len(meta["items"]) == (60 if folder == MAIN else 4)
         for i, item in enumerate(meta["items"]):
             name, t = struct.unpack("<64si", f.read(68))
             name = name.rstrip(b"\0").decode()
             assert item["index"] == i and item["T"] == t
             if folder == MAIN:
-                assert (
-                    t == 400
-                    and item["traj"] == i % 4
-                    and name == f"{item['family']}-{i % 4:04}"
-                )
+                assert t == 400 and item["traj"] == i % 4 and name == f"{item['family']}-{i % 4:04}"
             else:
                 assert name == item["name"] and name.split("-")[0] in CASES
             model = np.fromfile(f, "<f8", 64)

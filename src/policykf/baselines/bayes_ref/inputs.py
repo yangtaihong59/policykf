@@ -22,7 +22,17 @@ from policykf.paths import resource_path
 ALLOWED_FIELDS: tuple[str, ...] = ("F", "H", "Q0", "R0", "P0", "x0_hat", "z")
 # Known forbidden fields; listed only for auditing and tests (the loader itself uses the allowlist).
 FORBIDDEN_FIELDS: tuple[str, ...] = (
-    "x_true", "truth", "x0", "w", "v", "Q", "R", "q_scale", "r_scale", "q_event", "r_event",
+    "x_true",
+    "truth",
+    "x0",
+    "w",
+    "v",
+    "Q",
+    "R",
+    "q_scale",
+    "r_scale",
+    "q_event",
+    "r_event",
 )
 
 
@@ -103,8 +113,15 @@ def load_truth(path: str | Path) -> np.ndarray:
 
 
 # Allowed fields for legacy PolicyKF evaluation sets (outputs/eval, series eval data): nominal model and obs/init.
-EVALSET_ALLOWED: tuple[str, ...] = ("model_F", "model_H", "model_Q0", "model_R0", "model_P0",
-                                    "x0_hat", "z")
+EVALSET_ALLOWED: tuple[str, ...] = (
+    "model_F",
+    "model_H",
+    "model_Q0",
+    "model_R0",
+    "model_P0",
+    "x0_hat",
+    "z",
+)
 
 
 def load_evalset_inputs(path: str | Path, n: int) -> list[FilterInput]:
@@ -113,11 +130,20 @@ def load_evalset_inputs(path: str | Path, n: int) -> list[FilterInput]:
     path = resource_path(original_path)
     with np.load(resource_path(path), allow_pickle=False) as a:
         g = {k: np.asarray(a[k], dtype=np.float64) for k in EVALSET_ALLOWED}
-    return [FilterInput(F=g["model_F"], H=g["model_H"], Q0=g["model_Q0"], R0=g["model_R0"],
-                        P0=g["model_P0"], x0_hat=g["x0_hat"][i].copy(), z=g["z"][i].copy(),
-                        source=f"{original_path}#{i}",
-                        source_resolved=f"{path}#{i}" if path != original_path else None)
-            for i in range(n)]
+    return [
+        FilterInput(
+            F=g["model_F"],
+            H=g["model_H"],
+            Q0=g["model_Q0"],
+            R0=g["model_R0"],
+            P0=g["model_P0"],
+            x0_hat=g["x0_hat"][i].copy(),
+            z=g["z"][i].copy(),
+            source=f"{original_path}#{i}",
+            source_resolved=f"{path}#{i}" if path != original_path else None,
+        )
+        for i in range(n)
+    ]
 
 
 def load_evalset_truth(path: str | Path, n: int) -> np.ndarray:
@@ -127,7 +153,13 @@ def load_evalset_truth(path: str | Path, n: int) -> np.ndarray:
 
 
 __all__ = [
-    "ALLOWED_FIELDS", "EVALSET_ALLOWED", "FORBIDDEN_FIELDS", "FilterInput", "load_evalset_inputs",
-    "load_evalset_truth", "load_filter_input", "load_truth",
+    "ALLOWED_FIELDS",
+    "EVALSET_ALLOWED",
+    "FORBIDDEN_FIELDS",
+    "FilterInput",
+    "load_evalset_inputs",
+    "load_evalset_truth",
+    "load_filter_input",
+    "load_truth",
     "sha256",
 ]

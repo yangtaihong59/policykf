@@ -105,7 +105,10 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed, frozen=None):
         from dataclasses import replace
 
         for name, method in WOLF.items():
-            for tier, key in (("joint", "joint"), ("family", "F9" if family == "clean" else family)):
+            for tier, key in (
+                ("joint", "joint"),
+                ("family", "F9" if family == "clean" else family),
+            ):
                 params = frozen[f"{name}-{key}"]
                 scaled = replace(m, Q0=m.Q0 * params["q"], R0=m.R0 * params["r"])
                 result = method(scaled, d.z, d.x0_hat, P0=d.P0_filter, c=params["c"])
@@ -117,8 +120,14 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed, frozen=None):
     arrays["recursive_nees"] = nees(
         (policy.x.numpy() - d.x_true)[..., m.pos], policy.P.numpy()[..., :6:2, :6:2]
     )
-    for key, attr in (("guard_changed", "guard_changed"), ("lam", "lam_act"), ("alpha", "alpha"),
-                      ("s", "s"), ("log_gamma", "log_gamma"), ("b", "b")):
+    for key, attr in (
+        ("guard_changed", "guard_changed"),
+        ("lam", "lam_act"),
+        ("alpha", "alpha"),
+        ("s", "s"),
+        ("log_gamma", "log_gamma"),
+        ("b", "b"),
+    ):
         arrays[key] = getattr(policy, attr).numpy()
     path = out / f"{family}.npz"
     np.savez(path, **arrays)

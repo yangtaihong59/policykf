@@ -86,7 +86,7 @@ def solve(A: np.ndarray, B: np.ndarray) -> np.ndarray:
     """MATLAB ``inv(A)*B``; falls back to inv(A) @ B on singular samples (propagating Inf/NaN like MATLAB)."""
     torch = _tt(A)
     if torch is not None:
-        X, info = torch.linalg.solve_ex(A, B)      # Mark singular samples NaN without host sync
+        X, info = torch.linalg.solve_ex(A, B)  # Mark singular samples NaN without host sync
         return torch.where((info != 0)[..., None, None], torch.full_like(X, float("nan")), X)
     try:
         return np.linalg.solve(A, B)
@@ -121,7 +121,7 @@ def utchol(P: np.ndarray) -> np.ndarray:
         L, info = torch.linalg.cholesky_ex(P.flip(-1, -2))
         C = L.flip(-1, -2)
         bad = info != 0
-        if bool(bad.any()):                  # Non-PD fallback: elementwise utchol.m on CPU
+        if bool(bad.any()):  # Non-PD fallback: elementwise utchol.m on CPU
             idx = torch.nonzero(bad, as_tuple=True)
             Pb = P[idx].detach().cpu().numpy()
             fix = np.stack([_utchol_loop(Pb[i]) for i in range(Pb.shape[0])])
@@ -145,7 +145,7 @@ def _utchol_loop(P: np.ndarray) -> np.ndarray:
     C = np.zeros((m, m))
     for j in range(m - 1, -1, -1):
         for i in range(j, -1, -1):
-            sigma = P[i, j] - np.dot(C[i, j + 1:], C[j, j + 1:])
+            sigma = P[i, j] - np.dot(C[i, j + 1 :], C[j, j + 1 :])
             if i == j:
                 C[i, j] = np.sqrt(max(0.0, sigma))
             elif C[j, j] == 0:
@@ -256,6 +256,6 @@ def predict(x, P, F, Q, measurement):
     from policykf.datagen.turn import turn
 
     if measurement is Measurement.RADAR:
-        prior, J = turn(x, F[0,1], jacobian=True)
+        prior, J = turn(x, F[0, 1], jacobian=True)
         return prior, J @ P @ mT(J) + Q
     return x @ F.T, F @ P @ F.T + Q

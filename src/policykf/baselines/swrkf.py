@@ -75,8 +75,28 @@ class SWWindow:
     post: Callable | None = None
 
 
-def swrkf(xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Q, R, F, H, zA, ksi, lambda_,
-          omega, nu, rou, L, t, N, epsilon):
+def swrkf(
+    xkk_A,
+    Pkk_A,
+    ykk_A,
+    Ykk_A,
+    ukk_A,
+    Ukk_A,
+    Q,
+    R,
+    F,
+    H,
+    zA,
+    ksi,
+    lambda_,
+    omega,
+    nu,
+    rou,
+    L,
+    t,
+    N,
+    epsilon,
+):
     """Single-step SWRKF (swrkf.m); t is 1-based step index and parameter lambda is renamed lambda_.
 
     Args:
@@ -100,7 +120,8 @@ def swrkf(xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Q, R, F, H, zA, ksi, lambda_
     PL = Pkk_A[:, 0]
 
     xkk, Pkk, ykk, Ykk, ukk, Ukk, Q, R, ksi, lambda_ = swrkf_iterate(
-        xL, PL, yk1k, Yk1k, uk1k, Uk1k, Q, R, F, H, zA, ksi, lambda_, omega, nu, M, N, epsilon)
+        xL, PL, yk1k, Yk1k, uk1k, Uk1k, Q, R, F, H, zA, ksi, lambda_, omega, nu, M, N, epsilon
+    )
     del B
 
     # Window buffers
@@ -119,7 +140,7 @@ def swrkf_shift(ksi, lambda_, t, L):
     one = ones(ksi, (ksi.shape[0], 1))
     if t <= L:
         M = t
-        ksi = cat([ksi, one], axis=1)               # Steps k-M+1:k
+        ksi = cat([ksi, one], axis=1)  # Steps k-M+1:k
         lambda_ = cat([lambda_, one], axis=1)
     else:
         M = L
@@ -128,8 +149,27 @@ def swrkf_shift(ksi, lambda_, t, L):
     return M, ksi, lambda_
 
 
-def swrkf_iterate(xL, PL, yk1k, Yk1k, uk1k, Uk1k, Q, R, F, H, zA, ksi, lambda_,
-                  omega, nu, M, N, epsilon, win: SWWindow | None = None):
+def swrkf_iterate(
+    xL,
+    PL,
+    yk1k,
+    Yk1k,
+    uk1k,
+    Uk1k,
+    Q,
+    R,
+    F,
+    H,
+    zA,
+    ksi,
+    lambda_,
+    omega,
+    nu,
+    M,
+    N,
+    epsilon,
+    win: SWWindow | None = None,
+):
     """SWRKF inner window loop (forward KF + backward RTS + Student-t scales + inverse-Wishart), dimension/backend-agnostic.
 
     When win is None, executes verbatim swrkf.m (shared F, Q is nx x nx covariance); time-varying
@@ -306,8 +346,26 @@ def swrkf_run(
         t = k + 1
         zA = np.concatenate([zA if t <= L else zA[:, 1:], z[:, k, None]], axis=1)
         (xkk, Pkk, xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Qk, Rk, ksi, lambda_) = swrkf(
-            xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Qk, Rk, model.F, model.H, zA, ksi,
-            lambda_, omega, nu, rou, L, t, N, epsilon,
+            xkk_A,
+            Pkk_A,
+            ykk_A,
+            Ykk_A,
+            ukk_A,
+            Ukk_A,
+            Qk,
+            Rk,
+            model.F,
+            model.H,
+            zA,
+            ksi,
+            lambda_,
+            omega,
+            nu,
+            rou,
+            L,
+            t,
+            N,
+            epsilon,
         )
         xs[:, k], Ps[:, k], Qs[:, k], Rs[:, k] = xkk, Pkk, Qk, Rk
         ks[:, k], ls[:, k] = ksi[:, -1], lambda_[:, -1]

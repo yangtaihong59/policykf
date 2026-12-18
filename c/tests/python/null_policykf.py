@@ -37,20 +37,25 @@ _ITEMS: dict = {}
 
 def _init():
     import policykf_ref  # noqa: F401
+
     _ITEMS.update({it.name: it for it in PL.build_inputs(8, 2, 4)})
 
 
 def work(job):
     import policykf_ref as R
     import torch
+
     model, name = job
     it = _ITEMS[name]
     ck = json.loads((PL.WEIGHTS / f"{model}.json").read_text())["checkpoint"]
-    x0p = it.x0_hat + 2.0 ** -23 * np.sqrt(np.diag(it.P0))
+    x0p = it.x0_hat + 2.0**-23 * np.sqrt(np.diag(it.P0))
     pt32p = R.run_official(replace(it, x0_hat=x0p), ck)
     pt64 = R.run_replica(it, ck, torch.float64)
-    return dict(model=model, input=name,
-                pt32p_vs_pt64=PL.compare(pt32p, pt64, np.sqrt(np.diag(it.R0)), it.truth()))
+    return dict(
+        model=model,
+        input=name,
+        pt32p_vs_pt64=PL.compare(pt32p, pt64, np.sqrt(np.diag(it.R0)), it.truth()),
+    )
 
 
 def main():
@@ -72,11 +77,22 @@ def main():
         ratio = {m: q[m] / max(r["pt64_vs_pt32"][m], med[m], 1e-300) for m in PL.METRICS}
         ok = all(v <= k for v in ratio.values())
         n_fail += not ok
-        out.append(dict(model=r["model"], input=r["input"], ratio=ratio, passes_rule2=ok,
-                        pt32p_vs_pt64=q))
-    (par / "null_pt32p.json").write_text(json.dumps(dict(
-        perturbation="x0_hat + 2^-23 * sqrt(diag P0)", rule="parity_policykf CRITERIA mixed_ratio",
-        n=len(out), n_exceed=n_fail, items=out), ensure_ascii=False, indent=1))
+        out.append(
+            dict(model=r["model"], input=r["input"], ratio=ratio, passes_rule2=ok, pt32p_vs_pt64=q)
+        )
+    (par / "null_pt32p.json").write_text(
+        json.dumps(
+            dict(
+                perturbation="x0_hat + 2^-23 * sqrt(diag P0)",
+                rule="parity_policykf CRITERIA mixed_ratio",
+                n=len(out),
+                n_exceed=n_fail,
+                items=out,
+            ),
+            ensure_ascii=False,
+            indent=1,
+        )
+    )
     print(f"PT32p under criterion (2) rule: {len(out) - n_fail}/{len(out)} within bound")
 
 

@@ -52,17 +52,70 @@ from policykf.datagen.matlab_v5 import V5Normal, V5Uniform
 # Bench -> settings.  ``x0_hat``: "before" draws the initial estimate from the
 # generation normal stream before the loop; "after" reseeds with seeds 3/4 after it.
 BENCHES = {
-    "B1": dict(home="P_KL", q=1.0, r=100.0, ts=100, U1=1000.0, U2=1000.0, p1=0.95, p2=0.95,
-               P0=(100.0, 100.0, 100.0, 100.0), x0_hat="before"),
-    "B2": dict(home="P_SSMFW", q=1.0, r=100.0, ts=200, U1=100.0, U2=500.0, p1=0.95, p2=0.95,
-               P0=(10000.0, 10000.0, 100.0, 100.0), x0_hat="after"),
-    "B3": dict(home="P_AORKF", q=0.5, r=100.0, ts=200, U1=1000.0, U2=1000.0, p1=0.95, p2=0.90,
-               P0=(10000.0, 10000.0, 100.0, 100.0), x0_hat="before"),
-    "B5": dict(home="P_SWT", q=0.5, r=100.0, ts=5000, U1=100.0, U2=100.0, p1=0.9, p2=0.9,
-               P0=(10000.0, 10000.0, 100.0, 100.0), x0_hat="after"),
+    "B1": dict(
+        home="P_KL",
+        q=1.0,
+        r=100.0,
+        ts=100,
+        U1=1000.0,
+        U2=1000.0,
+        p1=0.95,
+        p2=0.95,
+        P0=(100.0, 100.0, 100.0, 100.0),
+        x0_hat="before",
+    ),
+    "B2": dict(
+        home="P_SSMFW",
+        q=1.0,
+        r=100.0,
+        ts=200,
+        U1=100.0,
+        U2=500.0,
+        p1=0.95,
+        p2=0.95,
+        P0=(10000.0, 10000.0, 100.0, 100.0),
+        x0_hat="after",
+    ),
+    "B3": dict(
+        home="P_AORKF",
+        q=0.5,
+        r=100.0,
+        ts=200,
+        U1=1000.0,
+        U2=1000.0,
+        p1=0.95,
+        p2=0.90,
+        P0=(10000.0, 10000.0, 100.0, 100.0),
+        x0_hat="before",
+    ),
+    "B5": dict(
+        home="P_SWT",
+        q=0.5,
+        r=100.0,
+        ts=5000,
+        U1=100.0,
+        U2=100.0,
+        p1=0.9,
+        p2=0.9,
+        P0=(10000.0, 10000.0, 100.0, 100.0),
+        x0_hat="after",
+    ),
     # B6: first half single switch (U0 on Q, U2 on R); second half per-axis switches.
-    "B6": dict(home="P_MULTI", q=1.0, r=100.0, ts=1000, U0=300.0, U1=400.0, U2=500.0, U3=300.0,
-               p1=0.97, p2=0.97, p3=0.90, P0=(10000.0, 10000.0, 100.0, 100.0), x0_hat="before"),
+    "B6": dict(
+        home="P_MULTI",
+        q=1.0,
+        r=100.0,
+        ts=1000,
+        U0=300.0,
+        U1=400.0,
+        U2=500.0,
+        U3=300.0,
+        p1=0.97,
+        p2=0.97,
+        p3=0.90,
+        P0=(10000.0, 10000.0, 100.0, 100.0),
+        x0_hat="before",
+    ),
 }
 HOMES = {v["home"]: k for k, v in BENCHES.items()}
 
@@ -105,7 +158,7 @@ def model(q: float, r: float, T: float = 1.0):
     I2, Z2 = np.eye(2), np.zeros((2, 2))
     F = np.block([[I2, T * I2], [Z2, I2]])
     H = np.block([[I2, Z2]])
-    Q0 = np.block([[T ** 3 / 3 * I2, T ** 2 / 2 * I2], [T ** 2 / 2 * I2, T * I2]]) * q
+    Q0 = np.block([[T**3 / 3 * I2, T**2 / 2 * I2], [T**2 / 2 * I2, T * I2]]) * q
     R0 = r * I2
     return F, H, Q0, R0
 
@@ -115,6 +168,7 @@ class _OctaveUniform:
 
     def __init__(self, seed: int):
         from policykf.datagen.octave_rng import OctaveRandom
+
         self._r = OctaveRandom()
         self._r.seed("rand", seed)
 
@@ -127,6 +181,7 @@ class _OctaveNormal:
 
     def __init__(self, seed: int):
         from policykf.datagen.octave_rng import OctaveRandom
+
         self._r = OctaveRandom()
         self._r.seed("randn", seed)
 
@@ -148,6 +203,7 @@ def generate(bench: str, seeds, engine: str = "matlab") -> dict[str, np.ndarray]
         Uniform, Normal, matvec = V5Uniform, V5Normal, _matvec
     elif engine == "octave":
         from policykf.datagen.octave_benches import _matvec as matvec
+
         Uniform, Normal = _OctaveUniform, _OctaveNormal
     else:
         raise ValueError(f"engine must be one of {ENGINES}, got {engine!r}")
@@ -166,14 +222,18 @@ def generate(bench: str, seeds, engine: str = "matlab") -> dict[str, np.ndarray]
     if c["x0_hat"] == "before":
         x0_hat = initial_estimate(g)
     x = x_init.copy()
-    X = np.zeros((ts, 4)); Z = np.zeros((ts, 2))
-    W = np.zeros((ts, 4)); V = np.zeros((ts, 2))
-    QA = np.zeros((ts, 4, 4)); RA = np.zeros((ts, 2, 2))
+    X = np.zeros((ts, 4))
+    Z = np.zeros((ts, 2))
+    W = np.zeros((ts, 4))
+    V = np.zeros((ts, 2))
+    QA = np.zeros((ts, 4, 4))
+    RA = np.zeros((ts, 2, 2))
     Q, R = Q0.copy(), R0.copy()
     for t in range(1, ts + 1):
         if bench == "B6" and t > ts // 2:
             uw1, uw2, uv1, uv2 = u.next(), u.next(), u.next(), u.next()
-            Q = Q.copy(); R = R.copy()
+            Q = Q.copy()
+            R = R.copy()
             sx = 1.0 if uw1 <= c["p1"] else c["U0"]
             sy = 1.0 if uw2 <= c["p3"] else c["U1"]
             for a, b in ((0, 0), (0, 2), (2, 2), (2, 0)):
@@ -199,10 +259,23 @@ def generate(bench: str, seeds, engine: str = "matlab") -> dict[str, np.ndarray]
     if c["x0_hat"] == "after":
         Uniform(seeds[2])  # reseeded by the demo; no uniform draw follows
         x0_hat = initial_estimate(Normal(seeds[3]))
-    out = dict(F=F, H=H, Q0=Q0, R0=R0, P0=P0, t0=np.zeros((1, 1)),
-               time=np.arange(1, ts + 1, dtype=float)[None],
-               x_true=X[None], z=Z[None], x0=x_init[None], x0_hat=x0_hat[None],
-               w=W[None], v=V[None], Q=QA[None], R=RA[None])
+    out = dict(
+        F=F,
+        H=H,
+        Q0=Q0,
+        R0=R0,
+        P0=P0,
+        t0=np.zeros((1, 1)),
+        time=np.arange(1, ts + 1, dtype=float)[None],
+        x_true=X[None],
+        z=Z[None],
+        x0=x_init[None],
+        x0_hat=x0_hat[None],
+        w=W[None],
+        v=V[None],
+        Q=QA[None],
+        R=RA[None],
+    )
     out["q_scale"] = np.diagonal(out["Q"], axis1=-2, axis2=-1) / np.diag(Q0)
     out["r_scale"] = np.diagonal(out["R"], axis1=-2, axis2=-1) / np.diag(R0)
     out["q_event"] = out["q_scale"] != 1

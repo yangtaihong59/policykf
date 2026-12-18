@@ -59,7 +59,9 @@ def test_nonfinite_keeps_whole_trajectory_and_denominator(invalid):
 
 def test_state_nonfinite_and_last_50_strict_threshold():
     ep = np.zeros((4, 100))
-    ep[0, :50] = 1e10  # Only inspect the last 50 steps; early large errors do not directly count as divergence.
+    ep[0, :50] = (
+        1e10  # Only inspect the last 50 steps; early large errors do not directly count as divergence.
+    )
     ep[1, -50:] = 100**2
     ep[2, -50:] = 100.001**2
     result = position_metrics(ep, np.array([True, True, True, False]))

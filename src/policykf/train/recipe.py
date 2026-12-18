@@ -32,13 +32,15 @@ SECTIONS = {
         "w_cal",
         "push_label_mask",
         "cal_exclude_families",
-},}
+    },
+}
 
 # Optional keys (defaults preserve standard 2D linear tracking): measurement models and Lorenz variants.
 OPTIONAL = {
     "model": {"polar", "radar"},
     "net": {"radar", "lorenz", "lorenz_dim", "alpha_max", "leaky_bias"},
 }
+
 
 def load_recipe(path, overrides=()) -> dict:
     recipe = copy.deepcopy(yaml.safe_load(resource_path(path).read_text()))
@@ -59,8 +61,18 @@ def load_recipe(path, overrides=()) -> dict:
             init={"checkpoint", "sha256"},
             output={"holdout_errors"},
             early_stop={"metric", "arm", "patience", "min_delta"},
-            data={"source", "pool", "split_seed", "train_count", "holdout_count", "T",
-                  "batch", "steps_per_epoch", "push_prob", "bias_step_prob"},
+            data={
+                "source",
+                "pool",
+                "split_seed",
+                "train_count",
+                "holdout_count",
+                "T",
+                "batch",
+                "steps_per_epoch",
+                "push_prob",
+                "bias_step_prob",
+            },
         )
     if pool and "window" in recipe["data"]:
         sections["data"] = sections["data"] | {"window"}
@@ -69,10 +81,12 @@ def load_recipe(path, overrides=()) -> dict:
         "name",
         "device",
         "compile",
-        *sections,}:
+        *sections,
+    }:
         raise ValueError("Recipe top-level keys or schema mismatch")
     if recipe["device"] == "auto":
         import torch
+
         recipe["device"] = "cuda:0" if torch.cuda.is_available() else "cpu"
     if recipe["compile"] not in ("eager", "graph", "fused-kf"):
         raise ValueError("compile must be one of eager, graph, or fused-kf")
@@ -80,22 +94,38 @@ def load_recipe(path, overrides=()) -> dict:
         extra = set(recipe[section]) - keys
         required = keys - OPTIONAL.get(section, set())
         if not required <= set(recipe[section]) or not extra <= OPTIONAL.get(section, set()):
-            raise ValueError(f"Recipe section {section!r} keys must match {sorted(keys | OPTIONAL.get(section, set()))}")
+            raise ValueError(
+                f"Recipe section {section!r} keys must match {sorted(keys | OPTIONAL.get(section, set()))}"
+            )
     if pool:
         if recipe["output"]["holdout_errors"] not in {"summary", "full"}:
             raise ValueError("holdout_errors must be 'summary' or 'full'")
         d, stop = recipe["data"], recipe["early_stop"]
         if "window" in d:
             w = d["window"]
-            if (set(w) != {"length", "seed"}
-                    or not isinstance(w["length"], int) or w["length"] < 1
-                    or not isinstance(w["seed"], int) or w["seed"] < 0):
-                raise ValueError("Fixed window must specify positive integer length and non-negative seed")
-        if (d["T"] != "pool" or d["push_prob"] != 0 or d["bias_step_prob"] != 0
-                or d["train_count"] <= 0 or d["holdout_count"] <= 0
-                or d["batch"] <= 0 or d["train_count"] % d["batch"]
-                or d["steps_per_epoch"] != d["train_count"] // d["batch"]):
-            raise ValueError("Fixed pool must use native length with no injected perturbations and train_count == batch * steps_per_epoch")
+            if (
+                set(w) != {"length", "seed"}
+                or not isinstance(w["length"], int)
+                or w["length"] < 1
+                or not isinstance(w["seed"], int)
+                or w["seed"] < 0
+            ):
+                raise ValueError(
+                    "Fixed window must specify positive integer length and non-negative seed"
+                )
+        if (
+            d["T"] != "pool"
+            or d["push_prob"] != 0
+            or d["bias_step_prob"] != 0
+            or d["train_count"] <= 0
+            or d["holdout_count"] <= 0
+            or d["batch"] <= 0
+            or d["train_count"] % d["batch"]
+            or d["steps_per_epoch"] != d["train_count"] // d["batch"]
+        ):
+            raise ValueError(
+                "Fixed pool must use native length with no injected perturbations and train_count == batch * steps_per_epoch"
+            )
         if stop["patience"] < 1 or stop["min_delta"] < 0:
             raise ValueError("Fixed-pool early stopping requires patience >= 1 and min_delta >= 0")
     return recipe

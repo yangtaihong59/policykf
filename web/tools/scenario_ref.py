@@ -39,7 +39,7 @@ MAX_T = 3000
 
 TS = 1.0
 TAG_NOISE = 0x44454D4F4E4F4953  # "DEMONOIS"
-TAG_X0 = 0x44454D4F58304841     # "DEMOX0HA"
+TAG_X0 = 0x44454D4F58304841  # "DEMOX0HA"
 SPEC_VERSION = 2
 
 
@@ -67,7 +67,7 @@ def _segments(points: np.ndarray, alpha: float = 0.5) -> list[tuple]:
     ext = np.vstack([2 * points[0] - points[1], points, 2 * points[-1] - points[-2]])
     segs = []
     for i in range(1, len(ext) - 2):
-        P = ext[i - 1:i + 3]
+        P = ext[i - 1 : i + 3]
         t = [0.0]
         for j in range(3):
             t.append(t[-1] + max(float(np.linalg.norm(P[j + 1] - P[j])), 1e-12) ** alpha)
@@ -136,7 +136,9 @@ def drawn_base(waypoints, speed: float, ts: float = TS) -> np.ndarray:
     L = float(cum[-1])
     T = int(math.floor(L / (speed * ts) + 1e-9))
     if T < 1:
-        raise ValueError(f"Track is too short: total length {L:.1f} m < one sampling step {speed * ts:.1f} m")
+        raise ValueError(
+            f"Track is too short: total length {L:.1f} m < one sampling step {speed * ts:.1f} m"
+        )
     s = np.arange(T + 1) * speed * ts
     j = np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(cum) - 2)
     f = (s - cum[j]) / np.maximum(cum[j + 1] - cum[j], 1e-300)
@@ -150,109 +152,210 @@ def path_length(waypoints) -> float:
     return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
 
 
-
 # ---------------------------------------------------------------------------
 # Noise cards, filter fault cards, and shortcut presets
 # ---------------------------------------------------------------------------
 
 
 def _num(default, lo, hi, label, unit="", integer=False, log=False, step=None, null=None):
-    return dict(kind="num", default=default, min=lo, max=hi, label=label, unit=unit,
-                integer=integer, log=log, step=step, null=null)
+    return dict(
+        kind="num",
+        default=default,
+        min=lo,
+        max=hi,
+        label=label,
+        unit=unit,
+        integer=integer,
+        log=log,
+        step=step,
+        null=null,
+    )
 
 
 def _choice(default, options, label):
     return dict(kind="choice", default=default, options=options, label=label)
 
 
-_DIR = _choice("random", [["random", "Random direction"], ["fixed", "Fixed direction"]], "Direction")
+_DIR = _choice(
+    "random", [["random", "Random direction"], ["fixed", "Fixed direction"]], "Direction"
+)
 _ANGLE = _num(0.0, -180.0, 180.0, "Angle", "deg", step=5)
 _T_MID = dict(integer=True, null="Track midpoint")
 
 CARDS: dict[str, dict] = {
     "meas_outlier": dict(
-        label="Measurement Outlier", desc="With probability p, replace step measurement noise variance by kappa*R (replacement, not additive)",
+        label="Measurement Outlier",
+        desc="With probability p, replace step measurement noise variance by kappa*R (replacement, not additive)",
         source="policykf.datagen.noise F1; YH16 (P_AORKF) measurement side",
-        params=dict(p=_num(0.10, 0.0, 0.5, "Outlier prob p", step=0.005),
-                    kappa=_num(1000.0, 1.0, 1e5, "Scale kappa", log=True))),
+        params=dict(
+            p=_num(0.10, 0.0, 0.5, "Outlier prob p", step=0.005),
+            kappa=_num(1000.0, 1.0, 1e5, "Scale kappa", log=True),
+        ),
+    ),
     "proc_shock": dict(
-        label="Process Shock", desc="With probability p, replace step process noise with independent kappa-variance draw; alters truth",
+        label="Process Shock",
+        desc="With probability p, replace step process noise with independent kappa-variance draw; alters truth",
         source="policykf.datagen.noise F2; YH16 (P_AORKF) process side",
-        params=dict(p=_num(0.02, 0.0, 0.5, "Shock prob p", step=0.005),
-                    kappa=_num(200.0, 1.0, 1e5, "Scale kappa", log=True))),
+        params=dict(
+            p=_num(0.02, 0.0, 0.5, "Shock prob p", step=0.005),
+            kappa=_num(200.0, 1.0, 1e5, "Scale kappa", log=True),
+        ),
+    ),
     "student_t": dict(
-        label="Student-t Noise", desc="Multiply step variance by 1/lam with lam ~ Gamma(nu/2, 2/nu); nu_proc=0 disables process side",
+        label="Student-t Noise",
+        desc="Multiply step variance by 1/lam with lam ~ Gamma(nu/2, 2/nu); nu_proc=0 disables process side",
         source="policykf/bayes_ref/oof.py O1",
-        params=dict(nu=_num(3.0, 0.5, 1000.0, "Meas nu", log=True),
-                    nu_proc=_num(0.0, 0.0, 1000.0, "Proc nu (0=off)", step=0.5))),
+        params=dict(
+            nu=_num(3.0, 0.5, 1000.0, "Meas nu", log=True),
+            nu_proc=_num(0.0, 0.0, 1000.0, "Proc nu (0=off)", step=0.5),
+        ),
+    ),
     "ghost": dict(
-        label="Ghost Burst", desc="Each step starts a k-step constant measurement offset with prob p_start (random direction per track)",
+        label="Ghost Burst",
+        desc="Each step starts a k-step constant measurement offset with prob p_start (random direction per track)",
         source="policykf/bayes_ref/oof.py O5",
-        params=dict(p_start=_num(0.02, 0.0, 0.5, "Burst prob", step=0.005),
-                    k=_num(5, 1, 500, "Duration", "steps", integer=True),
-                    amp=_num(100.0, 0.0, 5000.0, "Amplitude", "m", step=10))),
+        params=dict(
+            p_start=_num(0.02, 0.0, 0.5, "Burst prob", step=0.005),
+            k=_num(5, 1, 500, "Duration", "steps", integer=True),
+            amp=_num(100.0, 0.0, 5000.0, "Amplitude", "m", step=10),
+        ),
+    ),
     "correlated": dict(
         label="Correlated Noise",
         desc="Temporal: AR(1) v_k = rho_t*v_{k-1} + e_k on driving noise (outliers trail off); Channel: x/y correlation rho_xy in R",
         source="policykf.datagen.noise F6 (temporal pool C2); oof.py O2",
-        params=dict(rho_t=_num(0.5, -0.99, 0.99, "Temporal AR(1) rho_t", step=0.01),
-                    rho_xy=_num(0.0, -0.99, 0.99, "Channel corr rho_xy", step=0.01))),
+        params=dict(
+            rho_t=_num(0.5, -0.99, 0.99, "Temporal AR(1) rho_t", step=0.01),
+            rho_xy=_num(0.0, -0.99, 0.99, "Channel corr rho_xy", step=0.01),
+        ),
+    ),
     "time_varying": dict(
-        label="Time-Varying Noise", desc="Cosine: scale Q, R by c0+c1*cos(pi*(k+1)/T); Range: scale measurement noise by (1+||p||/d0)",
+        label="Time-Varying Noise",
+        desc="Cosine: scale Q, R by c0+c1*cos(pi*(k+1)/T); Range: scale measurement noise by (1+||p||/d0)",
         source="policykf.datagen.noise F7 (temporal pool C3a); oof.py O4",
-        params=dict(form=_choice("cos", [["cos", "Cosine modulation"], ["range", "Range-dependent"]], "Form"),
-                    cq0=_num(3.0, 0.0, 100.0, "Q mean c_q0", step=0.1),
-                    cq1=_num(1.5, 0.0, 100.0, "Q amp c_q1", step=0.1),
-                    cr0=_num(0.3, 0.0, 100.0, "R mean c_r0", step=0.05),
-                    cr1=_num(0.15, 0.0, 100.0, "R amp c_r1", step=0.05),
-                    d0=_num(2000.0, 10.0, 1e6, "Range scale d0", "m", log=True))),
+        params=dict(
+            form=_choice(
+                "cos", [["cos", "Cosine modulation"], ["range", "Range-dependent"]], "Form"
+            ),
+            cq0=_num(3.0, 0.0, 100.0, "Q mean c_q0", step=0.1),
+            cq1=_num(1.5, 0.0, 100.0, "Q amp c_q1", step=0.1),
+            cr0=_num(0.3, 0.0, 100.0, "R mean c_r0", step=0.05),
+            cr1=_num(0.15, 0.0, 100.0, "R amp c_r1", step=0.05),
+            d0=_num(2000.0, 10.0, 1e6, "Range scale d0", "m", log=True),
+        ),
+    ),
     "bias_step": dict(
-        label="Sensor Bias Step", desc="Add constant measurement bias of magnitude m*sigma_R from step k_s to the end",
+        label="Sensor Bias Step",
+        desc="Add constant measurement bias of magnitude m*sigma_R from step k_s to the end",
         source="policykf.datagen.noise F5 (single step)",
-        params=dict(t_s=_num(None, 0, MAX_T - 1, "Start step k_s", "step", **_T_MID),
-                    mag=_num(3.0, 0.0, 100.0, "Magnitude m", "x sigma_R", step=0.5), dir=_DIR, angle=_ANGLE)),
+        params=dict(
+            t_s=_num(None, 0, MAX_T - 1, "Start step k_s", "step", **_T_MID),
+            mag=_num(3.0, 0.0, 100.0, "Magnitude m", "x sigma_R", step=0.5),
+            dir=_DIR,
+            angle=_ANGLE,
+        ),
+    ),
 }
 FAULTS: dict[str, dict] = {
     "push_bias": dict(
-        label="Estimate Push", desc="After measurement update at step k, push filter position estimate by m*sigma_R (truth and z unchanged)",
+        label="Estimate Push",
+        desc="After measurement update at step k, push filter position estimate by m*sigma_R (truth and z unchanged)",
         source="Push P2",
-        params=dict(t=_num(None, 0, MAX_T - 1, "Step k", "step", **_T_MID),
-                    m=_num(5.0, 1.0, 30.0, "Magnitude m", "x sigma_R", step=0.5), dir=_DIR, angle=_ANGLE)),
+        params=dict(
+            t=_num(None, 0, MAX_T - 1, "Step k", "step", **_T_MID),
+            m=_num(5.0, 1.0, 30.0, "Magnitude m", "x sigma_R", step=0.5),
+            dir=_DIR,
+            angle=_ANGLE,
+        ),
+    ),
     "push_overconf": dict(
-        label="Overconfident Push", desc="Push filter estimate and scale its covariance P by c (wrong and overconfident)",
+        label="Overconfident Push",
+        desc="Push filter estimate and scale its covariance P by c (wrong and overconfident)",
         source="Push P3",
-        params=dict(t=_num(None, 0, MAX_T - 1, "Step k", "step", **_T_MID),
-                    m=_num(5.0, 1.0, 30.0, "Magnitude m", "x sigma_R", step=0.5), dir=_DIR, angle=_ANGLE,
-                    c=_num(0.01, 0.001, 1.0, "P scale c", log=True))),
+        params=dict(
+            t=_num(None, 0, MAX_T - 1, "Step k", "step", **_T_MID),
+            m=_num(5.0, 1.0, 30.0, "Magnitude m", "x sigma_R", step=0.5),
+            dir=_DIR,
+            angle=_ANGLE,
+            c=_num(0.01, 0.001, 1.0, "P scale c", log=True),
+        ),
+    ),
 }
 FAULT_ORDER = ("push_bias", "push_overconf")
 
 # Shortcut presets: clicking replaces the corresponding card group (noise or faults); cards/params remain editable afterward.
 SHORTCUTS: list[dict] = [
     dict(id="nominal", label="Nominal Gaussian (clean)", noise={}),
-    dict(id="meas", label="Measurement Outliers (YH16 meas side)", noise={"meas_outlier": dict(p=0.10, kappa=1000.0)}),
-    dict(id="yh16", label="YH16 Two-Sided Outliers",
-         noise={"meas_outlier": dict(p=0.10, kappa=1000.0), "proc_shock": dict(p=0.05, kappa=1000.0)}),
-    dict(id="c2a", label="Temporal C2a: AR(1) 0.5 + mild outliers",
-         noise={"correlated": dict(rho_t=0.5, rho_xy=0.0), "meas_outlier": dict(p=0.01, kappa=50.0)}),
-    dict(id="c2c", label="Temporal C2c: AR(1) 0.5 + outliers",
-         noise={"correlated": dict(rho_t=0.5, rho_xy=0.0), "meas_outlier": dict(p=0.10, kappa=1000.0)}),
-    dict(id="c3a", label="Cosine Time-Varying C3a",
-         noise={"time_varying": dict(form="cos", cq0=3.0, cq1=1.5, cr0=0.3, cr1=0.15)}),
+    dict(
+        id="meas",
+        label="Measurement Outliers (YH16 meas side)",
+        noise={"meas_outlier": dict(p=0.10, kappa=1000.0)},
+    ),
+    dict(
+        id="yh16",
+        label="YH16 Two-Sided Outliers",
+        noise={
+            "meas_outlier": dict(p=0.10, kappa=1000.0),
+            "proc_shock": dict(p=0.05, kappa=1000.0),
+        },
+    ),
+    dict(
+        id="c2a",
+        label="Temporal C2a: AR(1) 0.5 + mild outliers",
+        noise={"correlated": dict(rho_t=0.5, rho_xy=0.0), "meas_outlier": dict(p=0.01, kappa=50.0)},
+    ),
+    dict(
+        id="c2c",
+        label="Temporal C2c: AR(1) 0.5 + outliers",
+        noise={
+            "correlated": dict(rho_t=0.5, rho_xy=0.0),
+            "meas_outlier": dict(p=0.10, kappa=1000.0),
+        },
+    ),
+    dict(
+        id="c3a",
+        label="Cosine Time-Varying C3a",
+        noise={"time_varying": dict(form="cos", cq0=3.0, cq1=1.5, cr0=0.3, cr1=0.15)},
+    ),
     dict(id="o1a", label="OOF O1a: Student-t nu=3", noise={"student_t": dict(nu=3.0, nu_proc=0.0)}),
-    dict(id="o1b", label="OOF O1b: Student-t nu=1.5 + proc t nu=3",
-         noise={"student_t": dict(nu=1.5, nu_proc=3.0)}),
-    dict(id="o2a", label="OOF O2a: Channel corr 0.7 + outliers",
-         noise={"correlated": dict(rho_t=0.0, rho_xy=0.7), "meas_outlier": dict(p=0.10, kappa=300.0)}),
-    dict(id="o4a", label="OOF O4a: Range-dependent R (d0=2000 m)",
-         noise={"time_varying": dict(form="range", d0=2000.0)}),
-    dict(id="o5a", label="OOF O5a: Ghost bursts", noise={"ghost": dict(p_start=0.02, k=5, amp=100.0)}),
-    dict(id="o5b", label="OOF O5b: Strong ghost bursts", noise={"ghost": dict(p_start=0.02, k=20, amp=300.0)}),
+    dict(
+        id="o1b",
+        label="OOF O1b: Student-t nu=1.5 + proc t nu=3",
+        noise={"student_t": dict(nu=1.5, nu_proc=3.0)},
+    ),
+    dict(
+        id="o2a",
+        label="OOF O2a: Channel corr 0.7 + outliers",
+        noise={
+            "correlated": dict(rho_t=0.0, rho_xy=0.7),
+            "meas_outlier": dict(p=0.10, kappa=300.0),
+        },
+    ),
+    dict(
+        id="o4a",
+        label="OOF O4a: Range-dependent R (d0=2000 m)",
+        noise={"time_varying": dict(form="range", d0=2000.0)},
+    ),
+    dict(
+        id="o5a", label="OOF O5a: Ghost bursts", noise={"ghost": dict(p_start=0.02, k=5, amp=100.0)}
+    ),
+    dict(
+        id="o5b",
+        label="OOF O5b: Strong ghost bursts",
+        noise={"ghost": dict(p_start=0.02, k=20, amp=300.0)},
+    ),
     dict(id="bias", label="Sensor Bias Step (3 sigma_R)", noise={"bias_step": dict(mag=3.0)}),
-    dict(id="p2a", label="Filter Fault: Push 5 sigma_R (E8 P2a)", faults={"push_bias": dict(m=5.0)}),
-    dict(id="p2b", label="Filter Fault: Push 20 sigma_R (E8 P2b)", faults={"push_bias": dict(m=20.0)}),
-    dict(id="p3", label="Filter Fault: Push 5 sigma_R & P*0.01 (E8 P3)",
-         faults={"push_overconf": dict(m=5.0, c=0.01)}),
+    dict(
+        id="p2a", label="Filter Fault: Push 5 sigma_R (E8 P2a)", faults={"push_bias": dict(m=5.0)}
+    ),
+    dict(
+        id="p2b", label="Filter Fault: Push 20 sigma_R (E8 P2b)", faults={"push_bias": dict(m=20.0)}
+    ),
+    dict(
+        id="p3",
+        label="Filter Fault: Push 5 sigma_R & P*0.01 (E8 P3)",
+        faults={"push_overconf": dict(m=5.0, c=0.01)},
+    ),
     dict(id="nofault", label="No Fault (clear faults)", faults={}),
 ]
 
@@ -267,8 +370,19 @@ COMPOSITION = [
     "Filter faults: affect only the filter, applied after measurement update at step k (truth and z unchanged; matches E8 hook)",
 ]
 
-STREAM = dict(w=1, v=2, meas_mix=3, proc_mix=4, proc_alt=5, t_meas=6, t_proc=7, ghost=8,
-              bias=9, fault0=10, fault1=11)
+STREAM = dict(
+    w=1,
+    v=2,
+    meas_mix=3,
+    proc_mix=4,
+    proc_alt=5,
+    t_meas=6,
+    t_proc=7,
+    ghost=8,
+    bias=9,
+    fault0=10,
+    fault1=11,
+)
 
 
 def _rng(seed: int, name: str) -> np.random.Generator:
@@ -281,23 +395,38 @@ def _rng(seed: int, name: str) -> np.random.Generator:
 # ---------------------------------------------------------------------------
 
 DEFAULT_SPEC = dict(
-    version=SPEC_VERSION, mode="drawn", waypoints=[], speed=15.0, T=400, process_nominal=False,
-    traj_seed=1, noise=dict(seed=20261102, cards={"meas_outlier": {}}), faults={}, x0_seed=1,
-    manual=[])
+    version=SPEC_VERSION,
+    mode="drawn",
+    waypoints=[],
+    speed=15.0,
+    T=400,
+    process_nominal=False,
+    traj_seed=1,
+    noise=dict(seed=20261102, cards={"meas_outlier": {}}),
+    faults={},
+    x0_seed=1,
+    manual=[],
+)
 
 # v1 scenario file (single-preset) -> card composition (different random streams, digest no longer matches)
 _V1 = {
     "clean": lambda p: {},
     "meas_outlier": lambda p: {"meas_outlier": p},
     "proc_shock": lambda p: {"proc_shock": p},
-    "both_yh16": lambda p: {"meas_outlier": dict(p=p.get("p_meas", 0.1), kappa=p.get("k_meas", 1e3)),
-                            "proc_shock": dict(p=p.get("p_proc", 0.05), kappa=p.get("k_proc", 1e3))},
+    "both_yh16": lambda p: {
+        "meas_outlier": dict(p=p.get("p_meas", 0.1), kappa=p.get("k_meas", 1e3)),
+        "proc_shock": dict(p=p.get("p_proc", 0.05), kappa=p.get("k_proc", 1e3)),
+    },
     "student_t": lambda p: {"student_t": p},
     "ghost": lambda p: {"ghost": p},
-    "corr_xy": lambda p: {"correlated": dict(rho_t=0.0, rho_xy=p.get("rho", 0.7)),
-                          "meas_outlier": dict(p=p.get("p", 0.1), kappa=p.get("kappa", 300.0))},
-    "corr_ar": lambda p: {"correlated": dict(rho_t=p.get("rho", 0.5), rho_xy=0.0),
-                          "meas_outlier": dict(p=p.get("p", 0.01), kappa=p.get("kappa", 50.0))},
+    "corr_xy": lambda p: {
+        "correlated": dict(rho_t=0.0, rho_xy=p.get("rho", 0.7)),
+        "meas_outlier": dict(p=p.get("p", 0.1), kappa=p.get("kappa", 300.0)),
+    },
+    "corr_ar": lambda p: {
+        "correlated": dict(rho_t=p.get("rho", 0.5), rho_xy=0.0),
+        "meas_outlier": dict(p=p.get("p", 0.01), kappa=p.get("kappa", 50.0)),
+    },
     "tv_cos": lambda p: {"time_varying": dict(form="cos", **p)},
     "tv_range": lambda p: {"time_varying": dict(form="range", **p)},
 }
@@ -329,7 +458,9 @@ def _norm_card(name: str, defs: dict, given) -> dict:
         else:
             out[key] = _val(v, f"{defs['label']}.{d['label']}", d["min"], d["max"], d["integer"])
     if name == "time_varying" and (out["cq1"] > out["cq0"] or out["cr1"] > out["cr0"]):
-        raise ValueError("Time-varying noise: cosine amplitude c1 cannot exceed mean c0 (variance would become negative)")
+        raise ValueError(
+            "Time-varying noise: cosine amplitude c1 cannot exceed mean c0 (variance would become negative)"
+        )
     return out
 
 
@@ -359,20 +490,24 @@ def normalize(spec: dict) -> dict:
             raise ValueError("Waypoint coordinates exceed +/-1e6 m")
     s["waypoints"] = wp
     noise = s["noise"] if isinstance(s["noise"], dict) else {}
-    if "preset" in noise:                               # v1 file
+    if "preset" in noise:  # v1 file
         conv = _V1.get(noise["preset"])
         if conv is None:
             raise ValueError(f"Unknown v1 noise preset {noise['preset']!r}")
         noise = dict(seed=noise.get("seed", 20261102), cards=conv(dict(noise.get("params") or {})))
-        warnings.append("v1 scenario file: single preset converted to card composition; random streams differ from v1")
+        warnings.append(
+            "v1 scenario file: single preset converted to card composition; random streams differ from v1"
+        )
     cards = noise.get("cards", DEFAULT_SPEC["noise"]["cards"])
     if not isinstance(cards, dict):
         raise ValueError("noise.cards must be a {card_name: params} dict")
     bad = [k for k in cards if k not in CARDS]
     if bad:
         raise ValueError(f"Unknown noise card(s): {bad}")
-    s["noise"] = dict(seed=_val(noise.get("seed", 20261102), "noise.seed", 0, 2**62, True),
-                      cards={k: _norm_card(k, CARDS[k], cards[k]) for k in CARDS if k in cards})
+    s["noise"] = dict(
+        seed=_val(noise.get("seed", 20261102), "noise.seed", 0, 2**62, True),
+        cards={k: _norm_card(k, CARDS[k], cards[k]) for k in CARDS if k in cards},
+    )
     faults = s["faults"] or {}
     if not isinstance(faults, dict) or [k for k in faults if k not in FAULTS]:
         raise ValueError(f"Unknown filter fault(s): {list(faults)}")
@@ -381,21 +516,37 @@ def normalize(spec: dict) -> dict:
     for i, item in enumerate(s["manual"] or []):
         kind = item.get("type")
         if kind == "outlier":
-            manual.append(dict(type=kind, k=_val(item["k"], f"manual[{i}].k", 0, 10**7, True),
-                               sigma=_val(item.get("sigma", 30.0), f"manual[{i}].sigma", 0.0, 1e4),
-                               angle_deg=_val(item.get("angle_deg", 0.0), f"manual[{i}].angle_deg",
-                                              -720, 720)))
+            manual.append(
+                dict(
+                    type=kind,
+                    k=_val(item["k"], f"manual[{i}].k", 0, 10**7, True),
+                    sigma=_val(item.get("sigma", 30.0), f"manual[{i}].sigma", 0.0, 1e4),
+                    angle_deg=_val(item.get("angle_deg", 0.0), f"manual[{i}].angle_deg", -720, 720),
+                )
+            )
         elif kind == "bias":
             k0 = _val(item["k0"], f"manual[{i}].k0", 0, 10**7, True)
             k1 = _val(item["k1"], f"manual[{i}].k1", 0, 10**7, True)
-            manual.append(dict(type=kind, k0=min(k0, k1), k1=max(k0, k1),
-                               bx_sigma=_val(item.get("bx_sigma", 3.0), f"manual[{i}].bx", -1e4, 1e4),
-                               by_sigma=_val(item.get("by_sigma", 3.0), f"manual[{i}].by", -1e4, 1e4)))
+            manual.append(
+                dict(
+                    type=kind,
+                    k0=min(k0, k1),
+                    k1=max(k0, k1),
+                    bx_sigma=_val(item.get("bx_sigma", 3.0), f"manual[{i}].bx", -1e4, 1e4),
+                    by_sigma=_val(item.get("by_sigma", 3.0), f"manual[{i}].by", -1e4, 1e4),
+                )
+            )
         elif kind == "shock":
-            manual.append(dict(type=kind, k=_val(item["k"], f"manual[{i}].k", 0, 10**7, True),
-                               dv=_val(item.get("dv", 10.0), f"manual[{i}].dv", -1e3, 1e3),
-                               angle_deg=_val(item.get("angle_deg", 90.0), f"manual[{i}].angle_deg",
-                                              -720, 720)))
+            manual.append(
+                dict(
+                    type=kind,
+                    k=_val(item["k"], f"manual[{i}].k", 0, 10**7, True),
+                    dv=_val(item.get("dv", 10.0), f"manual[{i}].dv", -1e3, 1e3),
+                    angle_deg=_val(
+                        item.get("angle_deg", 90.0), f"manual[{i}].angle_deg", -720, 720
+                    ),
+                )
+            )
         else:
             raise ValueError(f"Unknown manual injection type {kind!r}")
     s["manual"] = manual
@@ -423,8 +574,12 @@ def _shock(vel: np.ndarray, item: dict) -> np.ndarray:
     sp = float(np.linalg.norm(vel))
     head = vel / sp if sp > 1e-9 else np.array([1.0, 0.0])
     a = math.radians(item["angle_deg"])
-    d = item["dv"] * np.array([head[0] * math.cos(a) - head[1] * math.sin(a),
-                               head[0] * math.sin(a) + head[1] * math.cos(a)])
+    d = item["dv"] * np.array(
+        [
+            head[0] * math.cos(a) - head[1] * math.sin(a),
+            head[0] * math.sin(a) + head[1] * math.cos(a),
+        ]
+    )
     return np.array([0.0, 0.0, d[0], d[1]])
 
 
@@ -454,9 +609,13 @@ def generate(s: dict) -> dict:
         base = drawn_base(s["waypoints"], s["speed"])
         T = len(base) - 1
         if T > MAX_T:
-            raise ValueError(f"Track has {T} steps, exceeding max {MAX_T}; shorten the track or increase speed")
+            raise ValueError(
+                f"Track has {T} steps, exceeding max {MAX_T}; shorten the track or increase speed"
+            )
         if T < 10:
-            raise ValueError(f"Track has only {T} steps (minimum 10); draw a longer track or decrease speed")
+            raise ValueError(
+                f"Track has only {T} steps (minimum 10); draw a longer track or decrease speed"
+            )
         x0 = base[0].copy()
     else:
         base, T, x0 = None, s["T"], m.x0.copy()
@@ -480,11 +639,14 @@ def generate(s: dict) -> dict:
         lam_p = _rng(seed, "t_proc").gamma(st["nu_proc"] / 2, 2 / st["nu_proc"], size=T)
         g = g / lam_p
         shock |= (1.0 / lam_p) >= 10.0
-    eta = np.where(shock[:, None], _rng(seed, "proc_alt").standard_normal((T, 4)),
-                   _rng(s["traj_seed"], "w").standard_normal((T, 4)))
+    eta = np.where(
+        shock[:, None],
+        _rng(seed, "proc_alt").standard_normal((T, 4)),
+        _rng(s["traj_seed"], "w").standard_normal((T, 4)),
+    )
     w = np.sqrt(g)[:, None] * (eta @ np.linalg.cholesky(m.Q0).T)
     if base is not None and not s["process_nominal"]:
-        w = w * shock[:, None]                 # drawn mode: retain shock steps only
+        w = w * shock[:, None]  # drawn mode: retain shock steps only
 
     shocks: dict[int, list] = {}
     for item in s["manual"]:
@@ -526,7 +688,7 @@ def generate(s: dict) -> dict:
     if st:
         lam = _rng(seed, "t_meas").gamma(st["nu"] / 2, 2 / st["nu"], size=T)
         h = h / lam
-        outlier |= (1.0 / lam) >= 10.0         # display highlight only: step variance inflated >= 10x
+        outlier |= (1.0 / lam) >= 10.0  # display highlight only: step variance inflated >= 10x
     e = np.sqrt(h)[:, None] * (_rng(seed, "v").standard_normal((T, 2)) @ Lr.T)
     if rho_t != 0.0:
         v = np.empty_like(e)
@@ -571,7 +733,9 @@ def generate(s: dict) -> dict:
     for item in s["manual"]:
         if item["type"] == "outlier":
             if item["k"] >= T:
-                warnings.append(f"Measurement outlier step {item['k']} exceeds track length; ignored")
+                warnings.append(
+                    f"Measurement outlier step {item['k']} exceeds track length; ignored"
+                )
                 continue
             a = math.radians(item["angle_deg"])
             z[item["k"]] += item["sigma"] * SIGMA_R * np.array([math.cos(a), math.sin(a)])
@@ -582,8 +746,8 @@ def generate(s: dict) -> dict:
             if k0 >= T:
                 warnings.append(f"Bias interval start {k0} exceeds track length; ignored")
                 continue
-            z[k0:kk + 1] += np.array([item["bx_sigma"], item["by_sigma"]]) * SIGMA_R
-            bias[k0:kk + 1] = True
+            z[k0 : kk + 1] += np.array([item["bx_sigma"], item["by_sigma"]]) * SIGMA_R
+            bias[k0 : kk + 1] = True
 
     # ---- Filter faults (affect only filter state, not truth or measurements) ----
     faults = []
@@ -593,11 +757,19 @@ def generate(s: dict) -> dict:
         f = s["faults"][name]
         t = _resolve_t(f["t"], T)
         if t >= T - 1:
-            warnings.append(f"{FAULTS[name]['label']} step {t} is outside track (must be < {T - 1}); ignored")
+            warnings.append(
+                f"{FAULTS[name]['label']} step {t} is outside track (must be < {T - 1}); ignored"
+            )
             continue
         a = _direction(f, lambda i=i: _rng(seed, f"fault{i}"))
-        faults.append(dict(name=name, t=t, shift=(f["m"] * SIGMA_R * np.array(
-            [math.cos(a), math.sin(a)])).tolist(), scale=float(f.get("c", 1.0))))
+        faults.append(
+            dict(
+                name=name,
+                t=t,
+                shift=(f["m"] * SIGMA_R * np.array([math.cos(a), math.sin(a)])).tolist(),
+                scale=float(f.get("c", 1.0)),
+            )
+        )
 
     proc = shock.copy()
     for k in shocks:
@@ -609,12 +781,29 @@ def generate(s: dict) -> dict:
     x0_hat = x0 + erng.standard_normal(4) @ np.linalg.cholesky(m.P0).T
     farr = np.array([[f["t"], *f["shift"], f["scale"]] for f in faults], dtype=np.float64)
     return dict(
-        spec=s, T=T, Ts=TS, x0=x0, x0_hat=x0_hat, truth=truth, z=z, base=base, model=m,
-        labels=dict(outlier=outlier, proc=proc, ghost=ghost, bias=bias, fault=fault_mask,
-                    manual_outlier=np.isin(np.arange(T), manual_out),
-                    manual_shock=np.isin(np.arange(T), list(shocks))),
-        faults=faults, warnings=warnings, digest=digest(truth, z, x0_hat, farr),
-        composition=composition(s, T))
+        spec=s,
+        T=T,
+        Ts=TS,
+        x0=x0,
+        x0_hat=x0_hat,
+        truth=truth,
+        z=z,
+        base=base,
+        model=m,
+        labels=dict(
+            outlier=outlier,
+            proc=proc,
+            ghost=ghost,
+            bias=bias,
+            fault=fault_mask,
+            manual_outlier=np.isin(np.arange(T), manual_out),
+            manual_shock=np.isin(np.arange(T), list(shocks)),
+        ),
+        faults=faults,
+        warnings=warnings,
+        digest=digest(truth, z, x0_hat, farr),
+        composition=composition(s, T),
+    )
 
 
 def build(spec: dict) -> dict:
@@ -630,16 +819,30 @@ def composition(s: dict, T: int | None = None) -> dict:
     """List currently active components in fixed composition order (for the top summary bar)."""
     c = s["noise"]["cards"]
     tv = c.get("time_varying")
-    proc = ["nominal q" if (s["mode"] == "random_cv" or s["process_nominal"]) else "drawn (shock steps only)"]
-    meas = ["nominal R" + (f" (channel corr rho_xy={_fmt(c['correlated']['rho_xy'])})"
-                        if c.get("correlated", {}).get("rho_xy") else "")]
+    proc = [
+        "nominal q"
+        if (s["mode"] == "random_cv" or s["process_nominal"])
+        else "drawn (shock steps only)"
+    ]
+    meas = [
+        "nominal R"
+        + (
+            f" (channel corr rho_xy={_fmt(c['correlated']['rho_xy'])})"
+            if c.get("correlated", {}).get("rho_xy")
+            else ""
+        )
+    ]
     if tv and tv["form"] == "cos":
         proc.append(f"cos*({_fmt(tv['cq0'])}+{_fmt(tv['cq1'])}cos)")
         meas.append(f"cos*({_fmt(tv['cr0'])}+{_fmt(tv['cr1'])}cos)")
     if "proc_shock" in c:
-        proc.append(f"shock(p={_fmt(c['proc_shock']['p'])}, kappa={_fmt(c['proc_shock']['kappa'])})")
+        proc.append(
+            f"shock(p={_fmt(c['proc_shock']['p'])}, kappa={_fmt(c['proc_shock']['kappa'])})"
+        )
     if "meas_outlier" in c:
-        meas.append(f"outlier(p={_fmt(c['meas_outlier']['p'])}, kappa={_fmt(c['meas_outlier']['kappa'])})")
+        meas.append(
+            f"outlier(p={_fmt(c['meas_outlier']['p'])}, kappa={_fmt(c['meas_outlier']['kappa'])})"
+        )
     if "student_t" in c:
         meas.append(f"t(nu={_fmt(c['student_t']['nu'])})")
         if c["student_t"]["nu_proc"] > 0:
@@ -651,7 +854,7 @@ def composition(s: dict, T: int | None = None) -> dict:
     offs = []
     if "bias_step" in c:
         b = c["bias_step"]
-        ks = (("midpoint" if T is None else _resolve_t(None, T)) if b["t_s"] is None else b["t_s"])
+        ks = ("midpoint" if T is None else _resolve_t(None, T)) if b["t_s"] is None else b["t_s"]
         offs.append(f"bias step(k_s={ks}, {_fmt(b['mag'])} sigma_R)")
     if "ghost" in c:
         gh = c["ghost"]
@@ -674,9 +877,16 @@ def composition(s: dict, T: int | None = None) -> dict:
 def filter_input(sc: dict) -> dict:
     """All inputs passed to filters (matches bayes_ref.inputs whitelist) + fault events; excludes truth and labels."""
     m = sc["model"]
-    return dict(F=m.F.tolist(), H=m.H.tolist(), Q0=m.Q0.tolist(), R0=m.R0.tolist(),
-                P0=m.P0.tolist(), x0_hat=sc["x0_hat"].tolist(), z=sc["z"].tolist(),
-                faults=[dict(t=f["t"], shift=f["shift"], scale=f["scale"]) for f in sc["faults"]])
+    return dict(
+        F=m.F.tolist(),
+        H=m.H.tolist(),
+        Q0=m.Q0.tolist(),
+        R0=m.R0.tolist(),
+        P0=m.P0.tolist(),
+        x0_hat=sc["x0_hat"].tolist(),
+        z=sc["z"].tolist(),
+        faults=[dict(t=f["t"], shift=f["shift"], scale=f["scale"]) for f in sc["faults"]],
+    )
 
 
 def public(sc: dict) -> dict:
@@ -685,10 +895,24 @@ def public(sc: dict) -> dict:
     m = sc["model"]
     spec = {k: v for k, v in sc["spec"].items() if not k.startswith("_")}
     return dict(
-        spec=spec, T=sc["T"], Ts=sc["Ts"], digest=sc["digest"], warnings=sc["warnings"],
-        x0=sc["x0"].tolist(), x0_hat=sc["x0_hat"].tolist(), truth=sc["truth"].tolist(),
-        z=sc["z"].tolist(), base=None if sc["base"] is None else sc["base"][:, :2].tolist(),
-        labels=lab, faults=sc["faults"], composition=sc["composition"],
-        nominal=dict(q=float(m.Q0[2, 2] / TS), r=float(m.R0[0, 0]), sigma_r=SIGMA_R, Ts=TS,
-                     P0_diag=np.diag(m.P0).tolist()),
+        spec=spec,
+        T=sc["T"],
+        Ts=sc["Ts"],
+        digest=sc["digest"],
+        warnings=sc["warnings"],
+        x0=sc["x0"].tolist(),
+        x0_hat=sc["x0_hat"].tolist(),
+        truth=sc["truth"].tolist(),
+        z=sc["z"].tolist(),
+        base=None if sc["base"] is None else sc["base"][:, :2].tolist(),
+        labels=lab,
+        faults=sc["faults"],
+        composition=sc["composition"],
+        nominal=dict(
+            q=float(m.Q0[2, 2] / TS),
+            r=float(m.R0[0, 0]),
+            sigma_r=SIGMA_R,
+            Ts=TS,
+            P0_diag=np.diag(m.P0).tolist(),
+        ),
     )

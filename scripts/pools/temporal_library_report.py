@@ -24,8 +24,11 @@ from native_home_common import read, sha, stats, write  # noqa: E402
 def main():
     plan = read(R.DEV / "plan.json")
     summ = read(R.DEV / "summary.json")["cells"]
-    tim = {(r["cell"], r["method"]): r["median"] for f in ("library.json", "fast.json")
-           for r in read(R.DEV / "timing" / f)["rows"]}
+    tim = {
+        (r["cell"], r["method"]): r["median"]
+        for f in ("library.json", "fast.json")
+        for r in read(R.DEV / "timing" / f)["rows"]
+    }
     rng = np.random.default_rng(R.SEED)
     idx = rng.integers(0, 256, size=(R.NBOOT, 256))
     A, out = {}, {}
@@ -38,8 +41,11 @@ def main():
     # Reference version L
     ref_L = None
     for L in (1, 2):
-        ch = [abs(A[c][f"lib_ref_L{L}"]["armse"] - A[c][f"lib_ref_L{L + 1}"]["armse"])
-              / A[c][f"lib_ref_L{L + 1}"]["armse"] for c in A]
+        ch = [
+            abs(A[c][f"lib_ref_L{L}"]["armse"] - A[c][f"lib_ref_L{L + 1}"]["armse"])
+            / A[c][f"lib_ref_L{L + 1}"]["armse"]
+            for c in A
+        ]
         if max(ch) < 0.005:
             ref_L = L
             break
@@ -47,8 +53,11 @@ def main():
     # Deployable version
     elig = []
     for L in (1, 2):
-        ok = all(A[c][f"lib_deploy_L{L}"]["b1"] is not None
-                 and A[c][f"lib_deploy_L{L}"]["b1"] <= tim[(c, "v10fix_fast")] for c in A)
+        ok = all(
+            A[c][f"lib_deploy_L{L}"]["b1"] is not None
+            and A[c][f"lib_deploy_L{L}"]["b1"] <= tim[(c, "v10fix_fast")]
+            for c in A
+        )
         if ok:
             gm = float(np.exp(np.mean([np.log(A[c][f"lib_deploy_L{L}"]["armse"]) for c in A])))
             elig.append((gm, L))
@@ -61,31 +70,53 @@ def main():
         dm = R.traj_mse(R.load(cell, f"lib_deploy_L{dep_L}")) if dep_L else None
         pairs = {}
         if dm is not None:
-            for name, other in (("lib_minus_known_rep", R.traj_mse(R.load(cell, rep))),
-                                ("v10fix_minus_lib", None)):
+            for name, other in (
+                ("lib_minus_known_rep", R.traj_mse(R.load(cell, rep))),
+                ("v10fix_minus_lib", None),
+            ):
                 if name == "v10fix_minus_lib":
                     dff = R.traj_mse(R.load(cell, "v10fix_fast")) - dm
                 else:
                     dff = dm - other
-                pairs[name] = dict(mean=float(dff.mean()) if np.isfinite(dff).all() else None,
-                                   ci95=R.boot_ci(dff, idx))
-        out[cell] = dict(rows=rows, known_family_representative=rep, known_rep_armse=known,
-                         v10fix_armse=v10, fast_b1=tim[(cell, "v10fix_fast")],
-                         cost_of_unknown_family_rel=(rows[f"lib_deploy_L{dep_L}"]["armse"] / known
-                                                     - 1) if dep_L else None,
-                         pairs=pairs)
-        print(cell, {k: round(v["armse"], 3) for k, v in rows.items()}, "known", round(known, 3),
-              "v10", round(v10, 3), flush=True)
+                pairs[name] = dict(
+                    mean=float(dff.mean()) if np.isfinite(dff).all() else None,
+                    ci95=R.boot_ci(dff, idx),
+                )
+        out[cell] = dict(
+            rows=rows,
+            known_family_representative=rep,
+            known_rep_armse=known,
+            v10fix_armse=v10,
+            fast_b1=tim[(cell, "v10fix_fast")],
+            cost_of_unknown_family_rel=(rows[f"lib_deploy_L{dep_L}"]["armse"] / known - 1)
+            if dep_L
+            else None,
+            pairs=pairs,
+        )
+        print(
+            cell,
+            {k: round(v["armse"], 3) for k, v in rows.items()},
+            "known",
+            round(known, 3),
+            "v10",
+            round(v10, 3),
+            flush=True,
+        )
     frozen = dict(
         deploy=dict(kind="t_lib", level="deploy", L=dep_L),
         ref=dict(kind="t_lib", level="ref", L=ref_L),
         rule=__doc__,
         grids="See policykf.baselines.bayes_ref.temporal.LIB_GRIDS",
-        sources={p: sha(p) for p in (
-            str(R.DEV.parents[3] / "python/policykf/bayes_ref/temporal.py"),
-            str(R.DEV.parents[3] / "python/policykf/bayes_ref/kernels_gsm.py"),
-            str(R.DEV.parents[3] / "python/policykf/bayes_ref/api.py"))},
-        frozen_before_oof_results=True)
+        sources={
+            p: sha(p)
+            for p in (
+                str(R.DEV.parents[3] / "python/policykf/bayes_ref/temporal.py"),
+                str(R.DEV.parents[3] / "python/policykf/bayes_ref/kernels_gsm.py"),
+                str(R.DEV.parents[3] / "python/policykf/bayes_ref/api.py"),
+            )
+        },
+        frozen_before_oof_results=True,
+    )
     write(R.DEV / "library-summary.json", dict(cells=out, frozen=frozen))
     write(R.DEV / "library-frozen.json", frozen)
     print("frozen", frozen["deploy"], frozen["ref"], sha(R.DEV / "library-frozen.json"))

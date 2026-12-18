@@ -1,4 +1,5 @@
 """Register the O-library in this process only; reuses original scheduling, random chunking, turn windows, and truth recursion."""
+
 import csv
 import json
 import os
@@ -18,9 +19,19 @@ OUT = ROOT / "derived" / ("o-pool" if FORMAL else "o-pool-preview")
 preview.ROOT = preview.U678 = preview.OUT = OUT
 preview.SCRATCH = OUT / "scratch"
 generate.N = N = 1000 if FORMAL else 16
-O = {key.split("_")[0]: generate.OOF_CONDITIONS[key] for key in (
-    "O1a_t_meas_nu3", "O1b_t_nu15_proc_t3", "O2a_corr07", "O2b_corr095",
-    "O3a_turn_mild", "O3b_turn_hard", "O4a_range_R_mild", "O4b_range_R_strong")}
+O = {
+    key.split("_")[0]: generate.OOF_CONDITIONS[key]
+    for key in (
+        "O1a_t_meas_nu3",
+        "O1b_t_nu15_proc_t3",
+        "O2a_corr07",
+        "O2b_corr095",
+        "O3a_turn_mild",
+        "O3b_turn_hard",
+        "O4a_range_R_mild",
+        "O4b_range_R_strong",
+    )
+}
 base.LIB["O"] = tuple(O)
 NEW = {kind + "-O": dict(kind=kind, library="O") for kind in ("U6_chain", "U7_stack", "U8_onoff")}
 ALL = {**generate.CONDITIONS, **base.CONDITIONS, **NEW}
@@ -46,11 +57,11 @@ def chunk(condition, T, B, rng, model):
         gate, c = gates[name], O[name]
         # Take only the first correlated base from the library when simultaneous; multiply all independent contamination variance scales.
         use = gate if name == "O2a" else gate & ~gates["O2a"]
-        corr = np.array([[1., c["rho"]], [c["rho"], 1.]])
+        corr = np.array([[1.0, c["rho"]], [c["rho"], 1.0]])
         Lc = np.linalg.cholesky(s[:, None] * corr * s[None, :])
         v[use] = (v[use] / s) @ Lc.T
         contam = rng.random(gate.sum()) < c["p"]
-        r[gate] *= np.where(contam, c["kappa"], 1.)[:, None]
+        r[gate] *= np.where(contam, c["kappa"], 1.0)[:, None]
 
     omega = base.turn_rates(gates["O3a"], O["O3a"], T, rng)
     omega += base.turn_rates(gates["O3b"], O["O3b"], T, rng)
@@ -62,8 +73,14 @@ def chunk(condition, T, B, rng, model):
         r[gate] *= sc[:, None] ** 2
     z = x_true @ model.H.T + v * np.sqrt(r)
     x0_hat = model.x0[None] + rng.standard_normal((B, model.nx)) @ np.linalg.cholesky(model.P0).T
-    return dict(x_true=x_true, z=z, x0_hat=x0_hat, label_active=active,
-                label_selected=selected, label_turn=turns)
+    return dict(
+        x_true=x_true,
+        z=z,
+        x0_hat=x0_hat,
+        label_active=active,
+        label_selected=selected,
+        label_turn=turns,
+    )
 
 
 def work(cell):
@@ -88,8 +105,10 @@ def audit(cell):
         assert selected.shape == (N, len(O)) and active.shape == (N, T, len(O))
         assert selected.dtype == active.dtype == turn.dtype == bool and turn.shape == (N, T)
         assert not (active & ~selected[:, None]).any()
-        assert not (turn & ~(active[:, :, names.index("O3a")] | active[:, :, names.index("O3b")])).any()
-        for key, shape in (("x_true", (N,T,4)), ("z", (N,T,2)), ("x0_hat", (N,4))):
+        assert not (
+            turn & ~(active[:, :, names.index("O3a")] | active[:, :, names.index("O3b")])
+        ).any()
+        for key, shape in (("x_true", (N, T, 4)), ("z", (N, T, 2)), ("x0_hat", (N, 4))):
             arr = f[key]
             assert arr.shape == shape and np.isfinite(arr).all()
     counts, simultaneous = selected.sum(1), active.sum(2)
@@ -101,9 +120,16 @@ def audit(cell):
     else:
         assert (counts == 6).all() and simultaneous.max() <= 4
     print(cell, "O-only", N, "selected", selected.sum(), "active_steps", active.sum())
-    return [dict(cell=cell, mechanism=k, selected=int(selected[:, j].sum()),
-                 ever_active=int(active[:, :, j].any(1).sum()), active_steps=int(active[:, :, j].sum()))
-            for j, k in enumerate(names)]
+    return [
+        dict(
+            cell=cell,
+            mechanism=k,
+            selected=int(selected[:, j].sum()),
+            ever_active=int(active[:, :, j].any(1).sum()),
+            active_steps=int(active[:, :, j].sum()),
+        )
+        for j, k in enumerate(names)
+    ]
 
 
 if __name__ == "__main__":

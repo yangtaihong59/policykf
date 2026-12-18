@@ -57,7 +57,11 @@ INPUT_SHA = "5bfb6912a9bbc351c9bb001dd2644a3b6830a5136ffeff12cbae4c5173f24427"
 
 # Toolchain prefix (bin/arm-none-eabi-gcc, include/newlib, lib/arm-none-eabi/newlib, bin/qemu-system-arm).
 # Unset: arm-none-eabi-gcc and qemu-system-arm come from PATH, with the compiler's own Newlib.
-TOOLS = Path(os.environ["POLICYKF_MCU_TOOLS"]).expanduser() if os.environ.get("POLICYKF_MCU_TOOLS") else None
+TOOLS = (
+    Path(os.environ["POLICYKF_MCU_TOOLS"]).expanduser()
+    if os.environ.get("POLICYKF_MCU_TOOLS")
+    else None
+)
 DEPS = env_path("POLICYKF_MCU_DEPS", BUILD / "deps")  # filled by ../scripts/fetch_deps.sh
 USB = DEPS / "tinyusb-0.18.0/src"
 ST_H7 = DEPS / "cmsis-device-h7-1.10.5"
@@ -106,7 +110,12 @@ ARM_M7 = [
     "-mfloat-abi=hard",
     "-mfpu=fpv5-d16",
     *(
-        ["-isystem", TOOLS / "include/newlib", "-L", TOOLS / "lib/arm-none-eabi/newlib/thumb/v7e-m+dp/hard"]
+        [
+            "-isystem",
+            TOOLS / "include/newlib",
+            "-L",
+            TOOLS / "lib/arm-none-eabi/newlib/thumb/v7e-m+dp/hard",
+        ]
         if TOOLS
         else []
     ),
@@ -118,7 +127,12 @@ ARM_M4 = [
     "-mfloat-abi=hard",
     "-mfpu=fpv4-sp-d16",
     *(
-        ["-isystem", TOOLS / "include/newlib", "-L", TOOLS / "lib/arm-none-eabi/newlib/thumb/v7e-m+fp/hard"]
+        [
+            "-isystem",
+            TOOLS / "include/newlib",
+            "-L",
+            TOOLS / "lib/arm-none-eabi/newlib/thumb/v7e-m+fp/hard",
+        ]
         if TOOLS
         else []
     ),
@@ -223,10 +237,26 @@ def load_catalog() -> tuple[list[dict], dict[str, list[dict]]]:
 
     mb_cases = [
         dict(name="KF", c_method="KF", mb_kind=0, par=[], mb_vals=[0, 0, 0, 0]),
-        dict(name="OIKF-tuned", c_method=None, mb_kind=1, par=[], mb_vals=mb_home_vals["OIKF-tuned"]),
-        dict(name="MCKF-tuned", c_method=None, mb_kind=3, par=[], mb_vals=mb_home_vals["MCKF-tuned"]),
-        dict(name="OIKF-default", c_method=None, mb_kind=1, par=[], mb_vals=mb_home_vals["OIKF-default"]),
-        dict(name="MCKF-default", c_method=None, mb_kind=3, par=[], mb_vals=mb_home_vals["MCKF-default"]),
+        dict(
+            name="OIKF-tuned", c_method=None, mb_kind=1, par=[], mb_vals=mb_home_vals["OIKF-tuned"]
+        ),
+        dict(
+            name="MCKF-tuned", c_method=None, mb_kind=3, par=[], mb_vals=mb_home_vals["MCKF-tuned"]
+        ),
+        dict(
+            name="OIKF-default",
+            c_method=None,
+            mb_kind=1,
+            par=[],
+            mb_vals=mb_home_vals["OIKF-default"],
+        ),
+        dict(
+            name="MCKF-default",
+            c_method=None,
+            mb_kind=3,
+            par=[],
+            mb_vals=mb_home_vals["MCKF-default"],
+        ),
     ]
 
     # 3. 18 tuned VB configs from all-conditions.csv cross-checked with tuned-timing.csv
@@ -249,7 +279,9 @@ def load_catalog() -> tuple[list[dict], dict[str, list[dict]]]:
         order = PAR_ORDER[c_method]
         assert set(p_norm.keys()) == set(order), (tag, p_norm.keys(), order)
         par = [p_norm[k] for k in order]
-        entry = dict(name=tag, c_method=c_method, mb_kind=0, par=par, mb_vals=[0, 0, 0, 0], params=params)
+        entry = dict(
+            name=tag, c_method=c_method, mb_kind=0, par=par, mb_vals=[0, 0, 0, 0], params=params
+        )
         if tag == "SWRKF@YH21":
             swrkf_cases.append(entry)
         else:
@@ -270,7 +302,9 @@ def write_generated_c(gen_dir: Path, tracks: list[dict], groups: dict[str, list[
         lines.append(f"static const real_t z{i}[][2] = {{")
         lines.extend(f"    {{{literals(pt)}}}," for pt in tr["z"])
         lines.append("};\n")
-        entries.append(f'    {{{json.dumps(tr["name"])}, {tr["steps"]}, {{{literals(tr["model"])}}}, z{i}}},')
+        entries.append(
+            f"    {{{json.dumps(tr['name'])}, {tr['steps']}, {{{literals(tr['model'])}}}, z{i}}},"
+        )
     lines.extend(["const trajectory_t trajectories[4] = {", *entries, "};\n"])
     (gen_dir / "inputs.c").write_text("\n".join(lines))
 
@@ -281,8 +315,8 @@ def write_generated_c(gen_dir: Path, tracks: list[dict], groups: dict[str, list[
             cm = json.dumps(it["c_method"]) if it["c_method"] else "0"
             par_padded = list(it["par"]) + [0.0] * (8 - len(it["par"]))
             clines.append(
-                f'    {{{json.dumps(it["name"])}, {cm}, {it["mb_kind"]}, {len(it["par"])}, '
-                f'{{{literals(par_padded)}}}, {{{literals(it["mb_vals"])}}}}},'
+                f"    {{{json.dumps(it['name'])}, {cm}, {it['mb_kind']}, {len(it['par'])}, "
+                f"{{{literals(par_padded)}}}, {{{literals(it['mb_vals'])}}}}},"
             )
         clines.extend(["};", "const unsigned case_count = sizeof(cases) / sizeof(cases[0]);", ""])
         (gen_dir / f"cases_{gname}.c").write_text("\n".join(clines))
@@ -291,7 +325,9 @@ def write_generated_c(gen_dir: Path, tracks: list[dict], groups: dict[str, list[
         json.dumps(
             {
                 "input_sha256": INPUT_SHA,
-                "tracks": [{"family": t["family"], "name": t["name"], "steps": t["steps"]} for t in tracks],
+                "tracks": [
+                    {"family": t["family"], "name": t["name"], "steps": t["steps"]} for t in tracks
+                ],
                 "groups": groups,
             },
             indent=2,
@@ -313,6 +349,7 @@ def compile_one(compiler: list, opts: list, folder: Path, src: Path, name: str =
 
 
 # -------------------- H743PRO v5 (FP64 -O3) --------------------
+
 
 def h743_flags(tag: str, opt: str = "O3") -> list:
     return [
@@ -347,8 +384,7 @@ def h743_link(elf: Path, objects: list[Path], board: bool) -> None:
     alias = elf.with_suffix(".ld")
     axi = "0x24000000" if board else "0x20100000"
     alias.write_text(
-        f"MEMORY {{ AXI (rw) : ORIGIN = {axi}, LENGTH = 512K }}\n"
-        'REGION_ALIAS("NET", FLASH);\n'
+        f'MEMORY {{ AXI (rw) : ORIGIN = {axi}, LENGTH = 512K }}\nREGION_ALIAS("NET", FLASH);\n'
     )
     with elf.with_suffix(".size").open("w") as log:
         run(
@@ -415,11 +451,19 @@ def h743_check_disassembly(dis: str, name: str) -> None:
     reset = body("Reset_Handler")
     early = "".join(
         body(fn)
-        for fn in ("power_on", "early_boot", "stop_interrupts", "__NVIC_SystemReset", "boot_fault", "delay")
+        for fn in (
+            "power_on",
+            "early_boot",
+            "stop_interrupts",
+            "__NVIC_SystemReset",
+            "boot_fault",
+            "delay",
+        )
     )
     if (
         re.search(r"\tv[a-z]", early + reset)
-        or set(re.findall(r"\tbl\s+\w+ <(.*?)>", early)) - {"stop_interrupts", "__NVIC_SystemReset", "delay"}
+        or set(re.findall(r"\tbl\s+\w+ <(.*?)>", early))
+        - {"stop_interrupts", "__NVIC_SystemReset", "delay"}
         or not re.search(r"0xf00000.*?str.*?dsb.*?isb.*?<__wrap_main>", reset, re.S)
         or "e000ed88" not in body("fault")
     ):
@@ -493,7 +537,9 @@ def verify_trace_and_diag(
                     if diag_crc_stream is not None:
                         (got_crc,) = struct.unpack_from("<I", diag_crc_stream, step_count * 4)
                         if got_crc != crc:
-                            raise ValueError(f"{tag} {item['name']} {tr['name']} step {step_count}: CRC mismatch")
+                            raise ValueError(
+                                f"{tag} {item['name']} {tr['name']} step {step_count}: CRC mismatch"
+                            )
                     step_count += 1
                     if st_rc != 0:
                         status_str = "NONFINITE"
@@ -503,7 +549,9 @@ def verify_trace_and_diag(
     if offset != len(trace_bytes):
         raise ValueError(f"{tag}: trace length mismatch {offset} vs {len(trace_bytes)}")
     if diag_crc_stream is not None and 4 * step_count != len(diag_crc_stream):
-        raise ValueError(f"{tag}: diag crc stream length mismatch {4 * step_count} vs {len(diag_crc_stream)}")
+        raise ValueError(
+            f"{tag}: diag crc stream length mismatch {4 * step_count} vs {len(diag_crc_stream)}"
+        )
 
     actual = list(csv.reader(lines[1:-2]))
     if len(actual) != len(rows):
@@ -552,17 +600,29 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         dwc / "dwc2_common.c",
     ]
     with ThreadPoolExecutor(8) as pool:
-        platform_objs = list(pool.map(lambda s: compile_one(ARM_M7, plat_opts, plat_dir, s), plat_srcs))
+        platform_objs = list(
+            pool.map(lambda s: compile_one(ARM_M7, plat_opts, plat_dir, s), plat_srcs)
+        )
 
-    diag_res_o = compile_one(ARM_M7, [*plat_opts, "-DQEMU_DIAGNOSTIC"], plat_dir, H743_DIR / "result.c", "result_diag")
-    trace_wt_o = compile_one(ARM_M7, [*plat_opts, "-DTRACE_ONLY"], plat_dir, H743_DIR / "weights.c", "weights_trace")
+    diag_res_o = compile_one(
+        ARM_M7, [*plat_opts, "-DQEMU_DIAGNOSTIC"], plat_dir, H743_DIR / "result.c", "result_diag"
+    )
+    trace_wt_o = compile_one(
+        ARM_M7, [*plat_opts, "-DTRACE_ONLY"], plat_dir, H743_DIR / "weights.c", "weights_trace"
+    )
     wt_o = plat_dir / "weights.o"
 
     # 2. Core classic objects compiled once at -O3 FP64 (-DSWRKF_LMAX=16)
     core_dir = out / "core"
     core_dir.mkdir(exist_ok=True)
     core_opts = h743_flags("fp64-O3", opt="O3")
-    core_srcs = [*CORE_SRCS, H753_DIR / "startup.S", H743_DIR / "power.S", gen_dir / "inputs.c", SRC / "classic_trace.c"]
+    core_srcs = [
+        *CORE_SRCS,
+        H753_DIR / "startup.S",
+        H743_DIR / "power.S",
+        gen_dir / "inputs.c",
+        SRC / "classic_trace.c",
+    ]
     with ThreadPoolExecutor(8) as pool:
         core_objs = list(pool.map(lambda s: compile_one(ARM_M7, core_opts, core_dir, s), core_srcs))
     common_objs = [o for o in core_objs if o.stem not in ("classic_trace", "power")]
@@ -573,8 +633,17 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
     # 3. Smoke image
     smoke_dir = out / "smoke"
     smoke_dir.mkdir(exist_ok=True)
-    smoke_opts = [*h743_flags("smoke", opt="O2"), "-DSTM32H743xx", "-isystem", CORE, "-isystem", ST_H7 / "Include"]
-    smoke_qemu_o = compile_one(ARM_M7, [*smoke_opts, "-DQEMU"], smoke_dir, H743_DIR / "smoke.c", "smoke_qemu")
+    smoke_opts = [
+        *h743_flags("smoke", opt="O2"),
+        "-DSTM32H743xx",
+        "-isystem",
+        CORE,
+        "-isystem",
+        ST_H7 / "Include",
+    ]
+    smoke_qemu_o = compile_one(
+        ARM_M7, [*smoke_opts, "-DQEMU"], smoke_dir, H743_DIR / "smoke.c", "smoke_qemu"
+    )
     with (smoke_dir / "test.size").open("w") as log:
         run(
             [
@@ -599,7 +668,11 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
 
     smoke_main_o = compile_one(ARM_M7, smoke_opts, smoke_dir, H743_DIR / "smoke.c", "smoke")
     smoke_bench_o = compile_one(ARM_M7, smoke_opts, smoke_dir, SRC / "h743_bench.c", "smoke_bench")
-    h743_link(smoke_dir / "all.elf", [startup_o, power_o, smoke_main_o, smoke_bench_o, *platform_objs], board=True)
+    h743_link(
+        smoke_dir / "all.elf",
+        [startup_o, power_o, smoke_main_o, smoke_bench_o, *platform_objs],
+        board=True,
+    )
     run(["arm-none-eabi-objcopy", "-O", "binary", smoke_dir / "all.elf", smoke_dir / "all.bin"])
     smoke_mem = h743_check_layout(smoke_dir / "all.elf", smoke_dir / "all.bin")
     with (smoke_dir / "all.dis").open("w") as log:
@@ -620,10 +693,16 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         opts = h743_flags(tag, opt="O3")
         cases_o = compile_one(ARM_M7, opts, folder, gen_dir / f"cases_{gname}.c", "cases")
         bench_o = compile_one(ARM_M7, opts, folder, SRC / "h743_bench.c", "bench")
-        diag_bench_o = compile_one(ARM_M7, [*opts, "-DQEMU_DIAGNOSTIC"], folder, SRC / "h743_bench.c", "bench_diag")
+        diag_bench_o = compile_one(
+            ARM_M7, [*opts, "-DQEMU_DIAGNOSTIC"], folder, SRC / "h743_bench.c", "bench_diag"
+        )
 
         # Board ELF + BIN + layout + disassembly
-        h743_link(folder / "all.elf", [*common_objs, cases_o, bench_o, power_o, *platform_objs], board=True)
+        h743_link(
+            folder / "all.elf",
+            [*common_objs, cases_o, bench_o, power_o, *platform_objs],
+            board=True,
+        )
         run(["arm-none-eabi-objcopy", "-O", "binary", folder / "all.elf", folder / "all.bin"])
         mem = h743_check_layout(folder / "all.elf", folder / "all.bin")
         with (folder / "all.dis").open("w") as log:
@@ -635,7 +714,11 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         with (folder / "qemu.bin").open("wb") as log:
             run([*QEMU_M7, folder / "trace.elf"], stdout=log, timeout=300)
 
-        h743_link(folder / "diag.elf", [*common_objs, cases_o, diag_bench_o, diag_res_o, wt_o], board=False)
+        h743_link(
+            folder / "diag.elf",
+            [*common_objs, cases_o, diag_bench_o, diag_res_o, wt_o],
+            board=False,
+        )
         with (folder / "diag.log").open("wb") as log:
             run([*QEMU_M7, folder / "diag.elf"], stderr=log, timeout=300)
 
@@ -651,11 +734,22 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         ok_n = sum(r[4] == "OK" for r in rows)
         ec_n = sum(r[4] == "ECONFIG" for r in rows)
         nf_n = sum(r[4] == "NONFINITE" for r in rows)
-        mem.update(image=tag, rows=len(rows), steps=steps, stack_free=stack_free, ok=ok_n, econfig=ec_n, nonfinite=nf_n)
+        mem.update(
+            image=tag,
+            rows=len(rows),
+            steps=steps,
+            stack_free=stack_free,
+            ok=ok_n,
+            econfig=ec_n,
+            nonfinite=nf_n,
+        )
         mem_rows.append(mem)
         expected_rows.extend(rows)
         image_order.append((tag, folder / "all.bin", len(rows), est_secs[gname]))
-        print(f"[H743] {tag:15s}: Flash={mem['flash']:7d} DTCM={mem['dtcm']:6d} stack_free={stack_free:5d} rows={len(rows)} (OK={ok_n} EC={ec_n} NF={nf_n}) steps={steps} PASS", flush=True)
+        print(
+            f"[H743] {tag:15s}: Flash={mem['flash']:7d} DTCM={mem['dtcm']:6d} stack_free={stack_free:5d} rows={len(rows)} (OK={ok_n} EC={ec_n} NF={nf_n}) steps={steps} PASS",
+            flush=True,
+        )
 
     # 5. Package kit-h743pro-v5.tar.gz (deduplicated 1 KiB blocks, same layout as v4/v4b)
     expected_path = kit / "expected.csv"
@@ -746,6 +840,7 @@ def build_h743(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
 
 
 # -------------------- F411c (FP32 -O3) --------------------
+
 
 def f411_flags(tag: str) -> list:
     return [
@@ -854,7 +949,9 @@ def build_f411(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
             and reset & 1
             and 0x08000000 < reset < 0x08000000 + len(raw)
         ):
-            raise ValueError(f"F411 layout/roundtrip error {tag}: len={len(raw)} sp={hex(sp)} reset={hex(reset)}")
+            raise ValueError(
+                f"F411 layout/roundtrip error {tag}: len={len(raw)} sp={hex(sp)} reset={hex(reset)}"
+            )
 
         dis = subprocess.check_output(["arm-none-eabi-objdump", "-d", elf], text=True)
         (folder / "board.dis").write_text(dis)
@@ -871,8 +968,12 @@ def build_f411(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
             run([*QEMU_M4, trace_elf], stdout=bout, stderr=berr, timeout=300)
 
         diag_objs = [
-            compile_one(ARM_M4, [*opts, "-DQEMU_DIAGNOSTIC"], folder, SRC / "f411_bench.c", "diag_bench"),
-            compile_one(ARM_M4, [*opts, "-DQEMU_DIAGNOSTIC"], folder, F411_DIR / "result.c", "diag_result"),
+            compile_one(
+                ARM_M4, [*opts, "-DQEMU_DIAGNOSTIC"], folder, SRC / "f411_bench.c", "diag_bench"
+            ),
+            compile_one(
+                ARM_M4, [*opts, "-DQEMU_DIAGNOSTIC"], folder, F411_DIR / "result.c", "diag_result"
+            ),
         ]
         diag_elf = f411_link(folder, "diag", [*common_objs, cases_o, *diag_objs])
         with (folder / "diag.bin").open("wb") as bout, (folder / "diag.log").open("wb") as berr:
@@ -907,7 +1008,10 @@ def build_f411(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         mem_rows.append(mem)
         expected_rows.extend(rows)
         images_meta[tag] = dict(rows=len(rows), hex=sha256(hexfile), bin=sha256(binary))
-        print(f"[F411] {tag:15s}: Flash={len(raw):7d} RAM={static_ram:6d} free={mem['ram_free']:6d} stack_free={stack_free:5d} rows={len(rows)} (OK={ok_n} EC={ec_n} NF={nf_n}) steps={steps} PASS", flush=True)
+        print(
+            f"[F411] {tag:15s}: Flash={len(raw):7d} RAM={static_ram:6d} free={mem['ram_free']:6d} stack_free={stack_free:5d} rows={len(rows)} (OK={ok_n} EC={ec_n} NF={nf_n}) steps={steps} PASS",
+            flush=True,
+        )
 
     # Package kit-f411c.tar.gz
     expected_path = kit / "expected.csv"
@@ -925,7 +1029,10 @@ def build_f411(gen_dir: Path, tracks: list[dict], groups: dict[str, list[dict]])
         *([TOOLS / "share/doc/libnewlib-arm-none-eabi/copyright"] if TOOLS else []),
         Path("/usr/share/doc/libnewlib-arm-none-eabi/copyright"),
     ]
-    newlib_notice = next((p.read_text() for p in newlib_candidates if p.is_file()), "See system Newlib license notice.\n")
+    newlib_notice = next(
+        (p.read_text() for p in newlib_candidates if p.is_file()),
+        "See system Newlib license notice.\n",
+    )
     (kit / "LICENSES.txt").write_text("Newlib\n" + newlib_notice)
 
     tgz_name = "kit-f411c.tar.gz"

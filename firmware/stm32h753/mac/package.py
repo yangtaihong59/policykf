@@ -70,10 +70,7 @@ def expected(tag: str) -> list[list]:
                 raise ValueError((tag, name, track, init))
             if not init:
                 end = offset + steps * stride
-                if any(
-                    struct.unpack_from("<i", data, i)[0]
-                    for i in range(offset, end, stride)
-                ):
+                if any(struct.unpack_from("<i", data, i)[0] for i in range(offset, end, stride)):
                     raise ValueError((tag, name, track))
                 offset = end
             rows.append(

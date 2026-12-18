@@ -66,16 +66,10 @@ def diagnostics(cpu: int, sibling: int | None, archive_bin: Path) -> None:
                         "--tag",
                         tag,
                     ]
-                    rec = next(
-                        csv.DictReader(
-                            io.StringIO(subprocess.check_output(cmd, text=True))
-                        )
-                    )
+                    rec = next(csv.DictReader(io.StringIO(subprocess.check_output(cmd, text=True))))
                     step = list(map(float, rec["runs_ns_per_step"].split(";")[2:]))
                     assert (
-                        rec["traj"] == data[i][0]
-                        and rec["build"] == "O2-fp64"
-                        and len(step) == 7
+                        rec["traj"] == data[i][0] and rec["build"] == "O2-fp64" and len(step) == 7
                     )
                     rows.append(
                         dict(
@@ -93,9 +87,7 @@ def diagnostics(cpu: int, sibling: int | None, archive_bin: Path) -> None:
                 post = measure.sample(0.5)
                 ok = measure.pass_gate(during, True) and measure.pass_gate(post)
                 for row in rows:
-                    row.update(
-                        accepted=ok, gate=gate, pre=pre, during=during, post=post
-                    )
+                    row.update(accepted=ok, gate=gate, pre=pre, during=during, post=post)
                     if writer is None:
                         writer = csv.DictWriter(output, fieldnames=list(row))
                         writer.writeheader()
@@ -103,13 +95,12 @@ def diagnostics(cpu: int, sibling: int | None, archive_bin: Path) -> None:
                 output.flush()
                 print(utc, i, ok, during, flush=True)
                 if ok:
-                    assert all(
-                        len({r["final"] for r in rows if r["tag"] == t}) == 1
-                        for t in tags
-                    )
+                    assert all(len({r["final"] for r in rows if r["tag"] == t}) == 1 for t in tags)
                     break
             else:
-                raise TimeoutError(f"Diagnostic timed out waiting for clean load window at traj {i}")
+                raise TimeoutError(
+                    f"Diagnostic timed out waiting for clean load window at traj {i}"
+                )
 
 
 if __name__ == "__main__":

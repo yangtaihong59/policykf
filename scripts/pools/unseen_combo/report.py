@@ -1,4 +1,5 @@
 """Aggregate only the current preview shards; historical references come only from P3's per-cell summary table."""
+
 import csv
 import json
 import os
@@ -32,8 +33,17 @@ def reduce_cell(cell, T, out=OUT, errors=None):
         if "-A_T" in cell and (kind == "vb" or src in agg.pk3(64)):
             # Apply the same ARMSE definition with n=1 per trajectory.
             by_track[src] = np.sqrt(arrays["err"]).mean(axis=1)
-        rows.append(dict(cell=cell, src=src, n=N, T=T, armse_m=m["armse_m"],
-                         n_nonfinite=m["n_nonfinite"], n_divergent=m["n_divergent"]))
+        rows.append(
+            dict(
+                cell=cell,
+                src=src,
+                n=N,
+                T=T,
+                armse_m=m["armse_m"],
+                n_nonfinite=m["n_nonfinite"],
+                n_divergent=m["n_divergent"],
+            )
+        )
 
     for c in VB:
         key = c["id"].replace("@", "-").replace(":", "_")
@@ -91,8 +101,9 @@ def comparison(preview):
                 row = dict(cell=cell, n=1000, T=int(cell.rsplit("_T", 1)[1]), best54=r["best54"])
                 row.update({k: float(r[k]) for k in columns})
                 rows.append(ratios(row))
-    return sorted(rows, key=lambda r: (r["T"], r["cell"].startswith("OOFC-"),
-                                       r["cell"].split("-", 1)[1]))
+    return sorted(
+        rows, key=lambda r: (r["T"], r["cell"].startswith("OOFC-"), r["cell"].split("-", 1)[1])
+    )
 
 
 if __name__ == "__main__":

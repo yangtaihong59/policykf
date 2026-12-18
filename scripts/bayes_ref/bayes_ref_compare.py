@@ -45,9 +45,12 @@ SEED = 20260929
 
 
 def _cat(parts):
-    return {k: np.concatenate([p[k] for p in parts]).astype(np.float64)
-            if parts[0][k].dtype.kind == "f" else np.concatenate([p[k] for p in parts])
-            for k in KEYS}
+    return {
+        k: np.concatenate([p[k] for p in parts]).astype(np.float64)
+        if parts[0][k].dtype.kind == "f"
+        else np.concatenate([p[k] for p in parts])
+        for k in KEYS
+    }
 
 
 def load_chunks(d: Path):
@@ -73,8 +76,10 @@ def load_fast(home: str, name: str, man: list[dict]) -> dict:
                 parts.append({k: a[k] for k in KEYS})
         d = _cat(parts)
     elif home in OLD:
-        rows = sorted((read(p) for p in (DEFAULTS / OLD[home] / name).glob("*.json")),
-                      key=lambda r: r["start"])
+        rows = sorted(
+            (read(p) for p in (DEFAULTS / OLD[home] / name).glob("*.json")),
+            key=lambda r: r["start"],
+        )
         ids = [i for r in rows for i in r["input_ids"]]
         want = [f"selection-{OLD[home]}-{i:04d}" for i in range(1, n + 1)]
         if ids != want:
@@ -131,14 +136,18 @@ def pair(fd, rd, fb, rb):
         mse_f_v, mse_r_v = float(np.mean(fd["err2_vel"])), float(np.mean(rd["err2_vel"]))
     dr = f_r - r_r
     return dict(
-        armse_diff=sf["armse"] - sr["armse"], armse_diff_ci95=ci(f_arm - r_arm),
+        armse_diff=sf["armse"] - sr["armse"],
+        armse_diff_ci95=ci(f_arm - r_arm),
         rmse_mean_diff=float(np.mean(dr)) if np.isfinite(dr).all() else None,
         rmse_mean_diff_ci95=ci(f_rm - r_rm),
         frac_traj_fast_better=float(np.mean(dr < 0)),
-        mse_pos_fast=mse_f_p, mse_pos_ref=mse_r_p,
+        mse_pos_fast=mse_f_p,
+        mse_pos_ref=mse_r_p,
         excess_share_pos=(mse_f_p - mse_r_p) / mse_f_p,
-        mse_vel_fast=mse_f_v, mse_vel_ref=mse_r_v,
-        excess_share_vel=(mse_f_v - mse_r_v) / mse_f_v)
+        mse_vel_fast=mse_f_v,
+        mse_vel_ref=mse_r_v,
+        excess_share_vel=(mse_f_v - mse_r_v) / mse_f_v,
+    )
 
 
 def cmd_sel():
@@ -162,27 +171,33 @@ def cmd_sel():
             data[f] = load_fast(home, f, man)
             roles[f] = "Fast"
         boots = {k: boot_curves(v, W) for k, v in data.items()}
-        rows = {k: dict(role=roles[k], cpu_seconds_per_traj=secs.get(k), **stats(v))
-                for k, v in data.items()}
+        rows = {
+            k: dict(role=roles[k], cpu_seconds_per_traj=secs.get(k), **stats(v))
+            for k, v in data.items()
+        }
         pairs = {}
         for f in FAST:
             for c in cfgs:
                 if c["role"] in ("baseline", "R-gen-linear"):
                     continue
-                pairs[f"{f}__vs__{c['id']}"] = pair(data[f], data[c["id"]], boots[f],
-                                                     boots[c["id"]])
+                pairs[f"{f}__vs__{c['id']}"] = pair(
+                    data[f], data[c["id"]], boots[f], boots[c["id"]]
+                )
         out["homes"][home] = dict(rows=rows, pairs=pairs)
         print(home, "done", flush=True)
         lines.append(f"### {home}\n")
-        lines.append("| Method | Role | ARMSE | Median | Mean | P95 | Div | NonFin | ANEES "
-                     "| CPU s/traj |")
+        lines.append(
+            "| Method | Role | ARMSE | Median | Mean | P95 | Div | NonFin | ANEES | CPU s/traj |"
+        )
         lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for k, r in rows.items():
             an = f"{r['anees']:.3f}" if r["anees"] is not None else "—"
             cs = f"{r['cpu_seconds_per_traj']:.2f}" if r["cpu_seconds_per_traj"] else "—"
-            lines.append(f"| {k} | {r['role']} | {r['armse']:.3f} | {r['rmse_median']:.3f} | "
-                         f"{r['rmse_mean']:.3f} | {r['rmse_p95']:.3f} | {r['n_divergent']} | "
-                         f"{r['n_nonfinite']} | {an} | {cs} |")
+            lines.append(
+                f"| {k} | {r['role']} | {r['armse']:.3f} | {r['rmse_median']:.3f} | "
+                f"{r['rmse_mean']:.3f} | {r['rmse_p95']:.3f} | {r['n_divergent']} | "
+                f"{r['n_nonfinite']} | {an} | {cs} |"
+            )
         lines.append("")
     write(SEL / "summary.json", out)
     (SEL / "tables.md").write_text("\n".join(lines) + "\n")
@@ -190,32 +205,42 @@ def cmd_sel():
 
 def cmd_breadth():
     plan = read(BRD / "plan.json")
-    out = dict(label="Historical dev data diagnostic (used in PolicyKF design iteration, not confirmatory)", n_boot=NBOOT,
-               conditions={})
-    lines = ["| Condition | Nominal KF | R-prior L3 | R-prior L1 | v10fix | shared | v10fix-R-prior L3 "
-             "[95%] | Excess MSE share (pos) |", "|---|---:|---:|---:|---:|---:|---|---:|"]
+    out = dict(
+        label="Historical dev data diagnostic (used in PolicyKF design iteration, not confirmatory)",
+        n_boot=NBOOT,
+        conditions={},
+    )
+    lines = [
+        "| Condition | Nominal KF | R-prior L3 | R-prior L1 | v10fix | shared | v10fix-R-prior L3 "
+        "[95%] | Excess MSE share (pos) |",
+        "|---|---:|---:|---:|---:|---:|---|---:|",
+    ]
     for cname in plan["conditions"]:
-        data = {c["id"]: load_chunks(BRD / "results" / cname / c["id"])
-                for c in plan["configs"]}
+        data = {c["id"]: load_chunks(BRD / "results" / cname / c["id"]) for c in plan["configs"]}
         for f in ("v10fix_fast", "shared_fast11"):
             with np.load(resource_path(BRD / "fast" / cname / f"{f}.npz")) as a:
-                data[f] = {k: (a[k].astype(np.float64) if a[k].dtype.kind == "f" else a[k])
-                           for k in KEYS}
+                data[f] = {
+                    k: (a[k].astype(np.float64) if a[k].dtype.kind == "f" else a[k]) for k in KEYS
+                }
         W = boot_weights(len(data["kf_nominal"]["err2_pos"]))
         boots = {k: boot_curves(v, W) for k, v in data.items()}
         rows = {k: stats(v) for k, v in data.items()}
-        pairs = {f"{f}__vs__{r}": pair(data[f], data[r], boots[f], boots[r])
-                 for f in ("v10fix_fast", "shared_fast11")
-                 for r in ("rprior_p5k5_L3", "rprior_p5k5_L1")}
+        pairs = {
+            f"{f}__vs__{r}": pair(data[f], data[r], boots[f], boots[r])
+            for f in ("v10fix_fast", "shared_fast11")
+            for r in ("rprior_p5k5_L3", "rprior_p5k5_L1")
+        }
         out["conditions"][cname] = dict(rows=rows, pairs=pairs)
         p = pairs["v10fix_fast__vs__rprior_p5k5_L3"]
         c95 = p["armse_diff_ci95"]
         cs = f"[{c95[0]:.2f}, {c95[1]:.2f}]" if c95[0] is not None else "[has non-finite]"
-        lines.append(f"| {cname} | {rows['kf_nominal']['armse']:.2f} | "
-                     f"{rows['rprior_p5k5_L3']['armse']:.2f} | "
-                     f"{rows['rprior_p5k5_L1']['armse']:.2f}"
-                     f" | {rows['v10fix_fast']['armse']:.2f} | {rows['shared_fast11']['armse']:.2f}"
-                     f" | {p['armse_diff']:+.2f} {cs} | {p['excess_share_pos']:+.1%} |")
+        lines.append(
+            f"| {cname} | {rows['kf_nominal']['armse']:.2f} | "
+            f"{rows['rprior_p5k5_L3']['armse']:.2f} | "
+            f"{rows['rprior_p5k5_L1']['armse']:.2f}"
+            f" | {rows['v10fix_fast']['armse']:.2f} | {rows['shared_fast11']['armse']:.2f}"
+            f" | {p['armse_diff']:+.2f} {cs} | {p['excess_share_pos']:+.1%} |"
+        )
         print(cname, "done", flush=True)
     write(BRD / "summary.json", out)
     (BRD / "tables.md").write_text("\n".join(lines) + "\n")

@@ -39,9 +39,14 @@ EVAL_T = {"EVAL_P_MULTI": 700}
 EVAL_FIXTURES = {
     "EVAL_P_KL": ("P_KL_T100", (0, 13, 16)),
     "EVAL_P_AORKF": ("P_AORKF_T200", (41, 85, 75, 128)),
-    "EVAL_P_MULTI": ("P_MULTI_T1000", (7, 78)),   # Truncated to first 700 steps (collapse occurs at steps 611-628)
+    "EVAL_P_MULTI": (
+        "P_MULTI_T1000",
+        (7, 78),
+    ),  # Truncated to first 700 steps (collapse occurs at steps 611-628)
 }
 FIXTURES = SIM_FIXTURES + tuple(EVAL_FIXTURES)
+
+
 def _default_out() -> Path:
     try:
         return repo_root() / "tests" / "matlab_compare" / "fixtures"
@@ -77,17 +82,31 @@ def fixture_batch(name: str, eval_dir: Path = DEFAULT_EVAL) -> TrajBatch:
     fields = tb.noise.__dataclass_fields__
     noise = replace(tb.noise, **{k: cut(getattr(tb.noise, k)) for k in fields})
     spec = tb.spec if isinstance(tb.spec, NoiseSpec) else tuple(tb.spec[i] for i in sel)
-    return TrajBatch(x_true=cut(tb.x_true), z=cut(tb.z), x0_hat=tb.x0_hat[sel], noise=noise,
-                     spec=spec, model=tb.model)
+    return TrajBatch(
+        x_true=cut(tb.x_true),
+        z=cut(tb.z),
+        x0_hat=tb.x0_hat[sel],
+        noise=noise,
+        spec=spec,
+        model=tb.model,
+    )
 
 
 def matdict(tb: TrajBatch) -> dict[str, np.ndarray]:
     """Convert TrajBatch to a MATLAB-readable variable dict (shapes keep Python [B,T,n] convention)."""
     m, n = tb.model, tb.noise
     return {
-        "z": tb.z, "x0_hat": tb.x0_hat, "x_true": tb.x_true,
-        "F": m.F, "H": m.H, "Q0": m.Q0, "R0": m.R0, "P0": m.P0,
-        "q_scale": n.q_scale, "r_scale": n.r_scale, "bias_true": n.bias_true,
+        "z": tb.z,
+        "x0_hat": tb.x0_hat,
+        "x_true": tb.x_true,
+        "F": m.F,
+        "H": m.H,
+        "Q0": m.Q0,
+        "R0": m.R0,
+        "P0": m.P0,
+        "q_scale": n.q_scale,
+        "r_scale": n.r_scale,
+        "bias_true": n.bias_true,
         "r_corr": n.r_corr,
     }
 
@@ -101,8 +120,9 @@ def main(argv: list[str] | None = None) -> None:
     for name in FIXTURES:
         tb = fixture_batch(name, args.eval_dir)
         tb.save(args.out / f"input_{name}.npz")
-        scipy.io.savemat(args.out / f"input_{name}.mat", matdict(tb), do_compression=True,
-                         oned_as="column")
+        scipy.io.savemat(
+            args.out / f"input_{name}.mat", matdict(tb), do_compression=True, oned_as="column"
+        )
         print(f"wrote {args.out / f'input_{name}.mat'}")
 
 

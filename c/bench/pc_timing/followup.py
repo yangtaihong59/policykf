@@ -12,10 +12,7 @@ from inputs import OUT, sha
 
 def followup(preview: bool, cpu: int, sibling: int | None) -> None:
     assert len(list((OUT / "blocks").glob("main-*-ok.json"))) == 420
-    assert (
-        not any((OUT / "blocks").glob("anchor-*-ok.json"))
-        or (OUT / "followup.sha256").exists()
-    )
+    assert not any((OUT / "blocks").glob("anchor-*-ok.json")) or (OUT / "followup.sha256").exists()
     digest = sha(Path(__file__))
     if not preview:
         fingerprint = OUT / "followup.sha256"

@@ -119,7 +119,9 @@ def test_module_cli_matches_top_level(fake_plan, command):
             [sys.executable, *entry, command, "--plan", str(path), "--dry-run"],
             cwd=Path(__file__).resolve().parents[2],
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-            check=True, capture_output=True, text=True,
+            check=True,
+            capture_output=True,
+            text=True,
         )
         results.append(json.loads(result.stdout))
     assert results[0] == results[1]

@@ -21,9 +21,7 @@ from package import HERE, NN, NN_SOURCES, OUT
 from policykf_c import CLib
 
 FAMILIES = ("YH21", "YH12", "YH13", "YH10", "YH16", "YH22", "YH09", "YH07")
-MODELS = tuple(
-    f"W{w}-L2-resln-{seed}" for w in (16, 32, 64) for seed in (2026311101, 2026311201)
-)
+MODELS = tuple(f"W{w}-L2-resln-{seed}" for w in (16, 32, 64) for seed in (2026311101, 2026311201))
 ACTIONS = ("lam", "alpha", "b", "s", "gamma")
 
 
@@ -153,9 +151,7 @@ def summarize(rows: list[dict]) -> list[dict]:
                 raise ValueError((f, method))
             m, q = [float(np.median([r[k] for r in group])) for k in ("mixed", "int8")]
             delta = 100 * (q / m - 1)
-            counts = {
-                k: sum(r[k] for r in group) for k in ("div_mixed", "div_int8", "added")
-            }
+            counts = {k: sum(r[k] for r in group) for k in ("div_mixed", "div_int8", "added")}
             entry = dict(
                 family=f,
                 method=method,
@@ -222,10 +218,7 @@ def main() -> None:
     all_rows.sort(key=lambda r: (r["family"], r["method"], r["track"]))
     if args.pilot:
         serial = [r for j in jobs for r in batch(j)[2]]
-        assert (
-            sorted(serial, key=lambda r: (r["family"], r["method"], r["track"]))
-            == all_rows
-        )
+        assert sorted(serial, key=lambda r: (r["family"], r["method"], r["track"])) == all_rows
         save(OUT / "pilot.csv", all_rows)
         print("serial == parallel")
         return

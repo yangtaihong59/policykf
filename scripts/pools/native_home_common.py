@@ -52,7 +52,15 @@ def write(path, value):
     path = resource_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(clean(with_resource_locations(value) if isinstance(value, dict) else value), ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    tmp.write_text(
+        json.dumps(
+            clean(with_resource_locations(value) if isinstance(value, dict) else value),
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
+        )
+        + "\n"
+    )
     tmp.replace(path)
 
 

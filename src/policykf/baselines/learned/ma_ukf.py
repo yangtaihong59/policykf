@@ -32,7 +32,11 @@ class MAUKFNet(nn.Module):
     """
 
     def __init__(
-        self, nx: int = 5, nz: int = 2, hidden: int = 32, context: int = 16,
+        self,
+        nx: int = 5,
+        nz: int = 2,
+        hidden: int = 32,
+        context: int = 16,
     ) -> None:
         super().__init__()
         self.nx, self.nz, self.hidden, self.context = nx, nz, hidden, context
@@ -41,7 +45,8 @@ class MAUKFNet(nn.Module):
         self.recurrent_gates = nn.Linear(hidden, 2 * hidden, bias=False)
         self.recurrent_candidate = nn.Linear(hidden, hidden, bias=False)
         self.projection = nn.Sequential(
-            nn.Linear(hidden, context), nn.LayerNorm(context), nn.ReLU())
+            nn.Linear(hidden, context), nn.LayerNorm(context), nn.ReLU()
+        )
         self.mean_head = nn.Linear(context, 2 * nx + 1)
         self.cov_head = nn.Linear(context, 2 * nx + 1)
         # Paper does not specify decoder architecture; use a minimal linear map (declared in training config).
@@ -95,7 +100,8 @@ def ma_ukf_init(net: MAUKFNet, x: Tensor, P: Tensor) -> MAUKFState:
     """Initialize state; paper omits W_prev/h0, so uniform weights and zero hidden state are chosen explicitly."""
     batch, nx = x.shape
     return MAUKFState(
-        x=x, P=P.expand(batch, nx, nx).clone(),
+        x=x,
+        P=P.expand(batch, nx, nx).clone(),
         wm=x.new_full((batch, 2 * nx + 1), 1 / (2 * nx + 1)),
         h=torch.zeros(batch, net.hidden, device=x.device, dtype=next(net.parameters()).dtype),
     )
@@ -108,7 +114,13 @@ def sigma_points(x: Tensor, P: Tensor, gamma: float = 3.0) -> Tensor:
 
 
 def ukf_update(
-    X: Tensor, Z: Tensor, z: Tensor, wm: Tensor, wc: Tensor, Q: Tensor, R: Tensor,
+    X: Tensor,
+    Z: Tensor,
+    z: Tensor,
+    wm: Tensor,
+    wc: Tensor,
+    Q: Tensor,
+    R: Tensor,
 ) -> tuple[Tensor, Tensor, dict[str, Tensor]]:
     """Algorithm 1 lines 8-15: differentiable update from the shared propagated points X/Z.
 
@@ -131,14 +143,21 @@ def ukf_update(
     K = torch.linalg.solve(S, Pxz.transpose(-1, -2)).transpose(-1, -2)
     x = x_pred + (K @ (z - z_pred)[..., None]).squeeze(-1)
     P = P_pred - K @ S @ K.transpose(-1, -2)
-    P = (P + P.transpose(-1, -2)) / 2  # Symmetrize floating-point skew only; no eigenvalue clamping.
+    P = (
+        P + P.transpose(-1, -2)
+    ) / 2  # Symmetrize floating-point skew only; no eigenvalue clamping.
     return x, P, dict(x_pred=x_pred, P_pred=P_pred, z_pred=z_pred, S=S, K=K)
 
 
 def ma_ukf_step(
-    state: MAUKFState, z: Tensor, net: MAUKFNet,
-    f: Callable[[Tensor], Tensor], h: Callable[[Tensor], Tensor],
-    Q: Tensor, R: Tensor, gamma: float = 3.0,
+    state: MAUKFState,
+    z: Tensor,
+    net: MAUKFNet,
+    f: Callable[[Tensor], Tensor],
+    h: Callable[[Tensor], Tensor],
+    Q: Tensor,
+    R: Tensor,
+    gamma: float = 3.0,
 ) -> tuple[MAUKFState, dict[str, Tensor]]:
     """One full recursion step matching Algorithm 1; no clamping, jitter, or fallback."""
     X = f(sigma_points(state.x, state.P, gamma))
@@ -156,9 +175,16 @@ def ct_transition(x: Tensor, dt: float = 0.1) -> Tensor:
     angle = omega * dt
     a = dt * torch.sinc(angle / torch.pi)
     b = dt * (angle / 2) * torch.sinc(angle / (2 * torch.pi)).square()
-    return torch.stack((px + a * vx - b * vy, angle.cos() * vx - angle.sin() * vy,
-                        py + b * vx + a * vy, angle.sin() * vx + angle.cos() * vy,
-                        omega), dim=-1)
+    return torch.stack(
+        (
+            px + a * vx - b * vy,
+            angle.cos() * vx - angle.sin() * vy,
+            py + b * vx + a * vy,
+            angle.sin() * vx + angle.cos() * vy,
+            omega,
+        ),
+        dim=-1,
+    )
 
 
 def radar_observation(x: Tensor) -> Tensor:
@@ -169,9 +195,15 @@ def radar_observation(x: Tensor) -> Tensor:
 
 @torch.no_grad()
 def ma_ukf_run(
-    net: MAUKFNet, model: TrackModel, z: np.ndarray, x0_hat: np.ndarray,
-    *, P0_filter: np.ndarray | None = None, shift: np.ndarray | None = None,
-    p_scale: float = 1.0, retain_weights: bool = True,
+    net: MAUKFNet,
+    model: TrackModel,
+    z: np.ndarray,
+    x0_hat: np.ndarray,
+    *,
+    P0_filter: np.ndarray | None = None,
+    shift: np.ndarray | None = None,
+    p_scale: float = 1.0,
+    retain_weights: bool = True,
 ) -> BaselineResult:
     """Linear CV benchmark runner: predict then update without PolicyKF guardrails; returns BaselineResult.
 
@@ -191,17 +223,23 @@ def ma_ukf_run(
     if (net.nx, net.nz) != (model.nx, model.nz):
         raise ValueError("MA-UKF network/model dimensions differ")
     device = next(net.parameters()).device
-    F, H, Q, R, P0 = (torch.as_tensor(a, dtype=torch.float64, device=device)
-                       for a in (model.F, model.H, model.Q0, model.R0,
-                                 model.P0 if P0_filter is None else P0_filter))
+    F, H, Q, R, P0 = (
+        torch.as_tensor(a, dtype=torch.float64, device=device)
+        for a in (
+            model.F,
+            model.H,
+            model.Q0,
+            model.R0,
+            model.P0 if P0_filter is None else P0_filter,
+        )
+    )
     obs = torch.as_tensor(z, dtype=torch.float64, device=device)
     state = ma_ukf_init(net, torch.as_tensor(x0_hat, dtype=torch.float64, device=device), P0)
     xs = np.empty((*obs.shape[:2], model.nx), dtype=np.float64)
     Ps = np.empty((*obs.shape[:2], model.nx, model.nx), dtype=np.float64)
     means, covs = [], []
     for k in range(obs.shape[1]):
-        state, diag = ma_ukf_step(state, obs[:, k], net, lambda a: a @ F.T,
-                                  lambda a: a @ H.T, Q, R)
+        state, diag = ma_ukf_step(state, obs[:, k], net, lambda a: a @ F.T, lambda a: a @ H.T, Q, R)
         if k == 99 and shift is not None:
             state.x = state.x.clone()
             state.x[:, :2] += torch.as_tensor(shift, dtype=obs.dtype, device=device)
@@ -237,7 +275,14 @@ def load_checkpoint(path: Path) -> MAUKFNet:
 
 def run(model: MAUKFNet, batch: dict) -> dict[str, np.ndarray]:
     """Bench interface for MA-UKF; reads only model/z/x0 and optional perturbation fields, never truth."""
-    result = ma_ukf_run(model, batch["model"], batch["z"], batch["x0"],
-                        P0_filter=batch.get("P0_filter"), shift=batch.get("shift"),
-                        p_scale=batch.get("p_scale", 1.0), retain_weights=False)
+    result = ma_ukf_run(
+        model,
+        batch["model"],
+        batch["z"],
+        batch["x0"],
+        P0_filter=batch.get("P0_filter"),
+        shift=batch.get("shift"),
+        p_scale=batch.get("p_scale", 1.0),
+        retain_weights=False,
+    )
     return dict(x=result.x, P=result.P)

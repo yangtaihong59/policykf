@@ -1,4 +1,5 @@
 """Inference guard parity tests: enforces strict C64 gate; small-model mixed bounds are not relaxed here."""
+
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,10 @@ import torch
 from policykf_c import CLib
 
 GUARD_WEIGHTS = os.environ.get("POLICYKF_GUARD_WEIGHTS")
-pytestmark = pytest.mark.skipif(not GUARD_WEIGHTS, reason="Set POLICYKF_GUARD_WEIGHTS to the 15-model development weights directory")
+pytestmark = pytest.mark.skipif(
+    not GUARD_WEIGHTS,
+    reason="Set POLICYKF_GUARD_WEIGHTS to the 15-model development weights directory",
+)
 
 
 def l2(a, b):
@@ -25,9 +29,11 @@ def models():
 
 @pytest.fixture(scope="module")
 def items():
-    return [I.selection("YH16", 0, 1)[0],
-            I.oof("O1b_t_nu15_proc_t3_T200", 233, 234)[0],
-            I.oof("O1b_t_nu15_proc_t3_T200", 238, 239)[0]]
+    return [
+        I.selection("YH16", 0, 1)[0],
+        I.oof("O1b_t_nu15_proc_t3_T200", 233, 234)[0],
+        I.oof("O1b_t_nu15_proc_t3_T200", 238, 239)[0],
+    ]
 
 
 def test_guard_fp64_teacher_forced_free_run_and_fp32_replica(models, items):
@@ -55,15 +61,27 @@ def test_guard_fp64_teacher_forced_free_run_and_fp32_replica(models, items):
             ro, rh = R.net_eval(ck, r["feat"], hi, torch.float64)
             assert np.max(np.abs(co - ro)) <= 1e-9
             assert np.max(np.abs(ch - rh)) <= 1e-9
-            rows.append(dict(model=meta["name"],case=it.name,free_run=errors,
-                             teacher_out_max=float(np.max(np.abs(co-ro))),
-                             teacher_h_max=float(np.max(np.abs(ch-rh))),fp32_replica_bitwise=True))
+            rows.append(
+                dict(
+                    model=meta["name"],
+                    case=it.name,
+                    free_run=errors,
+                    teacher_out_max=float(np.max(np.abs(co - ro))),
+                    teacher_h_max=float(np.max(np.abs(ch - rh))),
+                    fp32_replica_bitwise=True,
+                )
+            )
     if os.environ.get("POLICYKF_GUARD_PARITY_REPORT"):
-        Path(os.environ["POLICYKF_GUARD_PARITY_REPORT"]).write_text(json.dumps(rows,indent=2)+"\n")
+        Path(os.environ["POLICYKF_GUARD_PARITY_REPORT"]).write_text(
+            json.dumps(rows, indent=2) + "\n"
+        )
 
 
 def test_guard_zero_and_invalid_options(models, items):
-    lib = CLib("fp64"); meta = models[0]; blob = Path(meta["file"]).read_bytes();it = items[0]
+    lib = CLib("fp64")
+    meta = models[0]
+    blob = Path(meta["file"]).read_bytes()
+    it = items[0]
     off = lib.policykf_run(blob, it.model64(), it.z)
     zero = lib.policykf_run(blob, it.model64(), it.z, influence_cap=0)
     for k in off:
@@ -71,7 +89,8 @@ def test_guard_zero_and_invalid_options(models, items):
     for cap in (-1, float("nan"), float("inf")):
         with pytest.raises(RuntimeError):
             lib.policykf_run(blob, it.model64(), it.z, influence_cap=cap)
-    model = it.model64().copy(); model[16] = .5  # H00 is no longer 1.
+    model = it.model64().copy()
+    model[16] = 0.5  # H00 is no longer 1.
     with pytest.raises(RuntimeError):
         lib.policykf_run(blob, model, it.z, influence_cap=100)
 

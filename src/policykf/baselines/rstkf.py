@@ -67,9 +67,7 @@ def apivbkf(
     """
     xk1k, Pk1k = predict(xkk, Pkk, F, Q, measurement)
     H_lin, z_lin = measurement.linearize(xk1k, H, z)
-    return apivbkf_update(
-        xk1k, Pk1k, H_lin, z_lin, R, N, v1, v2, tao, measurement=measurement
-    )
+    return apivbkf_update(xk1k, Pk1k, H_lin, z_lin, R, N, v1, v2, tao, measurement=measurement)
 
 
 def apivbkf_update(
@@ -155,9 +153,7 @@ def rstkf_fixed(
     """
     xk1k, Pk1k = predict(xkk, Pkk, F, Q, measurement)
     H_lin, z_lin = measurement.linearize(xk1k, H, z)
-    return rstkf_fixed_update(
-        xk1k, Pk1k, H_lin, z_lin, R, N, v1, v2, measurement=measurement
-    )
+    return rstkf_fixed_update(xk1k, Pk1k, H_lin, z_lin, R, N, v1, v2, measurement=measurement)
 
 
 def rstkf_fixed_update(

@@ -52,8 +52,9 @@ def exact_moments() -> tuple[float, float]:
 def sample(rng: np.random.Generator, size) -> np.ndarray:
     """Draw samples from the original skew_noise.m mechanism (for unit tests only; unused by reference filters)."""
     lam = rng.gamma(SHAPE, SCALE, size=size)
-    return (DELTA * np.abs(rng.standard_normal(size)) + np.sqrt(SIGMA2)
-            * rng.standard_normal(size)) / np.sqrt(lam)
+    return (
+        DELTA * np.abs(rng.standard_normal(size)) + np.sqrt(SIGMA2) * rng.standard_normal(size)
+    ) / np.sqrt(lam)
 
 
 def _grid():
@@ -64,8 +65,11 @@ def _grid():
 
 
 def gmm_density(x, w, mu, var):
-    return (w[None] * np.exp(-0.5 * (x[:, None] - mu[None]) ** 2 / var[None])
-            / np.sqrt(2 * np.pi * var[None])).sum(1)
+    return (
+        w[None]
+        * np.exp(-0.5 * (x[:, None] - mu[None]) ** 2 / var[None])
+        / np.sqrt(2 * np.pi * var[None])
+    ).sum(1)
 
 
 @cache
@@ -84,8 +88,11 @@ def yh07_gmm(K: int, iters: int = 3000) -> tuple[np.ndarray, np.ndarray, np.ndar
     w = np.full(K, 1.0 / K)
     prev = -np.inf
     for _ in range(iters):
-        logr = (np.log(w)[None] - 0.5 * (x[:, None] - mu[None]) ** 2 / var[None]
-                - 0.5 * np.log(2 * np.pi * var[None]))
+        logr = (
+            np.log(w)[None]
+            - 0.5 * (x[:, None] - mu[None]) ** 2 / var[None]
+            - 0.5 * np.log(2 * np.pi * var[None])
+        )
         mx = logr.max(1, keepdims=True)
         r = np.exp(logr - mx)
         s = r.sum(1, keepdims=True)
@@ -113,9 +120,15 @@ def gmm_error(K: int) -> dict:
     m, v = exact_moments()
     gm = float((w * mu).sum())
     gv = float((w * (var + mu**2)).sum() - gm**2)
-    return dict(K=K, grid_mass=mass, tv=float(0.5 * np.abs(p - q).sum() * dx),
-                hellinger=float(np.sqrt(max(0.0, 1 - (np.sqrt(p * q)).sum() * dx))),
-                kl=kl, mean_err=gm - m, var_err=gv - v)
+    return dict(
+        K=K,
+        grid_mass=mass,
+        tv=float(0.5 * np.abs(p - q).sum() * dx),
+        hellinger=float(np.sqrt(max(0.0, 1 - (np.sqrt(p * q)).sum() * dx))),
+        kl=kl,
+        mean_err=gm - m,
+        var_err=gv - v,
+    )
 
 
 __all__ = ["exact_density", "exact_moments", "gmm_density", "gmm_error", "sample", "yh07_gmm"]

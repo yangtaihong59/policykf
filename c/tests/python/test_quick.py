@@ -61,6 +61,7 @@ def test_astf_teacher_forced(lib, items):
 
 def test_gpb1(lib, items):
     from policykf.baselines.bayes_ref import prior
+
     bank = prior.build_bank(3, 3)
     for it in items:
         xr, Pr, alive, _ = pyref.run_gpb("GPB1", it, bank)
@@ -68,7 +69,9 @@ def test_gpb1(lib, items):
         assert l2(x, xr) <= TOL and l2(P, Pr) <= TOL
         assert np.array_equal(d[:, 0].astype(int), alive)
         xb, Pb, _ = lib.run("GPB", it.model64(), it.z, par=GPB1, bank=bank_from_python(bank))
-        assert np.array_equal(xb, xr) and np.array_equal(Pb, Pr)     # Bit-identical with identical label bank
+        assert np.array_equal(xb, xr) and np.array_equal(
+            Pb, Pr
+        )  # Bit-identical with identical label bank
 
 
 def test_rprior_short(lib, items):
@@ -81,6 +84,7 @@ def test_rprior_short(lib, items):
 
 def test_bank(lib):
     from policykf.baselines.bayes_ref import prior
+
     for Kp, Kk in ((3, 3), (5, 5)):
         pb = bank_from_python(prior.build_bank(Kp, Kk))
         cb = lib.gpb_bank(Kp, Kk)

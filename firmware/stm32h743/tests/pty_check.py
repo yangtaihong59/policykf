@@ -65,11 +65,7 @@ def payload(name: str, tag: str, case: str) -> bytes:
             data = b"".join(
                 [
                     lines[0],
-                    *(
-                        r
-                        for r in lines[1:-1]
-                        if r.split(b",")[1].decode() == name[len(tag) + 1 :]
-                    ),
+                    *(r for r in lines[1:-1] if r.split(b",")[1].decode() == name[len(tag) + 1 :]),
                     lines[-1],
                 ]
             )
@@ -211,9 +207,7 @@ def run(kit: Path, images: dict, arg: str, case: str = "ok") -> None:
         log = cli_log.read_text()
         if case == "stlink":
             assert "pre-flash excluded ST-Link" in log and "capture excluded ST-Link" in log
-            assert (
-                f"cu.usbmodemTEST01 VID:PID=0483:374B SN={TEST_STLINK_SN}" in log
-            )
+            assert f"cu.usbmodemTEST01 VID:PID=0483:374B SN={TEST_STLINK_SN}" in log
             assert "VID:PID=CAFE:4001 SN=-" in log
         if case == "other":
             assert log.count("pre-flash excluded ST-Link") == 2
@@ -246,10 +240,7 @@ def run(kit: Path, images: dict, arg: str, case: str = "ok") -> None:
             (path,) = [p for p in csvs if p.name.startswith(name + "-")]
             data = payload(name, images[name]["build"], case)
             assert path.with_suffix(".log").read_bytes() == data
-            assert (
-                path.read_text().splitlines()
-                == data.decode().splitlines()[: (-2 if V4 else -1)]
-            )
+            assert path.read_text().splitlines() == data.decode().splitlines()[: (-2 if V4 else -1)]
     else:
         assert proc.returncode and "FAIL" in output and not csvs, output
         if case == "missing_serial":
@@ -269,19 +260,19 @@ def run(kit: Path, images: dict, arg: str, case: str = "ok") -> None:
 
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="Mac tests ", dir=TMP) as tmp:
-        archive = Path(os.environ["POLICYKF_H743_ARCHIVE"]) if os.environ.get("POLICYKF_H743_ARCHIVE") else D / f"{NAME if V3B or V4 else NAME + '-v3'}.tar.gz"
+        archive = (
+            Path(os.environ["POLICYKF_H743_ARCHIVE"])
+            if os.environ.get("POLICYKF_H743_ARCHIVE")
+            else D / f"{NAME if V3B or V4 else NAME + '-v3'}.tar.gz"
+        )
         with tarfile.open(archive) as f:
             f.extractall(tmp, filter="data")
         kit = Path(tmp) / NAME
-        shutil.copyfile(
-            Path(__file__).with_name("fake_ports.py"), kit / "fake_ports.py"
-        )
+        shutil.copyfile(Path(__file__).with_name("fake_ports.py"), kit / "fake_ports.py")
         script = kit / "capture.py"
         script.write_text(
             script.read_text()
-            .replace(
-                "from serial.tools import list_ports", "import fake_ports as list_ports"
-            )
+            .replace("from serial.tools import list_ports", "import fake_ports as list_ports")
             .replace('Path("/dev")', "Path.home()")
             .replace("CDC_MARGIN = 45", "CDC_MARGIN = 2")
             .replace("4 * seconds", "0 * seconds")
@@ -293,21 +284,14 @@ def main() -> None:
         assert manifest["default"] == DEFAULT
         if V4:
             assert manifest.get("layout") == "v4"
-            assert (
-                len(images) == 21
-                and sum(i["serial_lines"] - 3 for i in images.values()) == 137
-            )
+            assert len(images) == 21 and sum(i["serial_lines"] - 3 for i in images.values()) == 137
             assert len((kit / "expected.csv").read_text().splitlines()) == 137
             assert [p.name for p in kit.glob("**/*.bin")] == ["blocks.bin"]
             assert not list(kit.glob("**/*.hex"))
         else:
             assert len(images) == (2 if V3B else 21)
-            assert sum(images[k]["serial_lines"] - 2 for k in DEFAULT) == (
-                25 if V3B else 305
-            )
-            assert len((kit / "expected.csv").read_text().splitlines()) == (
-                25 if V3B else 513
-            )
+            assert sum(images[k]["serial_lines"] - 2 for k in DEFAULT) == (25 if V3B else 305)
+            assert len((kit / "expected.csv").read_text().splitlines()) == (25 if V3B else 513)
         run(kit, images, "smoke", "missing_serial")
         run(kit, images, "all")
         if V4B:
@@ -330,9 +314,7 @@ def main() -> None:
             run(kit, images, "smoke", case)
         for case in "none many id nosn short error unverified no_cdc multi_cdc clock isolation end missing reset firmware incomplete".split():
             run(kit, images, "smoke", case)
-        for case in (
-            "swap lost blocks expected" if V4 else "swap lost hex bin expected"
-        ).split():
+        for case in ("swap lost blocks expected" if V4 else "swap lost hex bin expected").split():
             run(kit, images, "all", case)
         for case in ["crc", "time"]:
             run(kit, images, DEFAULT[1], case)

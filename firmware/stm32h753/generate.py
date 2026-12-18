@@ -99,7 +99,11 @@ def main() -> None:
             models.append(
                 {"name": name, "symbol": symbol, "sha256": hashlib.sha256(blob).hexdigest()}
             )
-    vb = [] if args.networks_only else json.loads((args.p7 / "events/P7-machine.json").read_text())["VB20"]
+    vb = (
+        []
+        if args.networks_only
+        else json.loads((args.p7 / "events/P7-machine.json").read_text())["VB20"]
+    )
     if not args.networks_only and (len(vb) != 20 or len(set(vb)) != 20):
         raise ValueError("P7 method list mismatch")
     entries.extend((name, None) for name in vb)

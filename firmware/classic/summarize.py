@@ -72,7 +72,11 @@ def load_board_dir(folder: Path, allowed_builds: set[str], label: str) -> tuple[
                 warnings.append(f"[{label}] Clock fallback detected ({log_path.name}): {line}")
 
     csv_files = sorted(
-        (p for p in folder.rglob("*.csv") if p.name != "expected.csv" and not p.name.startswith("smoke")),
+        (
+            p
+            for p in folder.rglob("*.csv")
+            if p.name != "expected.csv" and not p.name.startswith("smoke")
+        ),
         key=lambda p: (p.stat().st_mtime, str(p)),
     )
     records: dict[tuple[str, str], dict] = {}
@@ -171,7 +175,9 @@ def summarize_table4(data: dict | None, digits: int = 2) -> dict:
 
     kf = fmt_cell(data["KF"], digits)
     mb_tuned = f"{fmt_cell(data['OIKF-tuned'], digits)} / {fmt_cell(data['MCKF-tuned'], digits)}"
-    mb_default = f"{fmt_cell(data['OIKF-default'], digits)} / {fmt_cell(data['MCKF-default'], digits)}"
+    mb_default = (
+        f"{fmt_cell(data['OIKF-default'], digits)} / {fmt_cell(data['MCKF-default'], digits)}"
+    )
 
     valid_vb = [(m, data[m]["median_us"]) for m in TUNED_VB18 if data[m]["status"] == "OK"]
     invalid_vb = [(m, data[m]["note"]) for m in TUNED_VB18 if data[m]["status"] != "OK"]
@@ -212,7 +218,9 @@ def main() -> None:
 
     d = args.digits
     print("## 1. Per-Method 4-Trajectory Medians (µs/step)\n")
-    print("| # | Method | Group | H743 Median (µs/step) | H743 4 Tracks (YH10/16/21/22) | F411 Median (µs/step) | F411 4 Tracks (YH10/16/21/22) |")
+    print(
+        "| # | Method | Group | H743 Median (µs/step) | H743 4 Tracks (YH10/16/21/22) | F411 Median (µs/step) | F411 4 Tracks (YH10/16/21/22) |"
+    )
     print("|---:|---|---|---:|---|---:|---|")
     csv_out_rows = []
     for idx, (method, group) in enumerate(METHODS, 1):
@@ -241,9 +249,13 @@ def main() -> None:
                 method=method,
                 group=group,
                 h743_status=he["status"] if he else "",
-                h743_median_us=f"{he['median_us']:.6f}" if he and he["median_us"] is not None else "",
+                h743_median_us=f"{he['median_us']:.6f}"
+                if he and he["median_us"] is not None
+                else "",
                 f411_status=fe["status"] if fe else "",
-                f411_median_us=f"{fe['median_us']:.6f}" if fe and fe["median_us"] is not None else "",
+                f411_median_us=f"{fe['median_us']:.6f}"
+                if fe and fe["median_us"] is not None
+                else "",
             )
         )
 

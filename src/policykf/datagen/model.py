@@ -49,17 +49,25 @@ class TrackModel:
 
     @property
     def pos(self):
-        if self.measurement is Measurement.RADAR: return (0, 2, 4)
+        if self.measurement is Measurement.RADAR:
+            return (0, 2, 4)
         return (0, 2) if self.measurement is Measurement.RANGE_BEARING else (0, 1)
 
     @property
     def vel(self):
-        if self.measurement is Measurement.RADAR: return (1, 3, 5)
+        if self.measurement is Measurement.RADAR:
+            return (1, 3, 5)
         return (1, 3) if self.measurement is Measurement.RANGE_BEARING else (2, 3)
 
 
-def trackset(q: float = 0.5, r: float = 100.0, T: float = 1.0, *,
-             polar: dict | None = None, radar: dict | None = None) -> TrackModel:
+def trackset(
+    q: float = 0.5,
+    r: float = 100.0,
+    T: float = 1.0,
+    *,
+    polar: dict | None = None,
+    radar: dict | None = None,
+) -> TrackModel:
     """Build the linear tracking model from the paper benchmark specification.
 
     Args:
@@ -91,8 +99,14 @@ def trackset(q: float = 0.5, r: float = 100.0, T: float = 1.0, *,
         H = H[:, order]
         x0 = np.asarray(polar["x0"], dtype=np.float64)
         sigma = polar["sigma_theta"]
-        if (x0.shape != (4,) or not np.isfinite(x0).all() or not np.isfinite(sigma)
-                or sigma <= 0 or r <= 0 or np.hypot(x0[0], x0[2]) < 1.e-6):
+        if (
+            x0.shape != (4,)
+            or not np.isfinite(x0).all()
+            or not np.isfinite(sigma)
+            or sigma <= 0
+            or r <= 0
+            or np.hypot(x0[0], x0[2]) < 1.0e-6
+        ):
             raise ValueError("invalid range-bearing configuration")
         R0[1, 1] = sigma**2
         measurement = Measurement.RANGE_BEARING
@@ -110,16 +124,19 @@ def trackset(q: float = 0.5, r: float = 100.0, T: float = 1.0, *,
     )
 
 
-def radar_model(q=0.2, r=2500., T=2., *, omega_deg=3., diffusion_deg=0.007, angle_deg=0.1):
+def radar_model(q=0.2, r=2500.0, T=2.0, *, omega_deg=3.0, diffusion_deg=0.007, angle_deg=0.1):
     """Arasaratnam et al. (2010) §VIII. F stores the zero-rate CV matrix (and dt)."""
-    if not np.isfinite([q,r,T,omega_deg,diffusion_deg,angle_deg]).all() or min(q,r,T,diffusion_deg,angle_deg)<=0:
+    if (
+        not np.isfinite([q, r, T, omega_deg, diffusion_deg, angle_deg]).all()
+        or min(q, r, T, diffusion_deg, angle_deg) <= 0
+    ):
         raise ValueError("invalid CT parameters")
     F = np.eye(7)
-    F[[0,2,4], [1,3,5]] = T
+    F[[0, 2, 4], [1, 3, 5]] = T
     Q = np.zeros_like(F)
-    Q[:6,:6] = q*np.kron(np.eye(3), [[T**3/3,T**2/2],[T**2/2,T]])
-    Q[6,6] = np.deg2rad(diffusion_deg)**2*T
-    R = np.diag([r] + [np.deg2rad(angle_deg)**2]*2)
-    P = np.diag([100.**2, 10.**2]*3 + [np.deg2rad(0.5)**2])
-    x = np.array([1000., 0., 2650., 150., 200., 0., np.deg2rad(omega_deg)])
-    return TrackModel(F, np.eye(7)[[0,2,4]], Q, R, P, x, T, 7, 3, Measurement.RADAR)
+    Q[:6, :6] = q * np.kron(np.eye(3), [[T**3 / 3, T**2 / 2], [T**2 / 2, T]])
+    Q[6, 6] = np.deg2rad(diffusion_deg) ** 2 * T
+    R = np.diag([r] + [np.deg2rad(angle_deg) ** 2] * 2)
+    P = np.diag([100.0**2, 10.0**2] * 3 + [np.deg2rad(0.5) ** 2])
+    x = np.array([1000.0, 0.0, 2650.0, 150.0, 200.0, 0.0, np.deg2rad(omega_deg)])
+    return TrackModel(F, np.eye(7)[[0, 2, 4]], Q, R, P, x, T, 7, 3, Measurement.RADAR)

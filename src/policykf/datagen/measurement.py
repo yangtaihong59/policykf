@@ -1,4 +1,5 @@
 """Observation charts shared by NumPy simulation, classical updates and Torch recursion."""
+
 from __future__ import annotations
 
 import math
@@ -39,20 +40,49 @@ class Measurement(Enum):
             return H
         px, py = x[..., 0], x[..., 2]
         r2 = px * px + py * py
-        if not (isinstance(x, torch.Tensor) and x.is_cuda and torch.cuda.is_current_stream_capturing()) and (r2 < 1.e-12).any():
+        if (
+            not (
+                isinstance(x, torch.Tensor)
+                and x.is_cuda
+                and torch.cuda.is_current_stream_capturing()
+            )
+            and (r2 < 1.0e-12).any()
+        ):
             raise ValueError("range-bearing Jacobian undefined at the station")
         if self is Measurement.RADAR:
             z = x[..., 4]
-            h, d2 = r2**0.5, r2 + z*z
-            d, o = d2**0.5, z*0
-            return _stack((px/d,o,py/d,o,z/d,o,o,
-                           -py/r2,o,px/r2,o,o,o,o,
-                           -px*z/(h*d2),o,-py*z/(h*d2),o,h/d2,o,o)
-                          ).reshape(*x.shape[:-1], 3, 7)
-        r = r2 ** 0.5
+            h, d2 = r2**0.5, r2 + z * z
+            d, o = d2**0.5, z * 0
+            return _stack(
+                (
+                    px / d,
+                    o,
+                    py / d,
+                    o,
+                    z / d,
+                    o,
+                    o,
+                    -py / r2,
+                    o,
+                    px / r2,
+                    o,
+                    o,
+                    o,
+                    o,
+                    -px * z / (h * d2),
+                    o,
+                    -py * z / (h * d2),
+                    o,
+                    h / d2,
+                    o,
+                    o,
+                )
+            ).reshape(*x.shape[:-1], 3, 7)
+        r = r2**0.5
         zero = px * 0
-        return _stack((px / r, zero, py / r, zero,
-                       -py / r2, zero, px / r2, zero)).reshape(*x.shape[:-1], 2, 4)
+        return _stack((px / r, zero, py / r, zero, -py / r2, zero, px / r2, zero)).reshape(
+            *x.shape[:-1], 2, 4
+        )
 
     def residual(self, diff):
         if self is Measurement.LINEAR:

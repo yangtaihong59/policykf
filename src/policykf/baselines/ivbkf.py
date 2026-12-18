@@ -110,7 +110,9 @@ def ivbkf_update(xk1k, Pk1k, H, z, uk1k, Uk1k, tk1k, Tk1k, N, v):
         # Convergence check
         td = norm(xk1k1 - xk1k1_i) / norm(xk1k1)
         if iteration == 0 and isinstance(xk1k, np.ndarray) and np.any(active & (td <= 1e-16)):
-            raise FloatingPointError("ivbkf.m: uk1k1/Uk1k1 unassigned after first-iteration convergence")
+            raise FloatingPointError(
+                "ivbkf.m: uk1k1/Uk1k1 unassigned after first-iteration convergence"
+            )
         active = active & ~(td <= 1e-16)
         if not any_(active):
             break
@@ -123,8 +125,9 @@ def ivbkf_update(xk1k, Pk1k, H, z, uk1k, Uk1k, tk1k, Tk1k, N, v):
         U_new = Uk1k - Wk1 @ Uk1k
         alpha = 0.5 * (v + nz)
         e = zk1 - uk1k
-        beta = 0.5 * (v + trace(mrdivide(H @ Pk1k1 @ H.T, E_R))
-                      + trace(mrdivide(outer(e, e), Uk1k + E_R)))
+        beta = 0.5 * (
+            v + trace(mrdivide(H @ Pk1k1 @ H.T, E_R)) + trace(mrdivide(outer(e, e), Uk1k + E_R))
+        )
 
         # Expectations
         uk1k1 = keep(active, u_new, uk1k1)
@@ -186,8 +189,9 @@ def ivbkf_run(
     Rh = np.empty((B, T, nz, nz))
     ls = np.empty((B, T))
     for k in range(T):
-        xkk, Pkk, uk, Uk, tk, Tk, E_lamda = ivbkf(xkk, Pkk, model.F, model.H, z[:, k], Q,
-                                                  uk, Uk, tk, Tk, N, v, rou)
+        xkk, Pkk, uk, Uk, tk, Tk, E_lamda = ivbkf(
+            xkk, Pkk, model.F, model.H, z[:, k], Q, uk, Uk, tk, Tk, N, v, rou
+        )
         xs[:, k], Ps[:, k], us[:, k], Us[:, k] = xkk, Pkk, uk, Uk
         Rh[:, k], ls[:, k] = Tk / tk[:, None, None], E_lamda
     return BaselineResult(x=xs, P=Ps, diag={"bias": us, "U": Us, "R_hat": Rh, "E_lamda": ls})

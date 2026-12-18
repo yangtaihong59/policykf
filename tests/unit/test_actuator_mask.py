@@ -1,4 +1,5 @@
 """Single-knob retraining: config compatibility, identity actions/feedback, active-head gradients, and fusion contract."""
+
 from __future__ import annotations
 
 import pytest
@@ -72,9 +73,16 @@ def test_actions_feedback_and_fused_cpu_gradients(mask):
     z, x0 = torch.as_tensor(d["z"][:, :4]), torch.as_tensor(d["x0_hat"])
     c = make_consts(P._model(d), net, x0, None)
     zeros = lambda n: torch.zeros(2, n, dtype=torch.float64)  # noqa: E731
-    state = State(x=c.kf0.xk, P=c.kf0.Pxk, h=net.init_hidden(2, "cpu"),
-                  log_s=zeros(2), b=zeros(2), evidence=evidence_init(2, 2, "cpu"),
-                  prev_out=zeros(8), z_prev=None)
+    state = State(
+        x=c.kf0.xk,
+        P=c.kf0.Pxk,
+        h=net.init_hidden(2, "cpu"),
+        log_s=zeros(2),
+        b=zeros(2),
+        evidence=evidence_init(2, 2, "cpu"),
+        prev_out=zeros(8),
+        z_prev=None,
+    )
     results, grads = [], []
     for advance in (None, FusedStep(net, c)):
         net.zero_grad(set_to_none=True)
@@ -90,14 +98,18 @@ def test_actions_feedback_and_fused_cpu_gradients(mask):
             assert torch.equal(out.feedback[..., :2], torch.zeros_like(out.feedback[..., :2]))
         loss = sum(v.square().mean() for v in run_fields(out).values())
         (loss + out.log_lam.sum() + out.log_alpha.sum()).backward()
-        for head in (net.head_alpha, net.head_db,
-                     net.head_s if mask == "lam_only" else net.head_lam):
+        for head in (
+            net.head_alpha,
+            net.head_db,
+            net.head_s if mask == "lam_only" else net.head_lam,
+        ):
             assert head.bias.grad is None or torch.count_nonzero(head.bias.grad) == 0
         active = net.head_lam if mask == "lam_only" else net.head_s
         assert active.bias.grad.abs().sum() > 0
         results.append({k: v.detach() for k, v in run_fields(out).items()})
-        grads.append([None if p.grad is None else p.grad.detach().clone()
-                      for p in net.parameters()])
+        grads.append(
+            [None if p.grad is None else p.grad.detach().clone() for p in net.parameters()]
+        )
     assert_run_within_contract(*results)
     assert grad_deviation(*grads) <= GRAD_RTOL
 

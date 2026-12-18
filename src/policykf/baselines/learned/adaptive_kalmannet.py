@@ -17,6 +17,7 @@ mnets/KNet_mnet_allCM.py and hnets/hnet.py, conditioned via adapters2.Conditione
 Only difference from the legacy adapter: reference trajectory and unconditioning use FP64 (network
 and KF_NE remain FP32), matching rkn.py.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -39,34 +40,59 @@ from policykf.baselines.learned.kalmannet import (  # noqa: F401
 )
 
 M, N = NX, NZ
-HQ = HS_ = M * M          # Q, Sigma hidden dim
-HSn = N * N               # S hidden dim
+HQ = HS_ = M * M  # Q, Sigma hidden dim
+HSn = N * N  # S hidden dim
 # (name, shape); matches upstream fc_shape / lstm_shape order
 FC_SHAPE = {
-    "fc1_w": (N * N, M * M), "fc1_b": (N * N,),
-    "fc2_w1": (N * N + M * M, N * N + M * M), "fc2_b1": (N * N + M * M,),
-    "fc2_w2": (N * M, N * N + M * M), "fc2_b2": (N * M,),
-    "fc3_w": (M * M, N * N + N * M), "fc3_b": (M * M,),
-    "fc4_w": (M * M, 2 * M * M), "fc4_b": (M * M,),
-    "fc5_w": (M, M), "fc5_b": (M,),
-    "fc6_w": (M, M), "fc6_b": (M,),
-    "fc7_w": (2 * N, 2 * N), "fc7_b": (2 * N,),
+    "fc1_w": (N * N, M * M),
+    "fc1_b": (N * N,),
+    "fc2_w1": (N * N + M * M, N * N + M * M),
+    "fc2_b1": (N * N + M * M,),
+    "fc2_w2": (N * M, N * N + M * M),
+    "fc2_b2": (N * M,),
+    "fc3_w": (M * M, N * N + N * M),
+    "fc3_b": (M * M,),
+    "fc4_w": (M * M, 2 * M * M),
+    "fc4_b": (M * M,),
+    "fc5_w": (M, M),
+    "fc5_b": (M,),
+    "fc6_w": (M, M),
+    "fc6_b": (M,),
+    "fc7_w": (2 * N, 2 * N),
+    "fc7_b": (2 * N,),
 }
 LSTM_SHAPE = {
-    "lstm_q_w_ih": (4 * HQ, M), "lstm_q_b_ih": (4 * HQ,),
-    "lstm_q_w_hh": (4 * HQ, HQ), "lstm_q_b_hh": (4 * HQ,),
-    "lstm_sigma_w_ih": (4 * HQ, HQ + M), "lstm_sigma_b_ih": (4 * HQ,),
-    "lstm_sigma_w_hh": (4 * HQ, HQ), "lstm_sigma_b_hh": (4 * HQ,),
-    "lstm_s_w_ih": (4 * HSn, N * N + 2 * N), "lstm_s_b_ih": (4 * HSn,),
-    "lstm_s_w_hh": (4 * HSn, HSn), "lstm_s_b_hh": (4 * HSn,),
+    "lstm_q_w_ih": (4 * HQ, M),
+    "lstm_q_b_ih": (4 * HQ,),
+    "lstm_q_w_hh": (4 * HQ, HQ),
+    "lstm_q_b_hh": (4 * HQ,),
+    "lstm_sigma_w_ih": (4 * HQ, HQ + M),
+    "lstm_sigma_b_ih": (4 * HQ,),
+    "lstm_sigma_w_hh": (4 * HQ, HQ),
+    "lstm_sigma_b_hh": (4 * HQ,),
+    "lstm_s_w_ih": (4 * HSn, N * N + 2 * N),
+    "lstm_s_b_ih": (4 * HSn,),
+    "lstm_s_w_hh": (4 * HSn, HSn),
+    "lstm_s_b_hh": (4 * HSn,),
 }
 # Concatenation order and lengths of gain (or shift) vector in upstream cm_shape
-CM_ORDER = (("fc1", N * N), ("fc2_1", N * N + M * M), ("fc2_2", N * M), ("fc3", M * M),
-            ("fc4", M * M),
-            ("fc5", M), ("fc6", M), ("fc7", 2 * N), ("lstm_q_ih", 4 * HQ), ("lstm_q_hh", 4 * HQ),
-            ("lstm_sigma_ih", 4 * HQ), ("lstm_sigma_hh", 4 * HQ), ("lstm_s_ih", 4 * HSn),
-            ("lstm_s_hh", 4 * HSn))
-CM_SIZE = sum(n for _, n in CM_ORDER)                  # 364 = upstream n_params_cm // 2
+CM_ORDER = (
+    ("fc1", N * N),
+    ("fc2_1", N * N + M * M),
+    ("fc2_2", N * M),
+    ("fc3", M * M),
+    ("fc4", M * M),
+    ("fc5", M),
+    ("fc6", M),
+    ("fc7", 2 * N),
+    ("lstm_q_ih", 4 * HQ),
+    ("lstm_q_hh", 4 * HQ),
+    ("lstm_sigma_ih", 4 * HQ),
+    ("lstm_sigma_hh", 4 * HQ),
+    ("lstm_s_ih", 4 * HSn),
+    ("lstm_s_hh", 4 * HSn),
+)
+CM_SIZE = sum(n for _, n in CM_ORDER)  # 364 = upstream n_params_cm // 2
 HNET_DISCOUNT = 100
 
 
@@ -84,14 +110,14 @@ class HyperNetwork(nn.Module):
         """sow [B] -> {layer: (gain [B,n], shift [B,n])}. Hidden state resets every step (matching batched legacy adapter)."""
         h = sow.new_zeros((1, len(sow), self.hidden_size))
         outs = []
-        for pe in (0.0, 1.0):                           # Positional encoding: 0 -> shift, 1 -> gain
+        for pe in (0.0, 1.0):  # Positional encoding: 0 -> shift, 1 -> gain
             x = torch.relu(self.fc1(torch.stack((torch.full_like(sow, pe), sow.log10()), -1)))
             y, h = self.gru(x[None], h)
             outs.append(self.fc2(y[0]))
         shift, gain = outs
         cm, i = {}, 0
         for name, n in CM_ORDER:
-            cm[name] = (gain[:, i:i + n], shift[:, i:i + n])
+            cm[name] = (gain[:, i : i + n], shift[:, i : i + n])
             i += n
         return cm
 
@@ -176,7 +202,7 @@ class State:
     cSig: torch.Tensor
     yS: torch.Tensor
     cS: torch.Tensor
-    kx: torch.Tensor          # KF_NE nominal KF posterior (conditioned coordinates, FP32, no grad)
+    kx: torch.Tensor  # KF_NE nominal KF posterior (conditioned coordinates, FP32, no grad)
     kP: torch.Tensor
     qsum: torch.Tensor
     rsum: torch.Tensor
@@ -188,14 +214,23 @@ def init_state(net: AdaptiveNet, c: KCond, x0: torch.Tensor, P0: torch.Tensor) -
     zero = torch.zeros(B, M, device=dev)
     pf = p_feature(c, P0)
     p = (P0.to(torch.float64) / c.d[None, :, None] / c.d[None, None, :]).float()
-    return State(post=zero, post_prev=zero, prior_prev=zero, y_prev=torch.zeros(B, N, device=dev),
-                 yQ=c.Qc.reshape(1, -1).expand(B, -1).contiguous(),
-                 cQ=torch.zeros(B, HQ, device=dev),
-                 ySig=pf, cSig=torch.zeros(B, HQ, device=dev),
-                 yS=torch.eye(N, device=dev).reshape(1, -1).expand(B, -1).contiguous(),
-                 cS=torch.zeros(B, HSn, device=dev), kx=zero, kP=p,
-                 qsum=torch.zeros(B, device=dev), rsum=torch.zeros(B, device=dev),
-                 ref=x0.to(torch.float64).clone())
+    return State(
+        post=zero,
+        post_prev=zero,
+        prior_prev=zero,
+        y_prev=torch.zeros(B, N, device=dev),
+        yQ=c.Qc.reshape(1, -1).expand(B, -1).contiguous(),
+        cQ=torch.zeros(B, HQ, device=dev),
+        ySig=pf,
+        cSig=torch.zeros(B, HQ, device=dev),
+        yS=torch.eye(N, device=dev).reshape(1, -1).expand(B, -1).contiguous(),
+        cS=torch.zeros(B, HSn, device=dev),
+        kx=zero,
+        kP=p,
+        qsum=torch.zeros(B, device=dev),
+        rsum=torch.zeros(B, device=dev),
+        ref=x0.to(torch.float64).clone(),
+    )
 
 
 @torch.no_grad()
@@ -218,12 +253,13 @@ def condition(c: KCond, s: State, zn: torch.Tensor):
     qbase = Q0 / Q0[3, 3]
     qsum = s.qsum + (Q * qbase).sum((-1, -2)) / qbase.square().sum()
     rsum = s.rsum + R.diagonal(dim1=-2, dim2=-1).sum(-1) / 2
-    sow = (qsum / rsum.clamp_min(1e-12)).clamp(.01, 10.)
+    sow = (qsum / rsum.clamp_min(1e-12)).clamp(0.01, 10.0)
     return sow, kx, kP, qsum, rsum
 
 
-def step(net: AdaptiveNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool = True
-         ) -> tuple[State, torch.Tensor]:
+def step(
+    net: AdaptiveNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool = True
+) -> tuple[State, torch.Tensor]:
     ref = s.ref @ c.F.T
     zn = ((z.to(torch.float64) - ref @ c.H.T) @ c.W.T).float()
     kx, kP, qsum, rsum, cm = s.kx, s.kP, s.qsum, s.rsum, None
@@ -235,8 +271,23 @@ def step(net: AdaptiveNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool =
     f = features(zn, s.y_prev, m1y, s.post, s.post_prev, s.prior_prev)
     K, (yQ, cQ, ySig, cSig, yS, cS) = net.gain(*f, (s.yQ, s.cQ, s.ySig, s.cSig, s.yS, s.cS), cm)
     post = x_prior + (K @ (zn - m1y)[..., None])[..., 0]
-    new = State(post=post, post_prev=s.post, prior_prev=x_prior, y_prev=zn, yQ=yQ, cQ=cQ, ySig=ySig,
-                cSig=cSig, yS=yS, cS=cS, kx=kx, kP=kP, qsum=qsum, rsum=rsum, ref=ref)
+    new = State(
+        post=post,
+        post_prev=s.post,
+        prior_prev=x_prior,
+        y_prev=zn,
+        yQ=yQ,
+        cQ=cQ,
+        ySig=ySig,
+        cSig=cSig,
+        yS=yS,
+        cS=cS,
+        kx=kx,
+        kP=kP,
+        qsum=qsum,
+        rsum=rsum,
+        ref=ref,
+    )
     return new, post.to(torch.float64) * c.d + ref
 
 
@@ -247,17 +298,25 @@ def detach(s: State) -> State:
 def load_checkpoint(path: Path) -> AdaptiveNet:
     payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     net = AdaptiveNet()
-    if "kn_config" in payload:                       # This repo's trainer
+    if "kn_config" in payload:  # This repo's trainer
         if payload["kn_config"]["phase"] == "hyper":
             net.enable_hyper()
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Published v2 baseline checkpoint format
+    else:  # Published v2 baseline checkpoint format
         if payload.get("method") != "adaptive":
             raise ValueError("Not an Adaptive KalmanNet checkpoint")
-        sd = {k.removeprefix("inner.net."): v for k, v in payload["state_dict"].items()
-              if k.startswith("inner.net.")}
-        sd.update({k.removeprefix("inner."): v for k, v in payload["state_dict"].items()
-                   if k.startswith("inner.hyper.")})
+        sd = {
+            k.removeprefix("inner.net."): v
+            for k, v in payload["state_dict"].items()
+            if k.startswith("inner.net.")
+        }
+        sd.update(
+            {
+                k.removeprefix("inner."): v
+                for k, v in payload["state_dict"].items()
+                if k.startswith("inner.hyper.")
+            }
+        )
         sd.update(payload.get("frozen_base", {}))
         if payload["phase"] == "hyper":
             net.enable_hyper()
@@ -270,4 +329,5 @@ def load_checkpoint(path: Path) -> AdaptiveNet:
 @torch.no_grad()
 def run(model: AdaptiveNet, batch: dict) -> dict[str, np.ndarray]:
     from policykf.baselines.learned import adaptive_kalmannet
+
     return run_filter(adaptive_kalmannet, model, batch)

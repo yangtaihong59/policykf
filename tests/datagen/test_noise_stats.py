@@ -36,7 +36,7 @@ def test_f1_meas_mixture():
     p, kappa = 0.10, 500.0
     nr = gen(NoiseSpec("F1", {"p": p, "kappa": kappa}))
     c = nr.meas_contam
-    assert np.array_equal(c[..., 0], c[..., 1])            # Joint contamination: both channels drawn together
+    assert np.array_equal(c[..., 0], c[..., 1])  # Joint contamination: both channels drawn together
     assert rel(c.mean(), p) < 0.10
     assert rel(nr.v[~c].var(), R) < 0.05
     assert rel(nr.v[c].var(), kappa * R) < 0.15
@@ -61,7 +61,9 @@ def test_f3_per_channel():
     p, kappa = (0.03, 0.15), (1500.0, 80.0)
     nr = gen(NoiseSpec("F3", {"p": p, "kappa": kappa}))
     c = nr.meas_contam
-    assert abs(np.corrcoef(c[..., 0].ravel(), c[..., 1].ravel())[0, 1]) < 0.01  # Independent channels
+    assert (
+        abs(np.corrcoef(c[..., 0].ravel(), c[..., 1].ravel())[0, 1]) < 0.01
+    )  # Independent channels
     for i in range(M.nz):
         vi, ci = nr.v[..., i], c[..., i]
         assert rel(ci.mean(), p[i]) < 0.10
@@ -74,11 +76,16 @@ def test_f3_per_channel():
 
 def test_f4_segments():
     proc = {"starts": (0, 50, 120), "p": (0.0, 0.2, 0.05), "kappa": (100.0, 400.0, 900.0)}
-    meas = {"starts": (0, 30, 100, 160), "p": (0.25, 0.0, 0.1, 0.0),
-            "kappa": (60.0, 1.0, 700.0, 1.0)}
+    meas = {
+        "starts": (0, 30, 100, 160),
+        "p": (0.25, 0.0, 0.1, 0.0),
+        "kappa": (60.0, 1.0, 700.0, 1.0),
+    }
     nr = gen(NoiseSpec("F4", {"proc": proc, "meas": meas}))
-    for side, lab, sc in (("proc", nr.proc_contam, nr.q_scale[..., 0]),
-                          ("meas", nr.meas_contam[..., 0], nr.r_scale[..., 0])):
+    for side, lab, sc in (
+        ("proc", nr.proc_contam, nr.q_scale[..., 0]),
+        ("meas", nr.meas_contam[..., 0], nr.r_scale[..., 0]),
+    ):
         s = {"proc": proc, "meas": meas}[side]
         edges = list(s["starts"]) + [T]
         for j in range(len(s["p"])):
@@ -94,10 +101,18 @@ def test_f4_segments():
 # ---------------------------------------------------------------- F5
 
 
-F5_STEP = {"mode": "step", "ramp_len": 1, "switch": (60, 130),
-           "levels": ((0.0, 0.0), (-40.0, 8.0), (25.0, 50.0))}
-F5_RAMP = {"mode": "ramp", "ramp_len": 20, "switch": (50, 120),
-           "levels": ((0.0, 0.0), (45.0, -10.0), (-30.0, 35.0))}
+F5_STEP = {
+    "mode": "step",
+    "ramp_len": 1,
+    "switch": (60, 130),
+    "levels": ((0.0, 0.0), (-40.0, 8.0), (25.0, 50.0)),
+}
+F5_RAMP = {
+    "mode": "ramp",
+    "ramp_len": 20,
+    "switch": (50, 120),
+    "levels": ((0.0, 0.0), (45.0, -10.0), (-30.0, 35.0)),
+}
 
 
 @pytest.mark.parametrize("params", [F5_STEP, F5_RAMP])
@@ -126,7 +141,7 @@ def test_f5_ramp_monotone():
         assert np.all(d * sign >= 0) and np.all(np.abs(d) > 0)
         assert np.allclose(seg[0], F5_RAMP["levels"][j])
         assert np.allclose(seg[-1], F5_RAMP["levels"][j + 1])
-    assert np.all(nr.bias_true == nr.bias_true[:1])     # Bias is deterministic for the same spec
+    assert np.all(nr.bias_true == nr.bias_true[:1])  # Bias is deterministic for the same spec
 
 
 # ---------------------------------------------------------------- F6 / H2
@@ -134,8 +149,9 @@ def test_f5_ramp_monotone():
 
 def lag1(v: np.ndarray, start: int = 20) -> float:
     x = v[:, start:]
-    return float(np.sum(x[:, 1:] * x[:, :-1]) / np.sqrt(
-        np.sum(x[:, 1:] ** 2) * np.sum(x[:, :-1] ** 2)))
+    return float(
+        np.sum(x[:, 1:] * x[:, :-1]) / np.sqrt(np.sum(x[:, 1:] ** 2) * np.sum(x[:, :-1] ** 2))
+    )
 
 
 @pytest.mark.parametrize("family,a", [("F6", 0.6), ("F6", 0.25), ("H2", 0.9)])
@@ -227,7 +243,9 @@ def test_f10_combos():
         assert rel(nr.meas_contam.mean(), 0.1) < 0.10
         assert rel(nr.proc_contam.mean(), 0.1) < 0.10
         if combo == "F5":
-            assert np.abs(nr.bias_true[:, -1]).min() > 0        # Final segment has nonzero bias; initial segment is zero
+            assert (
+                np.abs(nr.bias_true[:, -1]).min() > 0
+            )  # Final segment has nonzero bias; initial segment is zero
         else:
             assert not nr.bias_true.any()
         if combo == "F6":
@@ -236,7 +254,7 @@ def test_f10_combos():
             assert np.all(nr.ar_coef == 0.0)
         if combo == "F7":
             clean = ~nr.proc_contam
-            assert np.unique(nr.q_scale[..., 0][clean]).size > 100   # Slow cosine drift
+            assert np.unique(nr.q_scale[..., 0][clean]).size > 100  # Slow cosine drift
             k = np.arange(T)
             cq = 2.0 + 1.0 * np.cos(np.pi * (k + 1) / T)
             exp = np.where(nr.proc_contam, 200.0, 1.0) * cq[None, :]
@@ -256,9 +274,9 @@ def test_h3_triangle():
     amp, phase, period = (30.0, -12.0), (20.0, 60.0), 80
     nr = gen(NoiseSpec("H3", {"period": period, "amp": amp, "phase": phase}), b=4)
     b = nr.bias_true[0]
-    assert np.allclose(b[0], 0.0)                                # Initial bias is zero
+    assert np.allclose(b[0], 0.0)  # Initial bias is zero
     assert np.allclose(b[period // 4, 0], -amp[0]) and np.allclose(b[3 * period // 4, 0], amp[0])
-    assert np.allclose(b[:-period], b[period:])            # Periodic
+    assert np.allclose(b[:-period], b[period:])  # Periodic
     for i in range(M.nz):
         assert np.max(np.abs(b[:, i])) <= abs(amp[i]) + 1e-12
         assert np.max(np.abs(np.diff(b[:, i]))) <= 4 * abs(amp[i]) / period + 1e-12
@@ -316,9 +334,18 @@ def test_shapes_dtypes_reproducible(family):
     a1 = noisegen(specs, M, t, b, np.random.default_rng(11))
     a2 = noisegen(specs, M, t, b, np.random.default_rng(11))
     a3 = noisegen(specs, M, t, b, np.random.default_rng(12))
-    shapes = {"w": (b, t, 4), "v": (b, t, 2), "meas_contam": (b, t, 2), "proc_contam": (b, t),
-              "q_scale": (b, t, 4), "r_scale": (b, t, 2), "bias_true": (b, t, 2),
-              "family_id": (b,), "ar_coef": (b,), "r_corr": (b,)}
+    shapes = {
+        "w": (b, t, 4),
+        "v": (b, t, 2),
+        "meas_contam": (b, t, 2),
+        "proc_contam": (b, t),
+        "q_scale": (b, t, 4),
+        "r_scale": (b, t, 2),
+        "bias_true": (b, t, 2),
+        "family_id": (b,),
+        "ar_coef": (b,),
+        "r_corr": (b,),
+    }
     for name, shp in shapes.items():
         x = getattr(a1, name)
         assert x.shape == shp, name
@@ -370,7 +397,7 @@ def test_paper_multi_stats():
     nr = noisegen(paper_specs()["P_MULTI"], M, 1000, 4000, np.random.default_rng(3))
     c, q = nr.meas_contam, nr.q_scale
     h = 500
-    assert np.array_equal(c[:, :h, 0], c[:, :h, 1])                      # Joint in first half
+    assert np.array_equal(c[:, :h, 0], c[:, :h, 1])  # Joint in first half
     assert rel(c[:, h:, 0].mean(), 0.03) < 0.10 and rel(c[:, h:, 1].mean(), 0.10) < 0.10
     assert np.all(nr.r_scale[:, h:, 1][c[:, h:, 1]] == 300.0)
     assert np.array_equal(q[:, h:, 0], q[:, h:, 2]) and np.array_equal(q[:, h:, 1], q[:, h:, 3])

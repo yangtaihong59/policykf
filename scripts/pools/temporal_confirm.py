@@ -15,8 +15,13 @@ import os
 
 from policykf.paths import resource_path
 
-for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
-           "NUMBA_NUM_THREADS"):
+for _k in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "NUMBA_NUM_THREADS",
+):
     os.environ[_k] = "1"
 
 # ruff: noqa: E402, E501
@@ -40,16 +45,33 @@ from policykf.baselines.bayes_ref import api, inputs, temporal
 
 BASE = resource_path(ROOT / "outputs/evaluations/temporal_confirm_20260930")
 DEV = BASE / "dev"
-CONFIRM_ROOT = BASE / "confirm_sealed"   # Confirmation pool directory (name retained from existing data)
-CONFIRM_MANIFEST = CONFIRM_ROOT / "confirm-manifest.json"   # Earlier generated data used legacy filename
+CONFIRM_ROOT = (
+    BASE / "confirm_sealed"
+)  # Confirmation pool directory (name retained from existing data)
+CONFIRM_MANIFEST = (
+    CONFIRM_ROOT / "confirm-manifest.json"
+)  # Earlier generated data used legacy filename
 N_DEV, N_CONF = 256, 1000
 CHUNK = 32
 ALLOWED = set(os.sched_getaffinity(0))
-SOURCES = [ROOT / "src/policykf/baselines/bayes_ref" / n for n in (
-    "__init__.py", "inputs.py", "prior.py", "kernels.py", "kernels_gsm.py", "temporal.py",
-    "api.py")] + [resource_path(__file__).resolve(), HERE / "native_home_common.py",
-                  ROOT / "src/policykf/datagen/noise.py",
-                  ROOT / "src/policykf/datagen/sim.py", ROOT / "src/policykf/datagen/model.py"]
+SOURCES = [
+    ROOT / "src/policykf/baselines/bayes_ref" / n
+    for n in (
+        "__init__.py",
+        "inputs.py",
+        "prior.py",
+        "kernels.py",
+        "kernels_gsm.py",
+        "temporal.py",
+        "api.py",
+    )
+] + [
+    resource_path(__file__).resolve(),
+    HERE / "native_home_common.py",
+    ROOT / "src/policykf/datagen/noise.py",
+    ROOT / "src/policykf/datagen/sim.py",
+    ROOT / "src/policykf/datagen/model.py",
+]
 
 
 def cmd_gen() -> None:
@@ -70,13 +92,26 @@ def cmd_gen() -> None:
             with np.load(resource_path(p)) as a:
                 assert a["z"].shape == (n, T, 2) and a["x_true"].shape == (n, T, 4)
                 assert a["x0_hat"].shape == (n, 4) and np.isfinite(a["z"]).all()
-            rows[pool].append(dict(cell=cid, condition=cond, T=T, n=n, path=str(p),
-                                   sha256=sha(p), bytes=p.stat().st_size))
+            rows[pool].append(
+                dict(
+                    cell=cid,
+                    condition=cond,
+                    T=T,
+                    n=n,
+                    path=str(p),
+                    sha256=sha(p),
+                    bytes=p.stat().st_size,
+                )
+            )
             print(pool, cid, flush=True)
     write(DEV / "data-manifest.json", dict(pool="dev", rows=rows["dev"]))
-    man = dict(pool="confirm", read_only=True, rows=rows["confirm"],
-               rule="Generation and structural/hash verification only; no filtering or plotting before contract freeze",
-               seed_rule="SeedSequence([0x54454D50434F4E46, 0xC0, cond_idx, T, chunk_idx]), chunk size 64")
+    man = dict(
+        pool="confirm",
+        read_only=True,
+        rows=rows["confirm"],
+        rule="Generation and structural/hash verification only; no filtering or plotting before contract freeze",
+        seed_rule="SeedSequence([0x54454D50434F4E46, 0xC0, cond_idx, T, chunk_idx]), chunk size 64",
+    )
     write(CONFIRM_MANIFEST, man)
     for r in rows["confirm"]:
         os.chmod(r["path"], stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
@@ -87,39 +122,129 @@ def cmd_gen() -> None:
 def configs(cond: str) -> list[dict]:
     fam = temporal.CONDITIONS[cond]["family"]
     K = {"F13": 4, "F6": 2, "F7": 1, "F12": 1, "F14": 4}[fam]
-    c = [dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
-         dict(id="iid_p3k3_L1", kind="gpb_rprior", Kp=3, Kk=3, L=1, role="deploy-iid-mismatch"),
-         dict(id="swrkf", kind="swrkf", role="author")]
+    c = [
+        dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
+        dict(id="iid_p3k3_L1", kind="gpb_rprior", Kp=3, Kk=3, L=1, role="deploy-iid-mismatch"),
+        dict(id="swrkf", kind="swrkf", role="author"),
+    ]
     if K == 1:
         c.append(dict(id="rgen_exact", kind="t_gpb", level="rgen", L=0, role="ref-rgen"))
-        c.append(dict(id="rprior_ref", kind="t_gpb", level="rprior", grid="ref", L=0,
-                      role="ref-rprior", ladder="grid"))
-        c.append(dict(id="rprior_fine", kind="t_gpb", level="rprior", grid="fine", L=0,
-                      role="ref-rprior", ladder="grid"))
-        c.append(dict(id="rprior_small", kind="t_gpb", level="rprior", grid="small", L=0,
-                      role="deploy-rprior"))
-        c.append(dict(id="rprior_ref_rbpf_N04096_s1", kind="t_rbpf", level="rprior", grid="ref",
-                      N=4096, s=1, role="xcheck-rprior"))
+        c.append(
+            dict(
+                id="rprior_ref",
+                kind="t_gpb",
+                level="rprior",
+                grid="ref",
+                L=0,
+                role="ref-rprior",
+                ladder="grid",
+            )
+        )
+        c.append(
+            dict(
+                id="rprior_fine",
+                kind="t_gpb",
+                level="rprior",
+                grid="fine",
+                L=0,
+                role="ref-rprior",
+                ladder="grid",
+            )
+        )
+        c.append(
+            dict(
+                id="rprior_small",
+                kind="t_gpb",
+                level="rprior",
+                grid="small",
+                L=0,
+                role="deploy-rprior",
+            )
+        )
+        c.append(
+            dict(
+                id="rprior_ref_rbpf_N04096_s1",
+                kind="t_rbpf",
+                level="rprior",
+                grid="ref",
+                N=4096,
+                s=1,
+                role="xcheck-rprior",
+            )
+        )
         return c
     Lmax = 6 if K == 4 else 8
     for L in range(1, Lmax + 1):
-        c.append(dict(id=f"rgen_L{L}", kind="t_gpb", level="rgen", L=L,
-                      role="ref-rgen" if L > 2 else "deploy-rgen", ladder="L"))
+        c.append(
+            dict(
+                id=f"rgen_L{L}",
+                kind="t_gpb",
+                level="rgen",
+                L=L,
+                role="ref-rgen" if L > 2 else "deploy-rgen",
+                ladder="L",
+            )
+        )
     for N, s in ((1024, 1), (4096, 1), (16384, 1), (16384, 2)):
-        c.append(dict(id=f"rgen_rbpf_N{N:05d}_s{s}", kind="t_rbpf", level="rgen", N=N, s=s,
-                      role="xcheck-rgen", ladder="N"))
+        c.append(
+            dict(
+                id=f"rgen_rbpf_N{N:05d}_s{s}",
+                kind="t_rbpf",
+                level="rgen",
+                N=N,
+                s=s,
+                role="xcheck-rgen",
+                ladder="N",
+            )
+        )
     Lp = (1, 2, 3, 4) if K == 4 else (1, 2, 3, 4, 6)
     for L in Lp:
-        c.append(dict(id=f"rprior_ref_L{L}", kind="t_gpb", level="rprior", grid="ref", L=L,
-                      role="ref-rprior" if L > 2 else "deploy-rprior", ladder="L"))
-    c.append(dict(id="rprior_fine_L3", kind="t_gpb", level="rprior", grid="fine", L=3,
-                  role="ref-rprior", ladder="grid"))
+        c.append(
+            dict(
+                id=f"rprior_ref_L{L}",
+                kind="t_gpb",
+                level="rprior",
+                grid="ref",
+                L=L,
+                role="ref-rprior" if L > 2 else "deploy-rprior",
+                ladder="L",
+            )
+        )
+    c.append(
+        dict(
+            id="rprior_fine_L3",
+            kind="t_gpb",
+            level="rprior",
+            grid="fine",
+            L=3,
+            role="ref-rprior",
+            ladder="grid",
+        )
+    )
     for L in (1, 2):
-        c.append(dict(id=f"rprior_small_L{L}", kind="t_gpb", level="rprior", grid="small", L=L,
-                      role="deploy-rprior"))
+        c.append(
+            dict(
+                id=f"rprior_small_L{L}",
+                kind="t_gpb",
+                level="rprior",
+                grid="small",
+                L=L,
+                role="deploy-rprior",
+            )
+        )
     for N, s in ((4096, 1), (16384, 1)):
-        c.append(dict(id=f"rprior_rbpf_N{N:05d}_s{s}", kind="t_rbpf", level="rprior",
-                      grid="ref", N=N, s=s, role="xcheck-rprior", ladder="N"))
+        c.append(
+            dict(
+                id=f"rprior_rbpf_N{N:05d}_s{s}",
+                kind="t_rbpf",
+                level="rprior",
+                grid="ref",
+                N=N,
+                s=s,
+                role="xcheck-rprior",
+                ladder="N",
+            )
+        )
     return c
 
 
@@ -127,12 +252,19 @@ def cmd_plan() -> None:
     if (DEV / "plan.json").exists():
         raise SystemExit("plan.json already exists")
     man = read(DEV / "data-manifest.json")
-    write(DEV / "plan.json", dict(
-        stage="temporal_confirm_dev", cells={r["cell"]: r for r in man["rows"]},
-        configs={c: configs(c) for c in temporal.CONDITIONS}, chunk=CHUNK,
-        sources={str(p): sha(p) for p in SOURCES}, prune_rel=api.PRUNE_REL,
-        allowed_cpus=sorted(ALLOWED),
-        rule="Dev pool is used only for budget convergence, cross-checks, deployable representative selection, and timing; confirmation pool is never read"))
+    write(
+        DEV / "plan.json",
+        dict(
+            stage="temporal_confirm_dev",
+            cells={r["cell"]: r for r in man["rows"]},
+            configs={c: configs(c) for c in temporal.CONDITIONS},
+            chunk=CHUNK,
+            sources={str(p): sha(p) for p in SOURCES},
+            prune_rel=api.PRUNE_REL,
+            allowed_cpus=sorted(ALLOWED),
+            rule="Dev pool is used only for budget convergence, cross-checks, deployable representative selection, and timing; confirmation pool is never read",
+        ),
+    )
     print("plan written")
 
 
@@ -170,18 +302,37 @@ def job(item: dict) -> dict:
         for i in ids:
             inp = allin[i]
             if cfg["kind"].startswith("t_"):
-                x, P, info = api.run_temporal(cond, inp, cfg, seed=seed_of(cell, cfg.get("s", 0), i))
+                x, P, info = api.run_temporal(
+                    cond, inp, cfg, seed=seed_of(cell, cfg.get("s", 0), i)
+                )
             else:
                 x, P, info = api.run("GENERIC", inp, cfg)
             xs.append(x)
             Ps.append(P)
             secs.append(info["seconds"])
-    truth = inputs.load_evalset_truth(rec["path"], N_DEV)[ids]  # Read ground truth only after filtering finishes
+    truth = inputs.load_evalset_truth(rec["path"], N_DEV)[
+        ids
+    ]  # Read ground truth only after filtering finishes
     d = terms(np.stack(xs), np.stack(Ps), truth)
-    save(dest, err2_pos=d["err2_pos"].astype(np.float32), err2_vel=d["err2_vel"].astype(np.float32),
-         maha=d["maha"].astype(np.float32), finite=d["finite"], pd=d["pd"], seconds=np.array(secs))
-    m = dict(cell=cell, config=cfg["id"], chunk=k, ids=ids, sha256=sha(dest), plan_sha256=ps,
-             pid=os.getpid(), seconds=float(sum(secs)))
+    save(
+        dest,
+        err2_pos=d["err2_pos"].astype(np.float32),
+        err2_vel=d["err2_vel"].astype(np.float32),
+        maha=d["maha"].astype(np.float32),
+        finite=d["finite"],
+        pd=d["pd"],
+        seconds=np.array(secs),
+    )
+    m = dict(
+        cell=cell,
+        config=cfg["id"],
+        chunk=k,
+        ids=ids,
+        sha256=sha(dest),
+        plan_sha256=ps,
+        pid=os.getpid(),
+        seconds=float(sum(secs)),
+    )
     write(mp, m)
     return m
 
@@ -225,17 +376,44 @@ def cmd_run(workers: int, pattern: str | None) -> None:
                 try:
                     pids.add(f.result()["pid"])
                 except Exception as e:
-                    fails.append(dict(cell=it["cell"], config=it["cfg"]["id"], chunk=it["chunk"],
-                                      error=repr(e)))
+                    fails.append(
+                        dict(
+                            cell=it["cell"],
+                            config=it["cfg"]["id"],
+                            chunk=it["chunk"],
+                            error=repr(e),
+                        )
+                    )
                 done += 1
-            write(state, dict(status="running", done=done, total=len(items), workers=workers,
-                              pids=len(pids), seconds=time.monotonic() - start, failures=fails))
+            write(
+                state,
+                dict(
+                    status="running",
+                    done=done,
+                    total=len(items),
+                    workers=workers,
+                    pids=len(pids),
+                    seconds=time.monotonic() - start,
+                    failures=fails,
+                ),
+            )
             if ready:
-                print(f"[{time.strftime('%H:%M:%S')}] {done}/{len(items)} failed={len(fails)}",
-                      flush=True)
-    write(state, dict(status="complete" if not fails else "failed", done=done, total=len(items),
-                      workers=workers, pids=len(pids), seconds=time.monotonic() - start,
-                      failures=fails))
+                print(
+                    f"[{time.strftime('%H:%M:%S')}] {done}/{len(items)} failed={len(fails)}",
+                    flush=True,
+                )
+    write(
+        state,
+        dict(
+            status="complete" if not fails else "failed",
+            done=done,
+            total=len(items),
+            workers=workers,
+            pids=len(pids),
+            seconds=time.monotonic() - start,
+            failures=fails,
+        ),
+    )
 
 
 if __name__ == "__main__":

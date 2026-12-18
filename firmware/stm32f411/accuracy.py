@@ -45,11 +45,7 @@ _VB_DEFAULT = (
     "mixture_STKF",
 )
 _P7_META = build.P7 / "events/P7-machine.json"
-VB = (
-    tuple(json.loads(_P7_META.read_text())["VB20"])
-    if _P7_META.is_file()
-    else _VB_DEFAULT
-)
+VB = tuple(json.loads(_P7_META.read_text())["VB20"]) if _P7_META.is_file() else _VB_DEFAULT
 if len(set(VB)) != len(VB) or len(VB) != 20:
     raise ValueError(VB)
 FLAGS = {

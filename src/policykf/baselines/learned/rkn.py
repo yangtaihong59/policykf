@@ -16,6 +16,7 @@ Only difference from the legacy adapter: reference trajectory and unconditioning
 remains FP32), avoiding FP32 extrapolation drift on long horizons. The covariance branch receives
 no state-MSE supervision (matching legacy protocol) and is evaluated under no_grad during training.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -68,11 +69,12 @@ class RKNNet(nn.Module):
 @dataclass
 class Cond:
     """Nominal coordinate conditioning (both FP64 and FP32 copies)."""
-    F: torch.Tensor        # Physical F (FP64)
+
+    F: torch.Tensor  # Physical F (FP64)
     H: torch.Tensor
-    d: torch.Tensor        # [4] state scales (FP64)
-    W: torch.Tensor        # [2,2] innovation whitening (FP64)
-    Fc: torch.Tensor       # Conditioned F_tilde (FP32)
+    d: torch.Tensor  # [4] state scales (FP64)
+    W: torch.Tensor  # [2,2] innovation whitening (FP64)
+    Fc: torch.Tensor  # Conditioned F_tilde (FP32)
     Hc: torch.Tensor
 
 
@@ -86,19 +88,25 @@ def conditioning(model, device) -> Cond:
     W = np.linalg.solve(np.linalg.cholesky(S), np.eye(H.shape[0]))
     D, Di = np.diag(d), np.diag(1.0 / d)
     t64 = lambda a: torch.as_tensor(a, dtype=torch.float64, device=device)  # noqa: E731
-    return Cond(F=t64(F), H=t64(H), d=t64(d), W=t64(W),
-                Fc=t64(Di @ F @ D).float(), Hc=t64(W @ H @ D).float())
+    return Cond(
+        F=t64(F),
+        H=t64(H),
+        d=t64(d),
+        W=t64(W),
+        Fc=t64(Di @ F @ D).float(),
+        Hc=t64(W @ H @ D).float(),
+    )
 
 
 @dataclass
 class State:
-    x: torch.Tensor        # [B,4] posterior in conditioned coordinates (FP32)
-    P: torch.Tensor        # [B,4,4]
+    x: torch.Tensor  # [B,4] posterior in conditioned coordinates (FP32)
+    P: torch.Tensor  # [B,4,4]
     x_prior_prev: torch.Tensor
     z_prev: torch.Tensor
     hK: torch.Tensor
     hC: torch.Tensor
-    ref: torch.Tensor      # [B,4] physical reference trajectory (FP64)
+    ref: torch.Tensor  # [B,4] physical reference trajectory (FP64)
 
 
 def init_state(net: RKNNet, c: Cond, x0: torch.Tensor, P0: torch.Tensor | None) -> State:
@@ -107,21 +115,28 @@ def init_state(net: RKNNet, c: Cond, x0: torch.Tensor, P0: torch.Tensor | None) 
         raise ValueError("RKN requires initial covariance P0")
     P = (P0.to(torch.float64) / c.d[None, :, None] / c.d[None, None, :]).float()
     zero = torch.zeros(B, NX, dtype=torch.float32, device=dev)
-    return State(x=zero, P=P, x_prior_prev=zero, z_prev=torch.zeros(B, NZ, device=dev),
-                 hK=torch.zeros(1, B, net.rnn_K.hidden_size, device=dev),
-                 hC=torch.zeros(1, B, net.rnn_cov.hidden_size, device=dev),
-                 ref=x0.to(torch.float64).clone())
+    return State(
+        x=zero,
+        P=P,
+        x_prior_prev=zero,
+        z_prev=torch.zeros(B, NZ, device=dev),
+        hK=torch.zeros(1, B, net.rnn_K.hidden_size, device=dev),
+        hC=torch.zeros(1, B, net.rnn_cov.hidden_size, device=dev),
+        ref=x0.to(torch.float64).clone(),
+    )
 
 
-def step(net: RKNNet, c: Cond, s: State, z: torch.Tensor, with_cov: bool = True
-         ) -> tuple[State, torch.Tensor]:
+def step(
+    net: RKNNet, c: Cond, s: State, z: torch.Tensor, with_cov: bool = True
+) -> tuple[State, torch.Tensor]:
     """Single step: returns updated state and physical-coordinate posterior x_hat^+ [B,4] (FP64)."""
     ref = s.ref @ c.F.T
     zn = ((z.to(torch.float64) - ref @ c.H.T) @ c.W.T).float()
     x_prior = s.x @ c.Fc.T
     y = zn - x_prior @ c.Hc.T
-    raw = torch.cat((y, zn - s.z_prev, c.Hc.reshape(1, -1).expand(len(z), -1),
-                     s.x - s.x_prior_prev), dim=-1)
+    raw = torch.cat(
+        (y, zn - s.z_prev, c.Hc.reshape(1, -1).expand(len(z), -1), s.x - s.x_prior_prev), dim=-1
+    )
     f = raw.square() if net.feature == "square" else torch.asinh(raw)
     k, hK = net.rnn_K(f, s.hK)
     K = k.view(-1, NX, NZ)
@@ -149,10 +164,10 @@ def physical_cov(c: Cond, P: torch.Tensor) -> torch.Tensor:
 
 def load_checkpoint(path: Path) -> RKNNet:
     payload = torch.load(Path(path), map_location="cpu", weights_only=True)
-    if "rkn_config" in payload:                      # This repo's trainer
+    if "rkn_config" in payload:  # This repo's trainer
         net = RKNNet(payload["rkn_config"]["feature"])
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Published v2 baseline checkpoint format
+    else:  # Published v2 baseline checkpoint format
         if payload.get("method") != "recursive":
             raise ValueError("Not a Recursive KalmanNet checkpoint")
         net = RKNNet("square")

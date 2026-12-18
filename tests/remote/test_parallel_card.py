@@ -1,4 +1,5 @@
 """Contracts for same-card concurrency leases, memory admission, and abnormal termination; no real GPU required."""
+
 from __future__ import annotations
 
 import threading
@@ -53,14 +54,25 @@ def test_three_native_clients_overlap_and_return_verified_files(fake_plan):
 
 
 def setup_controller(tmp_path, monkeypatch, jobs, free=20000):
-    plan = dict(remote_dir=str(tmp_path), jobs=jobs, jobs_per_card=3, gpu_hours=1,
-        prior_gpu_seconds=0, gpu_min_free_mib=4096, gpu_allow_external_compute=True,
-        poll_seconds=.005, connection=dict(lock_root=str(tmp_path)))
+    plan = dict(
+        remote_dir=str(tmp_path),
+        jobs=jobs,
+        jobs_per_card=3,
+        gpu_hours=1,
+        prior_gpu_seconds=0,
+        gpu_min_free_mib=4096,
+        gpu_allow_external_compute=True,
+        poll_seconds=0.005,
+        connection=dict(lock_root=str(tmp_path)),
+    )
     controller = ctl.Controller(plan)
     controller.events.mkdir()
     observation = dict(status="completed", free_mib=free)
-    monkeypatch.setattr(ctl, "acquire", lambda *a, **kw: ctl.Lease(
-        observation=observation, acquired_at=time.monotonic()))
+    monkeypatch.setattr(
+        ctl,
+        "acquire",
+        lambda *a, **kw: ctl.Lease(observation=observation, acquired_at=time.monotonic()),
+    )
     monkeypatch.setattr(ctl, "probe", lambda *a, **kw: observation)
     monkeypatch.setattr(ctl, "environment", lambda *a: {})
     return controller
@@ -79,7 +91,7 @@ def test_three_clients_share_one_card_clock_and_finish_exact_queue(tmp_path, mon
             peak = max(peak, active)
         assert controller.budget.snapshot()["active_cards"] == ["0"]
         write(controller.root / "progress" / (job["name"] + ".json"), dict(updates=1))
-        time.sleep(.04)
+        time.sleep(0.04)
         with mu:
             active -= 1
         with controller.mu:
@@ -125,7 +137,7 @@ def test_first_update_does_not_release_future_peak_reservation(tmp_path, monkeyp
         intervals[job["name"]] = [time.monotonic()]
         write(controller.root / "progress" / (job["name"] + ".json"), dict(updates=4))
         # Having updates at this point does not mean subsequent full holdout / graph memory pool has reached peak.
-        time.sleep(.04)
+        time.sleep(0.04)
         intervals[job["name"]].append(time.monotonic())
 
     monkeypatch.setattr(ctl, "train", train)

@@ -50,28 +50,76 @@ class CLib:
         L.policykf_h_state_bytes.restype = ctypes.c_long
         L.policykf_h_state_bytes.argtypes = [ctypes.c_int]
         L.policykf_h_run.restype = ctypes.c_int
-        L.policykf_h_run.argtypes = [ctypes.c_int, _dp, ctypes.c_int, _dp, _dp, ctypes.c_int, _dp, _dp,
-                                 _dp, _dp, ctypes.c_int]
+        L.policykf_h_run.argtypes = [
+            ctypes.c_int,
+            _dp,
+            ctypes.c_int,
+            _dp,
+            _dp,
+            ctypes.c_int,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            ctypes.c_int,
+        ]
         L.policykf_h_step_from.restype = ctypes.c_int
-        L.policykf_h_step_from.argtypes = [ctypes.c_int, _dp, ctypes.c_int, _dp, _dp, _dp, _dp, _dp,
-                                       _dp, _dp]
+        L.policykf_h_step_from.argtypes = [
+            ctypes.c_int,
+            _dp,
+            ctypes.c_int,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+        ]
         L.policykf_h_gpb_bank.restype = ctypes.c_int
         L.policykf_h_gpb_bank.argtypes = [ctypes.c_int, ctypes.c_int, _dp]
         L.policykf_h_macs.restype = ctypes.c_ulonglong
         L.policykf_h_macs_reset.restype = None
         L.policykf_h_policykf_info.restype = ctypes.c_int
-        L.policykf_h_policykf_info.argtypes = [ctypes.c_char_p, ctypes.c_long,
-                                       ctypes.POINTER(ctypes.c_long)]
+        L.policykf_h_policykf_info.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_long,
+            ctypes.POINTER(ctypes.c_long),
+        ]
         L.policykf_h_policykf_run.restype = ctypes.c_int
-        L.policykf_h_policykf_run.argtypes = [ctypes.c_char_p, ctypes.c_long, _dp, _dp, ctypes.c_int,
-                                      ctypes.c_int, _dp, ctypes.c_double, _dp, _dp, _dp, _dp,
-                                      _dp, _dp, ctypes.c_int]
+        L.policykf_h_policykf_run.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_long,
+            _dp,
+            _dp,
+            ctypes.c_int,
+            ctypes.c_int,
+            _dp,
+            ctypes.c_double,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            _dp,
+            ctypes.c_int,
+        ]
         if hasattr(L, "policykf_h_policykf_run_guard"):
             L.policykf_h_policykf_run_guard.restype = ctypes.c_int
-            L.policykf_h_policykf_run_guard.argtypes = [*L.policykf_h_policykf_run.argtypes, ctypes.c_double]
+            L.policykf_h_policykf_run_guard.argtypes = [
+                *L.policykf_h_policykf_run.argtypes,
+                ctypes.c_double,
+            ]
         L.policykf_h_net_eval.restype = ctypes.c_int
-        L.policykf_h_net_eval.argtypes = [ctypes.c_char_p, ctypes.c_long, _dp, _dp, ctypes.c_int, _dp,
-                                      _dp]
+        L.policykf_h_net_eval.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_long,
+            _dp,
+            _dp,
+            ctypes.c_int,
+            _dp,
+            _dp,
+        ]
         self.real_bytes = L.policykf_h_real_bytes()
 
     @staticmethod
@@ -97,8 +145,19 @@ class CLib:
         d = np.empty((T, NDIAG))
         p, n = self._par(par)
         b = None if bank is None else np.ascontiguousarray(np.asarray(bank, dtype=np.float64))
-        rc = self.lib.policykf_h_run(METHODS[method], _ptr(p), n, _ptr(model), _ptr(z), T, _ptr(x),
-                                 _ptr(P), _ptr(d), _ptr(b), 0 if b is None else b.shape[0])
+        rc = self.lib.policykf_h_run(
+            METHODS[method],
+            _ptr(p),
+            n,
+            _ptr(model),
+            _ptr(z),
+            T,
+            _ptr(x),
+            _ptr(P),
+            _ptr(d),
+            _ptr(b),
+            0 if b is None else b.shape[0],
+        )
         if rc != 0:
             raise RuntimeError(f"policykf_h_run({method}) returned {rc}")
         return x, P.reshape(T, 4, 4), d
@@ -112,8 +171,18 @@ class CLib:
         Po = np.empty(16)
         d = np.empty(NDIAG)
         p, n = self._par(par)
-        rc = self.lib.policykf_h_step_from(METHODS[method], _ptr(p), n, _ptr(model), _ptr(xi),
-                                       _ptr(Pi), _ptr(zz), _ptr(xo), _ptr(Po), _ptr(d))
+        rc = self.lib.policykf_h_step_from(
+            METHODS[method],
+            _ptr(p),
+            n,
+            _ptr(model),
+            _ptr(xi),
+            _ptr(Pi),
+            _ptr(zz),
+            _ptr(xo),
+            _ptr(Po),
+            _ptr(d),
+        )
         if rc != 0:
             raise RuntimeError(f"policykf_h_step_from({method}) returned {rc}")
         return xo, Po.reshape(4, 4), d
@@ -129,16 +198,40 @@ class CLib:
         info = (ctypes.c_long * 8)()
         rc = self.lib.policykf_h_policykf_info(blob, len(blob), info)
         if rc != 0:
-            raise RuntimeError(f"policykf_h_policykf_info returned {rc}" +
-                               (": unsupported blob version, re-export v2 with export_weights.py" if rc == -4 else ""))
-        keys = ("hidden", "layers", "resln", "n_params", "net_bytes", "real_bytes", "work_bytes",
-                "state_bytes")
+            raise RuntimeError(
+                f"policykf_h_policykf_info returned {rc}"
+                + (
+                    ": unsupported blob version, re-export v2 with export_weights.py"
+                    if rc == -4
+                    else ""
+                )
+            )
+        keys = (
+            "hidden",
+            "layers",
+            "resln",
+            "n_params",
+            "net_bytes",
+            "real_bytes",
+            "work_bytes",
+            "state_bytes",
+        )
         return dict(zip(keys, list(info), strict=True))
 
-    def policykf_run(self, blob: bytes, model: np.ndarray, z, push_k: int = -1,
-                 push_dx=(0.0, 0.0), push_scale: float = 1.0, feats: bool = False,
-                 hidden: bool = False, nh: int = 0, legacy_p_ref: bool | None = None,
-                 influence_cap: float | None = None) -> dict:
+    def policykf_run(
+        self,
+        blob: bytes,
+        model: np.ndarray,
+        z,
+        push_k: int = -1,
+        push_dx=(0.0, 0.0),
+        push_scale: float = 1.0,
+        feats: bool = False,
+        hidden: bool = False,
+        nh: int = 0,
+        legacy_p_ref: bool | None = None,
+        influence_cap: float | None = None,
+    ) -> dict:
         """PolicyKF full trajectory: x [T,4], P, P_rep [T,4,4], b, lam, alpha, s, log_gamma, log_s [T,2] (optional feat, h)."""
         z = np.ascontiguousarray(np.asarray(z, dtype=np.float64).reshape(-1, 2))
         T = z.shape[0]
@@ -148,9 +241,23 @@ class CLib:
         dx = np.ascontiguousarray(np.asarray(push_dx, dtype=np.float64).reshape(2))
         if legacy_p_ref is None:
             legacy_p_ref = os.environ.get("POLICYKF_C_LEGACY_P_REF", "0") == "1"
-        args = (blob, len(blob), _ptr(model), _ptr(z), T, int(push_k),
-                _ptr(dx), float(push_scale), _ptr(x), _ptr(P), _ptr(Pr),
-                _ptr(o), _ptr(fe), _ptr(hs), int(legacy_p_ref))
+        args = (
+            blob,
+            len(blob),
+            _ptr(model),
+            _ptr(z),
+            T,
+            int(push_k),
+            _ptr(dx),
+            float(push_scale),
+            _ptr(x),
+            _ptr(P),
+            _ptr(Pr),
+            _ptr(o),
+            _ptr(fe),
+            _ptr(hs),
+            int(legacy_p_ref),
+        )
         if influence_cap is None:
             rc = self.lib.policykf_h_policykf_run(*args)
         else:
@@ -159,9 +266,17 @@ class CLib:
             rc = self.lib.policykf_h_policykf_run_guard(*args, float(influence_cap))
         if rc != 0:
             raise RuntimeError(f"policykf_h_policykf_run returned {rc}")
-        out = dict(x=x, P=P.reshape(T, 4, 4), P_rep=Pr.reshape(T, 4, 4), b=o[:, 0:2],
-                   lam=o[:, 2:4], alpha=o[:, 4:6], s=o[:, 6:8], log_gamma=o[:, 8:10],
-                   log_s=o[:, 10:12])
+        out = dict(
+            x=x,
+            P=P.reshape(T, 4, 4),
+            P_rep=Pr.reshape(T, 4, 4),
+            b=o[:, 0:2],
+            lam=o[:, 2:4],
+            alpha=o[:, 4:6],
+            s=o[:, 6:8],
+            log_gamma=o[:, 8:10],
+            log_s=o[:, 10:12],
+        )
         if feats:
             out["feat"] = fe
         if hidden:
@@ -188,5 +303,6 @@ class CLib:
 
 def bank_from_python(bank: dict) -> np.ndarray:
     """Convert prior.build_bank output to C label bank layout (S x 13)."""
-    return np.ascontiguousarray(np.concatenate(
-        [bank["sq"], bank["sr"], bank["lp"], bank["lw0"][:, None]], axis=1))
+    return np.ascontiguousarray(
+        np.concatenate([bank["sq"], bank["sr"], bank["lp"], bank["lw0"][:, None]], axis=1)
+    )

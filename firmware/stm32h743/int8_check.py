@@ -21,9 +21,7 @@ def check_gate() -> None:
     with (OUT / "gate.csv").open() as f:
         rows = list(csv.DictReader(f))
     groups = {(r["family"], r["method"]) for r in rows}
-    if len(rows) != 48 or groups != {
-        (f, m) for f in gate.FAMILIES for m in gate.MODELS
-    }:
+    if len(rows) != 48 or groups != {(f, m) for f in gate.FAMILIES for m in gate.MODELS}:
         raise ValueError("Incomplete legacy gate groups")
     for row in rows:
         row["passed"] = gate.passes(float(row["percent"]), int(row["added"]))
@@ -59,7 +57,9 @@ def compare(job: tuple[str, str, str, int, int]) -> dict:
         host.tobytes() != packed.tobytes()
         or original.tobytes() != np.column_stack([host[:, :2], host[:, 20:]]).tobytes()
     ):
-        raise ValueError(f"Mismatch between legacy gate library, full trace, or compact weights: {job}")
+        raise ValueError(
+            f"Mismatch between legacy gate library, full trace, or compact weights: {job}"
+        )
     host[:, -2:] = np.exp(host[:, -2:])
     arm = records("v3b/int8-O3", offset, steps)
     mixed = records("mixed-O3", offset, steps)
@@ -119,7 +119,9 @@ def main() -> None:
             offset += 4 + RECORD.itemsize * track["steps"]
     with ProcessPoolExecutor(6) as pool:
         groups = list(pool.map(compare, jobs))
-    print("Host v3 gate library 12-column, full trace, and compact weight byte-exact comparison PASS")
+    print(
+        "Host v3 gate library 12-column, full trace, and compact weight byte-exact comparison PASS"
+    )
     rows = []
     labels = [f"{key}{j}" for key, n in FIELDS.items() for j in range(n)]
     for tag in ("host-int8", "mixed-O3"):

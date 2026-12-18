@@ -18,6 +18,7 @@ from .stats import group_seed_rows, paired_bootstrap, ratio_interval, win_count
 
 HOMES = ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]
 
+
 def read_shards(jobs: list[dict]) -> dict[str, np.ndarray]:
     """Concatenate complete shards for one cell/arm in start-index order; fail on any missing, corrupt, or changed shard."""
     fields: dict[str, list] = {}
@@ -29,6 +30,7 @@ def read_shards(jobs: list[dict]) -> dict[str, np.ndarray]:
                 if key in a:
                     fields.setdefault(key, []).append(a[key])
     return {k: np.concatenate(v) for k, v in fields.items()}
+
 
 def _missing_release_hint(key: str, exc: FileNotFoundError) -> FileNotFoundError:
     return FileNotFoundError(
@@ -73,6 +75,7 @@ def baseline_errors(
         return np.concatenate(errors)
     raise ValueError(f"Baseline has summary only and cannot be paired-bootstrapped: {key}")
 
+
 def _reduce(job: dict) -> dict:
     spec, cell, jobs = job["spec"], job["cell"], job["jobs"]
     groups: dict[tuple, list] = {}
@@ -84,22 +87,51 @@ def _reduce(job: dict) -> dict:
         data = read_shards(parts)
         model, pool = parts[0]["model"], parts[0]["pool"]
         values = position_metrics(data["err2_pos"], data["finite"])
-        values.update(trigger_steps=int(data["trigger_steps"].sum()),
+        values.update(
+            trigger_steps=int(data["trigger_steps"].sum()),
             channel_hits=int(data["channel_hits"].sum()),
-            trigger_rate=float(data["trigger_steps"].sum() / data["err2_pos"].size),)
-        identity = dict(checkpoint=name, arm=arm, cell=cell, kind=pool["kind"],
-            width=model["width"], seed=model["seed"], recipe=model["recipe"],)
+            trigger_rate=float(data["trigger_steps"].sum() / data["err2_pos"].size),
+        )
+        identity = dict(
+            checkpoint=name,
+            arm=arm,
+            cell=cell,
+            kind=pool["kind"],
+            width=model["width"],
+            seed=model["seed"],
+            recipe=model["recipe"],
+        )
         tables["cells"].extend(cell_rows(identity, values))
         summaries.append(dict(identity, **values))
         if "recovery" in data:
-            tables["recovery"].append(dict(checkpoint=name, arm=arm, cell=cell, n=values["n"],
-                    **recovery_metrics(data["recovery"]),))
+            tables["recovery"].append(
+                dict(
+                    checkpoint=name,
+                    arm=arm,
+                    cell=cell,
+                    n=values["n"],
+                    **recovery_metrics(data["recovery"]),
+                )
+            )
         if "nees" in data:
-            for i, (cov, state, dof) in enumerate((("P_plus", "position", 2),
-                    ("P_plus", "full", 4), ("P_rep", "position", 2), ("P_rep", "full", 4),)):
+            for i, (cov, state, dof) in enumerate(
+                (
+                    ("P_plus", "position", 2),
+                    ("P_plus", "full", 4),
+                    ("P_rep", "position", 2),
+                    ("P_rep", "full", 4),
+                )
+            ):
                 tables["consistency"].append(
-                    dict(checkpoint=name, arm=arm, cell=cell, covariance=cov, state=state,
-                        **consistency_metrics(data["nees"][..., i], dof),))
+                    dict(
+                        checkpoint=name,
+                        arm=arm,
+                        cell=cell,
+                        covariance=cov,
+                        state=state,
+                        **consistency_metrics(data["nees"][..., i], dof),
+                    )
+                )
         arrays[name, arm] = fixed_errors(data["err2_pos"], data["finite"])
     _compare(
         spec,
@@ -112,6 +144,7 @@ def _reduce(job: dict) -> dict:
         baseline_source=job.get("baseline_source"),
     )
     return dict(tables=tables, summaries=summaries, pid=os.getpid())
+
 
 def _compare(
     spec,
@@ -151,19 +184,26 @@ def _compare(
         columns = spec["stats"].get("columns")
         if columns:
             ordered = [
-                r["baseline"] if "baseline" in r else (r["model"], r["arm"]) for r in columns]
+                r["baseline"] if "baseline" in r else (r["model"], r["arm"]) for r in columns
+            ]
             if len(set(ordered)) != len(ordered) or set(ordered) != set(labels):
-                raise ValueError("stats.columns must cover all model-arm and baseline columns exactly")
+                raise ValueError(
+                    "stats.columns must cover all model-arm and baseline columns exactly"
+                )
             all_arrays = [all_arrays[labels.index(k)] for k in ordered]
             labels = ordered
         ordered_cells = spec["stats"].get("cell_order", HOMES if cell in HOMES else spec["pools"])
         index = ordered_cells.index(cell)
         boot = paired_bootstrap(
-            all_arrays, index, home=cell in HOMES, seed_parts=spec["stats"].get("seed_parts"))
+            all_arrays, index, home=cell in HOMES, seed_parts=spec["stats"].get("seed_parts")
+        )
     for row in summaries:
         key = (row["checkpoint"], row["arm"])
-        comparisons = [(arm, arrays[row["checkpoint"], arm]) for arm in compare.get("arms", [])
-            if arm != row["arm"]]
+        comparisons = [
+            (arm, arrays[row["checkpoint"], arm])
+            for arm in compare.get("arms", [])
+            if arm != row["arm"]
+        ]
         comparisons += list(refs.items())
         for comparator, reference in comparisons:
             label = (
@@ -173,19 +213,44 @@ def _compare(
             )
             refkey = (row["checkpoint"], comparator) if comparator in spec["arms"] else comparator
             base = position_metrics(reference)["armse_m"]
-            tables["wins"].append(dict(width=row["width"], recipe=row["recipe"], arm=row["arm"],
-                    seed=row["seed"], domain=row["kind"], comparator=label,
-                    **win_count([row["armse_m"]], [base], [cell]),))
+            tables["wins"].append(
+                dict(
+                    width=row["width"],
+                    recipe=row["recipe"],
+                    arm=row["arm"],
+                    seed=row["seed"],
+                    domain=row["kind"],
+                    comparator=label,
+                    **win_count([row["armse_m"]], [base], [cell]),
+                )
+            )
             if boot is not None:
                 interval = ratio_interval(boot, [labels.index(key)], [labels.index(refkey)])
-                seed = spec["stats"].get("seed_parts",
-                    [20261110, HOMES.index(cell)] if cell in HOMES
-                    else [20261118, 104, spec["pools"].index(cell)],)
-                tables["bootstrap"].append(dict(cell=cell, width=row["width"],
-                        recipe=row["recipe"], arm=row["arm"], seed=row["seed"],
-                        n_seeds=1, baseline=label, metric="armse_ratio",
-                        value=row["armse_m"] / base, **interval, B=len(boot), n=row["n"],
-                        seed_parts=json.dumps(seed), unit="1",))
+                seed = spec["stats"].get(
+                    "seed_parts",
+                    [20261110, HOMES.index(cell)]
+                    if cell in HOMES
+                    else [20261118, 104, spec["pools"].index(cell)],
+                )
+                tables["bootstrap"].append(
+                    dict(
+                        cell=cell,
+                        width=row["width"],
+                        recipe=row["recipe"],
+                        arm=row["arm"],
+                        seed=row["seed"],
+                        n_seeds=1,
+                        baseline=label,
+                        metric="armse_ratio",
+                        value=row["armse_m"] / base,
+                        **interval,
+                        B=len(boot),
+                        n=row["n"],
+                        seed_parts=json.dumps(seed),
+                        unit="1",
+                    )
+                )
+
 
 def calculate(
     spec: dict,
@@ -194,8 +259,12 @@ def calculate(
     baseline_source: str | None = None,
 ) -> dict[str, list]:
     """One spawned worker item per pool cell, merged in fixed order; stats never re-runs models."""
-    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-        "NUMEXPR_NUM_THREADS",):
+    for key in (
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+    ):
         os.environ[key] = "1"
     jobs, _ = prepared_jobs(spec)
     dir_arg = str(baselines_dir) if baselines_dir is not None else None
@@ -227,11 +296,20 @@ def calculate(
     tables["wins"] = list(win_groups.values())
     for key, rows in tables.items():
         write_csv(Path(spec["output"]) / "csv", key, rows)
-    summary = group_seed_rows([r for result in results for r in result["summaries"]],
+    summary = group_seed_rows(
+        [r for result in results for r in result["summaries"]],
         ["width", "recipe", "arm", "kind", "cell"],
-        ["armse_m", "mse_m2", "rmse_median_m", "rmse_p95_m", "trigger_rate"],)
+        ["armse_m", "mse_m2", "rmse_median_m", "rmse_p95_m", "trigger_rate"],
+    )
     write_json(Path(spec["output"]) / "seed-summary.json", summary)
-    write_json(Path(spec["output"]) / "events/stats.json", dict(status="completed",
-            workers=workers, budget=budget, pids=sorted({r["pid"] for r in results}),
-            rows={k: len(v) for k, v in tables.items()},),)
+    write_json(
+        Path(spec["output"]) / "events/stats.json",
+        dict(
+            status="completed",
+            workers=workers,
+            budget=budget,
+            pids=sorted({r["pid"] for r in results}),
+            rows={k: len(v) for k, v in tables.items()},
+        ),
+    )
     return tables

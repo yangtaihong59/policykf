@@ -24,9 +24,7 @@ def test_counts():
     plan = list(schedule(False))
     assert len(plan) == 588
     assert len(set(tuple(v[:3]) for v in plan)) == 588
-    assert all(
-        sorted(row) == sorted(TAGS) for phase, i, r, row in plan if phase == "main"
-    )
+    assert all(sorted(row) == sorted(TAGS) for phase, i, r, row in plan if phase == "main")
     assert sum(len(row) * 7 for _, _, _, row in plan) == 120456
 
 
@@ -38,7 +36,9 @@ def test_historical(monkeypatch, tmp_path: Path):
     ]
     missing = [str(p) for p in required if not p.is_file()]
     if missing:
-        pytest.skip(f"Missing external historical archive data (set POLICYKF_DATA or PC_TIMING_DATA): {missing[0]}")
+        pytest.skip(
+            f"Missing external historical archive data (set POLICYKF_DATA or PC_TIMING_DATA): {missing[0]}"
+        )
     monkeypatch.setattr(s, "OUT", tmp_path)
     h = pd.read_csv(P7 / "csv/P7-timing-summary.csv").set_index("method")
     h["new_us"] = h["step_only_us"] = h["old_us"] = h.ns_median_family / 1000
@@ -49,9 +49,7 @@ def test_historical(monkeypatch, tmp_path: Path):
     np.testing.assert_equal(trio.old_us.round(2).tolist(), [4.01, 8.90, 24.12])
     times = pd.read_csv(BAYES / "timing.csv")
     assert "YH21" in CASES and times["T"].max() == 5000
-    old = pd.DataFrame(
-        [dict(tag=t, family=c, total_ns=1000) for t in s.OTHERS for c in CASES]
-    )
+    old = pd.DataFrame([dict(tag=t, family=c, total_ns=1000) for t in s.OTHERS for c in CASES])
     s.ladder(trio, old, t)
     pts = pd.read_csv(tmp_path / "ladder_us.csv").set_index("method")
     assert np.isnan(pts.loc["R-prior", "new_B5"])

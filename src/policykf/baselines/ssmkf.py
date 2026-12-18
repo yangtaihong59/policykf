@@ -198,8 +198,9 @@ def _run(step, model, z, x0_hat, sigma, v, N, flag, Q, R, P0) -> BaselineResult:
     l1 = np.empty((B, T))
     l2 = np.empty((B, T))
     for k in range(T):
-        xkk, Pkk, lamda1, lamda2 = step(xkk, Pkk, model.F, model.H, z[:, k], Q, R,
-                                        sigma, v, N, flag)
+        xkk, Pkk, lamda1, lamda2 = step(
+            xkk, Pkk, model.F, model.H, z[:, k], Q, R, sigma, v, N, flag
+        )
         xs[:, k], Ps[:, k], l1[:, k], l2[:, k] = xkk, Pkk, lamda1, lamda2
     return BaselineResult(x=xs, P=Ps, diag={"lamda1": l1, "lamda2": l2})
 

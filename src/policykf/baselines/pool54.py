@@ -284,7 +284,11 @@ def _load_pool_data(
 
     path = _fallback_npz_path(cell, assets_dir=assets_dir)
     if not path.is_file():
-        kind = "prior" if cell.startswith("prior-") else ("temporal" if cell.startswith("temporal-") else "oofa")
+        kind = (
+            "prior"
+            if cell.startswith("prior-")
+            else ("temporal" if cell.startswith("temporal-") else "oofa")
+        )
         raise FileNotFoundError(
             f"Missing pool file {path}. Generate it with: "
             f"python -m policykf pools --kind {kind} --out {path.parent}"
@@ -738,51 +742,108 @@ def _job_for_registry_key(
         if method == "KF":
             cfg = resolve_config_spec("KF-nominal:default", spec)
             return _make_python_job(
-                key=key, cell=cell, pool_kind="native", method="KF", cfg=cfg,
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                chunk_size=chunk_size, assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="KF",
+                cfg=cfg,
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                chunk_size=chunk_size,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "VB_default":
             cfg = resolve_config_spec(bh["VB_default"], spec)
             return _make_python_job(
-                key=key, cell=cell, pool_kind="native", method="VB_default", cfg=cfg,
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                chunk_size=chunk_size, assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="VB_default",
+                cfg=cfg,
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                chunk_size=chunk_size,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "VB_tuned":
             cid = bh["VB_tuned_legacy"] if vb_tuned_variant == "legacy" else bh["VB_tuned"]
             cfg = resolve_config_spec(cid, spec)
             return _make_python_job(
-                key=key, cell=cell, pool_kind="native", method="VB_tuned", cfg=cfg,
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                chunk_size=chunk_size, assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="VB_tuned",
+                cfg=cfg,
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                chunk_size=chunk_size,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "GPB1":
             if not include_bayes:
                 return None
             return _make_bayes_job(
-                key=key, cell=cell, pool_kind="native", method="GPB1",
-                bayes_home="GENERIC", bayes_cfg=dict(spec["gpb1"]),
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="GPB1",
+                bayes_home="GENERIC",
+                bayes_cfg=dict(spec["gpb1"]),
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "R-gen":
             if not include_bayes:
                 return None
             return _make_bayes_job(
-                key=key, cell=cell, pool_kind="native", method="R-gen",
-                bayes_home=bh["home"], bayes_cfg=dict(bh["R_gen"]),
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="R-gen",
+                bayes_home=bh["home"],
+                bayes_cfg=dict(bh["R_gen"]),
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "R-prior":
             if not include_bayes or bh.get("R_prior") is None:
                 return None
             return _make_bayes_job(
-                key=key, cell=cell, pool_kind="native", method="R-prior",
-                bayes_home=bh["home"], bayes_cfg=dict(bh["R_prior"]),
-                out_dir=out_dir, profile=profile, split=split, limit=limit,
-                assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind="native",
+                method="R-prior",
+                bayes_home=bh["home"],
+                bayes_cfg=dict(bh["R_prior"]),
+                out_dir=out_dir,
+                profile=profile,
+                split=split,
+                limit=limit,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         raise ValueError(f"Unsupported bench baseline method: {key}")
 
@@ -792,25 +853,54 @@ def _job_for_registry_key(
         if method == "KF":
             cfg = resolve_config_spec("KF-nominal:default", spec)
             return _make_python_job(
-                key=key, cell=cell, pool_kind=pool_kind, method="KF", cfg=cfg,
-                out_dir=out_dir, profile=profile, split="dev", limit=limit,
-                chunk_size=chunk_size, assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind=pool_kind,
+                method="KF",
+                cfg=cfg,
+                out_dir=out_dir,
+                profile=profile,
+                split="dev",
+                limit=limit,
+                chunk_size=chunk_size,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "best_VB":
             scope = _candidate_scope_for_key(key, domain, spec, baselines_reg)
             return _make_best_vb_job(
-                key=key, cell=cell, pool_kind=pool_kind, candidate_names=scope, spec=spec,
-                out_dir=out_dir, profile=profile, split="dev", limit=limit,
-                chunk_size=chunk_size, assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind=pool_kind,
+                candidate_names=scope,
+                spec=spec,
+                out_dir=out_dir,
+                profile=profile,
+                split="dev",
+                limit=limit,
+                chunk_size=chunk_size,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
         if method == "GPB1":
             if not include_bayes:
                 return None
             return _make_bayes_job(
-                key=key, cell=cell, pool_kind=pool_kind, method="GPB1",
-                bayes_home="GENERIC", bayes_cfg=dict(spec["gpb1"]),
-                out_dir=out_dir, profile=profile, split="dev", limit=limit,
-                assets_dir=assets_dir, config_dir=config_dir, force=force,
+                key=key,
+                cell=cell,
+                pool_kind=pool_kind,
+                method="GPB1",
+                bayes_home="GENERIC",
+                bayes_cfg=dict(spec["gpb1"]),
+                out_dir=out_dir,
+                profile=profile,
+                split="dev",
+                limit=limit,
+                assets_dir=assets_dir,
+                config_dir=config_dir,
+                force=force,
             )
     raise ValueError(f"Unsupported baseline key: {key}")
 
@@ -1236,7 +1326,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    records = run_baselines(jobs, out_root, workers=args.workers, force=args.force, quiet=args.quiet)
+    records = run_baselines(
+        jobs, out_root, workers=args.workers, force=args.force, quiet=args.quiet
+    )
     n_reused = sum(1 for r in records if r.get("reused"))
     print(
         json.dumps(

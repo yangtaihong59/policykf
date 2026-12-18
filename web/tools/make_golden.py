@@ -127,8 +127,14 @@ def _apply_fault(x: np.ndarray, P: np.ndarray, faults: list[dict], k: int):
 def _run_kf_ref(model, z: np.ndarray, x0_hat: np.ndarray, faults: list[dict]):
     if not faults:
         inp = bayes_api.FilterInput(
-            F=model.F, H=model.H, Q0=model.Q0, R0=model.R0, P0=model.P0,
-            x0_hat=x0_hat, z=z, source="golden",
+            F=model.F,
+            H=model.H,
+            Q0=model.Q0,
+            R0=model.R0,
+            P0=model.P0,
+            x0_hat=x0_hat,
+            z=z,
+            source="golden",
         )
         x, P, _ = bayes_api.run("GENERIC", inp, {"kind": "kf_nominal"})
         return x, P
@@ -137,7 +143,7 @@ def _run_kf_ref(model, z: np.ndarray, x0_hat: np.ndarray, faults: list[dict]):
     P = model.P0[None].copy()
     xs, Ps = np.empty((T, 4)), np.empty((T, 4, 4))
     for k in range(T):
-        x, P = kf_step_py(x, P, model.F, model.H, z[k:k + 1], model.Q0, model.R0)
+        x, P = kf_step_py(x, P, model.F, model.H, z[k : k + 1], model.Q0, model.R0)
         P = 0.5 * (P + np.swapaxes(P, -1, -2))
         x, P = _apply_fault(x, P, faults, k)
         xs[k], Ps[k] = x[0], P[0]
@@ -145,8 +151,24 @@ def _run_kf_ref(model, z: np.ndarray, x0_hat: np.ndarray, faults: list[dict]):
 
 
 @nb.njit
-def _gpb_bank_faults_nb(z, x0, P0, F, Q0, R0, lab_sq, lab_sr, lab_lp, lab_lw0, L, prune_rel,
-                        push_t, shift0, shift1, pscale):
+def _gpb_bank_faults_nb(
+    z,
+    x0,
+    P0,
+    F,
+    Q0,
+    R0,
+    lab_sq,
+    lab_sr,
+    lab_lp,
+    lab_lw0,
+    L,
+    prune_rel,
+    push_t,
+    shift0,
+    shift1,
+    pscale,
+):
     """Fault-enabled gpb_bank matching demo/hooks.py (golden reference for GPB1 / R-prior)."""
     T = z.shape[0]
     S, K = lab_sq.shape
@@ -196,8 +218,19 @@ def _gpb_bank_faults_nb(z, x0, P0, F, Q0, R0, lab_sq, lab_sr, lab_lp, lab_lw0, L
                         continue
                     c = g * K + k
                     ll = bayes_kernels._update(
-                        mp, Pp, Q0, lab_sq[s, k], R0, lab_sr[s, k],
-                        0.0, 0.0, z[t, 0], z[t, 1], nm[c], nP[c], Pk,
+                        mp,
+                        Pp,
+                        Q0,
+                        lab_sq[s, k],
+                        R0,
+                        lab_sr[s, k],
+                        0.0,
+                        0.0,
+                        z[t, 0],
+                        z[t, 1],
+                        nm[c],
+                        nP[c],
+                        Pk,
                     )
                     nlw[c] = clw[g] + lp + ll
                     keys[c] = base + (j * K + k) % C
@@ -222,12 +255,26 @@ def _gpb_bank_faults_nb(z, x0, P0, F, Q0, R0, lab_sq, lab_sr, lab_lp, lab_lw0, L
     return out_x, out_P
 
 
-def _run_gpb_ref(model, z: np.ndarray, x0_hat: np.ndarray, faults: list[dict], *,
-                 Kp: int = 3, Kk: int = 3, L: int = 1):
+def _run_gpb_ref(
+    model,
+    z: np.ndarray,
+    x0_hat: np.ndarray,
+    faults: list[dict],
+    *,
+    Kp: int = 3,
+    Kk: int = 3,
+    L: int = 1,
+):
     if not faults:
         inp = bayes_api.FilterInput(
-            F=model.F, H=model.H, Q0=model.Q0, R0=model.R0, P0=model.P0,
-            x0_hat=x0_hat, z=z, source="golden",
+            F=model.F,
+            H=model.H,
+            Q0=model.Q0,
+            R0=model.R0,
+            P0=model.P0,
+            x0_hat=x0_hat,
+            z=z,
+            source="golden",
         )
         x, P, _ = bayes_api.run("GENERIC", inp, {"kind": "gpb_rprior", "Kp": Kp, "Kk": Kk, "L": L})
         return x, P
@@ -236,10 +283,22 @@ def _run_gpb_ref(model, z: np.ndarray, x0_hat: np.ndarray, faults: list[dict], *
     f = faults[0]
     bank = bayes_api._bank(Kp, Kk)
     return _gpb_bank_faults_nb(
-        z, x0_hat, model.P0, model.F, model.Q0, model.R0,
-        bank["sq"], bank["sr"], bank["lp"], bank["lw0"],
-        int(L), float(bayes_api.PRUNE_REL),
-        int(f["t"]), float(f["shift"][0]), float(f["shift"][1]), float(f["scale"]),
+        z,
+        x0_hat,
+        model.P0,
+        model.F,
+        model.Q0,
+        model.R0,
+        bank["sq"],
+        bank["sr"],
+        bank["lp"],
+        bank["lw0"],
+        int(L),
+        float(bayes_api.PRUNE_REL),
+        int(f["t"]),
+        float(f["shift"][0]),
+        float(f["shift"][1]),
+        float(f["scale"]),
     )
 
 
@@ -268,16 +327,18 @@ def _run_baseline_ref(name: str, model, z: np.ndarray, x0_hat: np.ndarray, fault
         for k in range(T):
             xk1k = (model.F @ xkk[..., None])[..., 0]
             Pk1k = model.F @ Pkk @ model.F.T + model.Q0
-            xkk, Pkk, *_ = aorkf_update(xk1k, Pk1k, model.H, zB[:, k], model.R0,
-                                        5.0, 5.0, 2.0, 2.0, 50, 1e-8, 3)
+            xkk, Pkk, *_ = aorkf_update(
+                xk1k, Pk1k, model.H, zB[:, k], model.R0, 5.0, 5.0, 2.0, 2.0, 50, 1e-8, 3
+            )
             xkk, Pkk = _apply_fault(xkk, Pkk, faults, k)
             xs[k], Ps[k] = xkk[0], Pkk[0]
     elif name == "ssmkf_s":
         for k in range(T):
             xk1k = (model.F @ xkk[..., None])[..., 0]
             Pk1k = model.F @ Pkk @ model.F.T + model.Q0
-            xkk, Pkk, *_ = new_ssmkf_1_update(xk1k, Pk1k, model.H, zB[:, k], model.R0,
-                                              11.0, V_DEFAULT[3], 50, 3)
+            xkk, Pkk, *_ = new_ssmkf_1_update(
+                xk1k, Pk1k, model.H, zB[:, k], model.R0, 11.0, V_DEFAULT[3], 50, 3
+            )
             xkk, Pkk = _apply_fault(xkk, Pkk, faults, k)
             xs[k], Ps[k] = xkk[0], Pkk[0]
     elif name == "astf":
@@ -285,8 +346,9 @@ def _run_baseline_ref(name: str, model, z: np.ndarray, x0_hat: np.ndarray, fault
         for k in range(T):
             xkk1 = (model.F @ xkk[..., None])[..., 0]
             Pkk1 = model.F @ (((v - 2.0) / v) * Pkk) @ model.F.T + model.Q0
-            xkk, Pkk, *_ = new_stkf_update(xkk1, Pkk1, model.H, zB[:, k], model.R0,
-                                           v, 50, 0.15, 0.15)
+            xkk, Pkk, *_ = new_stkf_update(
+                xkk1, Pkk1, model.H, zB[:, k], model.R0, v, 50, 0.15, 0.15
+            )
             xkk, Pkk = _apply_fault(xkk, Pkk, faults, k)
             xs[k], Ps[k] = xkk[0], Pkk[0]
     elif name == "swrkf":
@@ -304,8 +366,26 @@ def _run_baseline_ref(name: str, model, z: np.ndarray, x0_hat: np.ndarray, fault
             t = k + 1
             zA = np.concatenate([zA if t <= L else zA[:, 1:], zB[:, k, None]], axis=1)
             (xkk, Pkk, xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Qk, Rk, ksi, lam) = swrkf_step_py(
-                xkk_A, Pkk_A, ykk_A, Ykk_A, ukk_A, Ukk_A, Qk, Rk, model.F, model.H, zA,
-                ksi, lam, 5.0, 5.0, rou, L, t, N, 1e-8,
+                xkk_A,
+                Pkk_A,
+                ykk_A,
+                Ykk_A,
+                ukk_A,
+                Ukk_A,
+                Qk,
+                Rk,
+                model.F,
+                model.H,
+                zA,
+                ksi,
+                lam,
+                5.0,
+                5.0,
+                rou,
+                L,
+                t,
+                N,
+                1e-8,
             )
             if any(k == f["t"] for f in faults):
                 xkk, Pkk = _apply_fault(xkk, Pkk, faults, k)
@@ -318,10 +398,15 @@ def _run_baseline_ref(name: str, model, z: np.ndarray, x0_hat: np.ndarray, fault
 
 
 def _run_policykf_ref(net, model, z, x0_hat, faults, influence_cap: float | None):
-    push = tuple(
-        EvalPush(int(f["t"]), torch.as_tensor([f["shift"]], dtype=torch.float64), float(f["scale"]))
-        for f in faults
-    ) or None
+    push = (
+        tuple(
+            EvalPush(
+                int(f["t"]), torch.as_tensor([f["shift"]], dtype=torch.float64), float(f["scale"])
+            )
+            for f in faults
+        )
+        or None
+    )
     cfg = RunConfig(influence_cap=influence_cap)
     with torch.inference_mode():
         rr = policykf_run(net, model, z[None], x0_hat[None], cfg=cfg, push=push)
@@ -334,7 +419,9 @@ def _run_policykf_ref(net, model, z, x0_hat, faults, influence_cap: float | None
         b=rr.b[0].numpy().tolist(),
         s=rr.s[0].numpy().tolist(),
         log_gamma=rr.log_gamma[0].numpy().tolist(),
-        guard_changed=None if rr.guard_changed is None else rr.guard_changed[0].numpy().astype(int).tolist(),
+        guard_changed=None
+        if rr.guard_changed is None
+        else rr.guard_changed[0].numpy().astype(int).tolist(),
     )
 
 
@@ -384,11 +471,17 @@ def main() -> None:
 
         # PolicyKF: store both FP64 network reference (strict <=1e-9 check against JS FP64) and default FP32 reference (report delta)
         for mid in ("w16", "w32", "w64"):
-            methods[mid] = _run_policykf_ref(nets_f64[mid], model, z, x0_hat, faults, influence_cap=100.0)
-            methods[f"{mid}_py_f32"] = _run_policykf_ref(nets_f32[mid], model, z, x0_hat, faults, influence_cap=100.0)
+            methods[mid] = _run_policykf_ref(
+                nets_f64[mid], model, z, x0_hat, faults, influence_cap=100.0
+            )
+            methods[f"{mid}_py_f32"] = _run_policykf_ref(
+                nets_f32[mid], model, z, x0_hat, faults, influence_cap=100.0
+            )
             if name == "outlier_shock":
                 # Also store the unguarded version to verify the guard triggers on the extreme outlier step as expected
-                methods[f"{mid}_noguard"] = _run_policykf_ref(nets_f64[mid], model, z, x0_hat, faults, influence_cap=None)
+                methods[f"{mid}_noguard"] = _run_policykf_ref(
+                    nets_f64[mid], model, z, x0_hat, faults, influence_cap=None
+                )
 
         entry = dict(
             name=name,
@@ -408,7 +501,9 @@ def main() -> None:
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(dict(format="policykf-web-golden-v1", scenarios=scenarios_out)), encoding="utf-8")
+    out_path.write_text(
+        json.dumps(dict(format="policykf-web-golden-v1", scenarios=scenarios_out)), encoding="utf-8"
+    )
     print(f"Wrote {out_path} ({out_path.stat().st_size / 1e6:.2f} MB)")
 
 

@@ -15,9 +15,16 @@ EVID = Path(os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA") + "/c-bench/refere
 ORDER = ("KF", "GPB1", "R-prior", "AORKF", "SSMKF-S", "SWRKF", "ASTF", "RSTKF")
 BUILDS = ("O2-fp64", "O2-fp32", "O3native-fp64", "O3native-fp32")
 HOMES = ("YH10", "YH16", "YH21", "YH22")
-EVID_NAME = {"KF": ("kf_nominal",), "GPB1": ("GPB1",), "R-prior": ("R-prior",),
-             "AORKF": ("AORKF", "AORKF-author"), "SSMKF-S": ("SSMKF-S",), "SWRKF": ("SWRKF", "SWRKF-author"),
-             "ASTF": ("new_stkf", "ASTF"), "RSTKF": ("RSTKF",)}
+EVID_NAME = {
+    "KF": ("kf_nominal",),
+    "GPB1": ("GPB1",),
+    "R-prior": ("R-prior",),
+    "AORKF": ("AORKF", "AORKF-author"),
+    "SSMKF-S": ("SSMKF-S",),
+    "SWRKF": ("SWRKF", "SWRKF-author"),
+    "ASTF": ("new_stkf", "ASTF"),
+    "RSTKF": ("RSTKF",),
+}
 
 
 def fmt_ns(v: float) -> str:
@@ -31,7 +38,7 @@ def fmt_ns(v: float) -> str:
 def main(d: Path, macs_path: Path | None):
     rows = list(csv.DictReader(open(d / "timing.csv")))
     best = {}
-    for r in rows:   # Keep the last completed attempt per cell
+    for r in rows:  # Keep the last completed attempt per cell
         key = (r["build"], r["tag"], r["traj"].split("-")[0])
         if r["status"] == "completed" or key not in best:
             best[key] = r
@@ -45,9 +52,11 @@ def main(d: Path, macs_path: Path | None):
             macs[(r["method"], r["input"].split("-")[0])] = r
     L = ["# C Implementation Per-Step Latency (Single-Threaded, B=1, Full Trajectory; Median)\n"]
     m = json.loads((d / "machine.json").read_text())
-    L.append(f"Machine: {m['cpu_model']}; timing core cpu{m['timing_cpu']} (SMT sibling cpu{m['sibling']}), "
-             f"CPU affinity pinned, nice 10; cpufreq {m['driver']} / {m['governor']} / EPP {m['epp']}, boost={m['boost']}. "
-             f"Compiler {m['gcc_version']}; {m['glibc']}.\n")
+    L.append(
+        f"Machine: {m['cpu_model']}; timing core cpu{m['timing_cpu']} (SMT sibling cpu{m['sibling']}), "
+        f"CPU affinity pinned, nice 10; cpufreq {m['driver']} / {m['governor']} / EPP {m['epp']}, boost={m['boost']}. "
+        f"Compiler {m['gcc_version']}; {m['glibc']}.\n"
+    )
     for b in BUILDS:
         L.append(f"## {b}\n")
         L.append("| Method | " + " | ".join(HOMES) + " |")
@@ -65,7 +74,9 @@ def main(d: Path, macs_path: Path | None):
         L.append("")
     # Ratios across FP64, FP32, and O3 builds
     L.append("## Build Ratios (Same Input, ns/step Ratio)\n")
-    L.append("| Method | Input | O2-fp32 / O2-fp64 | O3native-fp64 / O2-fp64 | O3native-fp32 / O2-fp64 |")
+    L.append(
+        "| Method | Input | O2-fp32 / O2-fp64 | O3native-fp64 / O2-fp64 | O3native-fp32 / O2-fp64 |"
+    )
     L.append("|---|---|---:|---:|---:|")
     for meth in ORDER:
         for h in HOMES:
@@ -80,7 +91,9 @@ def main(d: Path, macs_path: Path | None):
             L.append(f"| {meth} | {h} | " + " | ".join(vals) + " |")
     L.append("")
     # Comparison against paper evidence-B timings
-    L.append("## Comparison with Paper Evidence-B Reference Timings (Same Inputs, B=1 Single-Threaded; Evidence-B on cpu20)\n")
+    L.append(
+        "## Comparison with Paper Evidence-B Reference Timings (Same Inputs, B=1 Single-Threaded; Evidence-B on cpu20)\n"
+    )
     L.append("| Method | Input | C O2-fp64 | Evidence-B (impl: ms/step) | Ref / C |")
     L.append("|---|---|---:|---|---:|")
     for meth in ORDER:
@@ -90,13 +103,17 @@ def main(d: Path, macs_path: Path | None):
             if base is None or not evs:
                 continue
             v0 = float(base["ns_per_step_median"]) / 1e6
-            txt = "; ".join(f"{r['method']} {r['implementation']}: {float(r['ms_per_step']):.4g}" for r in evs)
+            txt = "; ".join(
+                f"{r['method']} {r['implementation']}: {float(r['ms_per_step']):.4g}" for r in evs
+            )
             rat = "; ".join(f"{float(r['ms_per_step']) / v0:.1f}x" for r in evs)
             L.append(f"| {meth} | {h} | {v0:.4g} ms | {txt} | {rat} |")
     L.append("")
     if macs:
         L.append("## Per-Step MACs and Latency\n")
-        L.append("| Method | Input | MACs/step (inst) | MACs/step (formula) | Upper | Mean Iters | O2-fp64 ns/step | ns/MAC |")
+        L.append(
+            "| Method | Input | MACs/step (inst) | MACs/step (formula) | Upper | Mean Iters | O2-fp64 ns/step | ns/MAC |"
+        )
         L.append("|---|---|---:|---:|---:|---:|---:|---:|")
         for meth in ORDER:
             for h in HOMES:
@@ -113,8 +130,10 @@ def main(d: Path, macs_path: Path | None):
                     it = f"alive labels {r['mean_alive_labels']:.1f}"
                 else:
                     it = f"{it:.2f}"
-                L.append(f"| {meth} | {h} | {r['macs_instrumented']:.0f} | {r['macs_formula']:.0f} | "
-                         f"{r['upper_bound']} | {it} | {ns:.0f} | {ns / r['macs_instrumented']:.3f} |")
+                L.append(
+                    f"| {meth} | {h} | {r['macs_instrumented']:.0f} | {r['macs_formula']:.0f} | "
+                    f"{r['upper_bound']} | {it} | {ns:.0f} | {ns / r['macs_instrumented']:.3f} |"
+                )
         L.append("")
     (d / "timing.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

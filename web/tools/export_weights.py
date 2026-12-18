@@ -88,7 +88,9 @@ def export_one(spec: dict, data_root: Path, out_dir: Path, dtype_tag: str) -> di
         raise FileNotFoundError(f"Checkpoint not found: {ckpt}")
     file_sha = sha256_file(ckpt)
     if file_sha != spec["checkpoint_sha256"]:
-        raise ValueError(f"{spec['id']} checkpoint SHA-256 mismatch: {file_sha} != {spec['checkpoint_sha256']}")
+        raise ValueError(
+            f"{spec['id']} checkpoint SHA-256 mismatch: {file_sha} != {spec['checkpoint_sha256']}"
+        )
 
     net, payload = load_checkpoint(ckpt)
     cfg = net.config()
@@ -158,7 +160,9 @@ def main() -> None:
         models={e["id"]: e for e in entries},
     )
     manifest_path = out_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"Wrote {manifest_path}")
 
 

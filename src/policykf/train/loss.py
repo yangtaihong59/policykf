@@ -29,6 +29,7 @@ from policykf.core.step import report_cov
 BCE_EPS = 1e-3
 NLL_DELTA = 5.0
 
+
 @dataclass(frozen=True)
 class LossWeights:
     mse: float = 1.0
@@ -37,8 +38,10 @@ class LossWeights:
     scale: float = 0.5
     cal: float = 1.0
 
+
 def _prob(p: torch.Tensor) -> torch.Tensor:
     return BCE_EPS + (1.0 - 2.0 * BCE_EPS) * torch.clamp(p, 0.0, 1.0)
+
 
 def nll_terms(x_true: torch.Tensor, x: torch.Tensor, P: torch.Tensor) -> tuple[torch.Tensor, ...]:
     """Return (squared Mahalanobis distance e^T P^(-1) e [B,T], log det P [B,T]) via Cholesky without explicit inversion."""
@@ -49,6 +52,7 @@ def nll_terms(x_true: torch.Tensor, x: torch.Tensor, P: torch.Tensor) -> tuple[t
     logdet = 2.0 * torch.log(torch.diagonal(L, dim1=-2, dim2=-1)).sum(-1)
     return maha, logdet
 
+
 def nll_value(maha: torch.Tensor, logdet: torch.Tensor, nx: int, mode: str) -> torch.Tensor:
     """Per-step NLL: gaussian = 0.5*(m + log det); robust = 0.5*(delta+nx)*log1p(m/delta) + 0.5*log det."""
     if mode == "gaussian":
@@ -57,12 +61,14 @@ def nll_value(maha: torch.Tensor, logdet: torch.Tensor, nx: int, mode: str) -> t
         return 0.5 * (NLL_DELTA + nx) * torch.log1p(maha / NLL_DELTA) + 0.5 * logdet
     raise ValueError(f"Unknown nll mode {mode!r}")
 
+
 def masked_mean(v: torch.Tensor, mask: torch.Tensor | None) -> torch.Tensor:
     """Mean of per-trajectory values [B]; if mask is provided, average only over True entries (0 if all False)."""
     if mask is None:
         return v.mean()
     w = mask.to(v.dtype)
     return (v * w).sum() / torch.clamp(w.sum(), min=1.0)
+
 
 def cal_loss(x_true: torch.Tensor, run: Out, blocks=None) -> torch.Tensor:
     """Per-trajectory L_cal [B]: Gaussian NLL on P_rep with e and P+ detached (gradients flow only to gamma)."""
@@ -74,8 +80,14 @@ def cal_loss(x_true: torch.Tensor, run: Out, blocks=None) -> torch.Tensor:
     maha, logdet = nll_terms(x_true, run.x.detach(), P_rep)
     return nll_value(maha, logdet, nx, "gaussian").sum(-1)
 
-def scale_loss(s: torch.Tensor, meas_contam: torch.Tensor, proc_contam: torch.Tensor,
-    q_scale: torch.Tensor, r_scale: torch.Tensor, label_weight: torch.Tensor | None,
+
+def scale_loss(
+    s: torch.Tensor,
+    meas_contam: torch.Tensor,
+    proc_contam: torch.Tensor,
+    q_scale: torch.Tensor,
+    r_scale: torch.Tensor,
+    label_weight: torch.Tensor | None,
 ) -> torch.Tensor:
     """Per-trajectory L_scale [B]; s [B,T,2] = [s_Q, s_R] (step k matches s_R to r_scale[k] and s_Q to q_scale[k+1])."""
     log_s = torch.log(s)
@@ -90,8 +102,17 @@ def scale_loss(s: torch.Tensor, meas_contam: torch.Tensor, proc_contam: torch.Te
     err_q = (log_s[:, :-1, 0] - tgt_q) ** 2
     return (clean_r * err_r).sum(-1) + (clean_q * err_q).sum(-1)
 
-def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *, nll: str,
-    mse_reference: float, cal_mask: torch.Tensor | None, label_weight: torch.Tensor | None, blocks=None,
+
+def policykf_loss(
+    run: Out,
+    d: dict[str, torch.Tensor],
+    weights: LossWeights,
+    *,
+    nll: str,
+    mse_reference: float,
+    cal_mask: torch.Tensor | None,
+    label_weight: torch.Tensor | None,
+    blocks=None,
 ) -> tuple[torch.Tensor, dict[str, float]]:
     """Total loss and scalar components (Python float); d is the training batch (x_true, meas_contam, proc_contam, q/r_scale)."""
     x_true = d["x_true"]
@@ -105,7 +126,8 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
         meas, proc = d["meas_contam"], d["proc_contam"]
         dt = run.lam_act.dtype
         bce_meas = F_.binary_cross_entropy(
-            _prob(1.0 - run.lam_act), meas.to(dt), reduction="none").sum(-1)
+            _prob(1.0 - run.lam_act), meas.to(dt), reduction="none"
+        ).sum(-1)
         p_proc = _prob(1.0 - torch.exp(-torch.amax(run.log_alpha, dim=-1)))
         bce_proc = F_.binary_cross_entropy(p_proc, proc.to(dt), reduction="none")
         lab = bce_meas + bce_proc
@@ -113,24 +135,32 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
 
         clean = (~meas.any(-1) & ~proc).to(dt)
         reg = (run.log_lam**2).sum(-1) + (run.log_alpha**2).sum(-1)
-        l_reg = (clean * reg if label_weight is None
-                 else label_weight * (clean * reg)).sum(-1).mean()
+        l_reg = (
+            (clean * reg if label_weight is None else label_weight * (clean * reg)).sum(-1).mean()
+        )
 
     else:
         if weights.label or weights.reg:
             raise ValueError("label/reg weights must be 0 when contamination labels are absent")
         l_label = l_reg = l_nll.new_zeros(())
     if all(k in d for k in ("meas_contam", "proc_contam", "q_scale", "r_scale")):
-        l_scale = scale_loss(run.s, d["meas_contam"], d["proc_contam"],
-                             d["q_scale"], d["r_scale"], label_weight).mean()
+        l_scale = scale_loss(
+            run.s, d["meas_contam"], d["proc_contam"], d["q_scale"], d["r_scale"], label_weight
+        ).mean()
     else:
         if weights.scale:
             raise ValueError("scale weight must be 0 when contamination or scale labels are absent")
         l_scale = l_nll.new_zeros(())
     l_cal = masked_mean(cal_loss(x_true, run, blocks), cal_mask)
 
-    total = (l_nll + weights.mse * l_mse + weights.label * l_label + weights.reg * l_reg
-        + weights.scale * l_scale + weights.cal * l_cal)
+    total = (
+        l_nll
+        + weights.mse * l_mse
+        + weights.label * l_label
+        + weights.reg * l_reg
+        + weights.scale * l_scale
+        + weights.cal * l_cal
+    )
     parts = {
         "total": total,
         "nll": l_nll,
@@ -139,5 +169,5 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
         "reg": l_reg,
         "scale": l_scale,
         "cal": l_cal,
-}
+    }
     return total, {k: float(v.detach()) for k, v in parts.items()}

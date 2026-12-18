@@ -62,8 +62,7 @@ def compare(preview: bool) -> None:
             ckpt = meta["checkpoint"]
             net = ref.load_net(ckpt)
             assert all(
-                p.device.type == "cpu" and p.dtype == ref.torch.float32
-                for p in net.parameters()
+                p.device.type == "cpu" and p.dtype == ref.torch.float32 for p in net.parameters()
             )
             blob = Path(meta["file"]).read_bytes()
             errors = {}
@@ -83,10 +82,7 @@ def compare(preview: bool) -> None:
                 assert pt["x"].dtype == np.float64
                 family = name.split("-")[0]
                 error = np.stack(
-                    [
-                        np.sum((a["x"][:, :2] - truth[name]) ** 2, axis=1)
-                        for a in (c, pt)
-                    ]
+                    [np.sum((a["x"][:, :2] - truth[name]) ** 2, axis=1) for a in (c, pt)]
                 )
                 errors.setdefault(family, []).append(error)
                 pos = np.linalg.norm(c["x"][:, :2] - pt["x"][:, :2], axis=1)
@@ -97,9 +93,7 @@ def compare(preview: bool) -> None:
                     c_final0=c["x"][-1, 0],
                     pos_max_m=pos.max(),
                     pos_argmax_1based=pos.argmax() + 1,
-                    vel_max_mps=np.linalg.norm(
-                        c["x"][:, 2:] - pt["x"][:, 2:], axis=1
-                    ).max(),
+                    vel_max_mps=np.linalg.norm(c["x"][:, 2:] - pt["x"][:, 2:], axis=1).max(),
                 )
                 for key in c:
                     d = c[key] - pt[key]
@@ -127,11 +121,7 @@ def compare(preview: bool) -> None:
             write_rows(dest / "parity.csv", rows)
             write_rows(dest / "armse.csv", metrics)
     if not preview:
-        assert (
-            len(rows) == 948
-            and len(metrics) == 273
-            and sum(a["T"] for a in rows) == 426000
-        )
+        assert len(rows) == 948 and len(metrics) == 273 and sum(a["T"] for a in rows) == 426000
 
 
 if __name__ == "__main__":

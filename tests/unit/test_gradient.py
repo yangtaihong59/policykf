@@ -34,8 +34,9 @@ def _grads(net: PolicyKFNet, T: int, truncate: int | None):
     d = _batch(T)
     net.zero_grad()
     out = run(net, M, d["z"], d["x0_hat"], RunConfig(truncate=truncate))
-    loss, _ = policykf_loss(out, d, LossWeights(), nll="robust", mse_reference=100,
-                        cal_mask=None, label_weight=None)
+    loss, _ = policykf_loss(
+        out, d, LossWeights(), nll="robust", mse_reference=100, cal_mask=None, label_weight=None
+    )
     loss.backward()
     return out, {n: p.grad for n, p in net.named_parameters()}
 
@@ -59,12 +60,19 @@ def test_gradient_reaches_gru_only_through_kf_state() -> None:
     net = _random_net(1)
     d = _batch(80)
     out = run(net, M, d["z"], d["x0_hat"], RunConfig())
-    loss, _ = policykf_loss(out, d, LossWeights(mse=1.0, label=0.0, reg=0.0, scale=0.0),
-                        nll="robust", mse_reference=100, cal_mask=None, label_weight=None)
+    loss, _ = policykf_loss(
+        out,
+        d,
+        LossWeights(mse=1.0, label=0.0, reg=0.0, scale=0.0),
+        nll="robust",
+        mse_reference=100,
+        cal_mask=None,
+        label_weight=None,
+    )
     loss.backward()
     assert float(net.gru.weight_ih.grad.abs().sum()) > 0.0
-    assert float(net.head_db.weight.grad.abs().sum()) > 0.0   # b affects loss only via z_eff
-    assert float(net.head_s.weight.grad.abs().sum()) > 0.0    # s affects loss only via Qd, R_eff
+    assert float(net.head_db.weight.grad.abs().sum()) > 0.0  # b affects loss only via z_eff
+    assert float(net.head_s.weight.grad.abs().sum()) > 0.0  # s affects loss only via Qd, R_eff
 
 
 def test_tbptt_truncation_keeps_gradients() -> None:

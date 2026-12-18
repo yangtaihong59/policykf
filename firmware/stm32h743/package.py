@@ -53,11 +53,7 @@ def setup() -> None:
 def methods(tag: str) -> dict:
     if tag == "int8-O3":
         return {}
-    return (
-        METHODS
-        if tag in v1.TAGS
-        else {k: v for k, v in METHODS.items() if k.startswith("W")}
-    )
+    return METHODS if tag in v1.TAGS else {k: v for k, v in METHODS.items() if k.startswith("W")}
 
 
 def flags(tag: str) -> list:
@@ -89,11 +85,7 @@ def flags(tag: str) -> list:
             else []
         ),
         *(["-DPOLICYKF_DOT_PACK4"] if precision == "pack4" else []),
-        *(
-            ["-DPOLICYKF_NET_INT8", "-isystem", NN / "Include"]
-            if precision == "int8"
-            else []
-        ),
+        *(["-DPOLICYKF_NET_INT8", "-isystem", NN / "Include"] if precision == "int8" else []),
         f"-{opt}",
         f'-DBUILD_TAG="{tag}"',
         "-DMAC_KIT",
@@ -107,9 +99,7 @@ def simulate(tag: str) -> None:
         v1.expected(tag)
         print(tag, "QEMU status PASS", flush=True)
         return
-    if (folder / "qemu.bin").read_bytes() != (
-        REFERENCE / tag / "qemu.bin"
-    ).read_bytes():
+    if (folder / "qemu.bin").read_bytes() != (REFERENCE / tag / "qemu.bin").read_bytes():
         raise ValueError(f"{tag} per-step trace differs from H753")
     print(tag, "QEMU byte comparison PASS", flush=True)
 
@@ -172,8 +162,7 @@ def benchmarks() -> dict:
             common = [
                 o
                 for o in objects
-                if not o.stem.startswith(("net_", "cases_"))
-                and o.stem not in ("trace", "power")
+                if not o.stem.startswith(("net_", "cases_")) and o.stem not in ("trace", "power")
             ]
             linked[tag] = {}
             for key in ["all", *methods(tag)]:
@@ -183,9 +172,7 @@ def benchmarks() -> dict:
                     if key in ("all", m["name"])
                 ]
                 linked[tag][key] = [*common, *weights, arm / f"cases_{key}.o"]
-            build.link_arm(
-                folder / "trace.elf", [*linked[tag]["all"], arm / "trace.o"], 0
-            )
+            build.link_arm(folder / "trace.elf", [*linked[tag]["all"], arm / "trace.o"], 0)
             jobs.append(pool.submit(simulate, tag))
         for job in jobs:
             job.result()
@@ -247,9 +234,7 @@ def diag(tag: str, objects: list) -> None:
         print(tag, "QEMU CSV PASS", flush=True)
         return
     original = (H753_MAC_REF / tag / "diag.log").read_bytes()
-    if (folder / "diag.log").read_bytes() != original.replace(
-        b"H753_DONE", b"H743PRO_DONE"
-    ):
+    if (folder / "diag.log").read_bytes() != original.replace(b"H753_DONE", b"H743PRO_DONE"):
         raise ValueError(f"{tag} diagnostic pass differs from v1")
     print(tag, "QEMU CSV PASS", flush=True)
 
@@ -276,9 +261,7 @@ def firmware(linked: dict) -> None:
             bench = compile_one(arm, HERE / "bench.c", flags(tag))
             for name, objects in methods.items():
                 dest = OUT / tag / (name + ".elf")
-                build.link_arm(
-                    dest, [*objects, bench, arm / "power.o", *support], FLASH
-                )
+                build.link_arm(dest, [*objects, bench, arm / "power.o", *support], FLASH)
             jobs.append(pool.submit(diag, tag, methods["all"]))
         for job in jobs:
             job.result()
@@ -417,9 +400,7 @@ def package(version: str) -> None:
             images[tag] = image(tag, tag, OUT / tag / "all.elf", len(rows), seconds)
             for method, estimate in methods(tag).items():
                 key = f"{tag}-{method}"
-                images[key] = image(
-                    key, tag, OUT / tag / (method + ".elf"), 4, estimate
-                )
+                images[key] = image(key, tag, OUT / tag / (method + ".elf"), 4, estimate)
     if "fp64-O2" in TAGS and not expected.read_bytes().startswith(
         (H753_MAC_REF / "mac-kit/expected.csv").read_bytes()
     ):

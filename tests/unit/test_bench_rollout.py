@@ -96,7 +96,10 @@ def _spec(tmp_path, name="pilot"):
 
 def test_spawn_serial_resume_and_corruption(tmp_path):
     P.checkpoint("W16-L2-resln-push03-2026311101")
-    P.pool_files("OOFA-O1b_t_nu15_proc_t3_T200", "run python -m policykf pools --kind oofa to generate data pools")
+    P.pool_files(
+        "OOFA-O1b_t_nu15_proc_t3_T200",
+        "run python -m policykf pools --kind oofa to generate data pools",
+    )
     spec = _spec(tmp_path)
     records = evaluate(spec)
     assert len({r["pid"] for r in records}) == 2

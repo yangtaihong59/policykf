@@ -14,31 +14,33 @@ from policykf.datagen.measurement import Measurement
 class State:
     """Recurrent state at the end of step k (carried into step k+1)."""
 
-    x: torch.Tensor                  # [B,nx] posterior x_hat+
-    P: torch.Tensor                  # [B,nx,nx] posterior P+ (carried recursively; P_rep is not)
-    h: torch.Tensor                  # [B,L*H] concatenated GRU hidden states across layers, FP32
-    log_s: torch.Tensor              # [B,2] EMA-filtered [log s_Q, log s_R]
-    b: torch.Tensor                  # [B,nz] measurement bias estimate (in raw channel units)
-    evidence: torch.Tensor           # [B,4] evidence statistics [m50, m200, rate, c]
-    prev_out: torch.Tensor           # [B,8] feedback [log lam_act, log alpha, b/sigma_R, log s]
-    z_prev: torch.Tensor | None      # [B,nz] previous measurement; None before step 0
+    x: torch.Tensor  # [B,nx] posterior x_hat+
+    P: torch.Tensor  # [B,nx,nx] posterior P+ (carried recursively; P_rep is not)
+    h: torch.Tensor  # [B,L*H] concatenated GRU hidden states across layers, FP32
+    log_s: torch.Tensor  # [B,2] EMA-filtered [log s_Q, log s_R]
+    b: torch.Tensor  # [B,nz] measurement bias estimate (in raw channel units)
+    evidence: torch.Tensor  # [B,4] evidence statistics [m50, m200, rate, c]
+    prev_out: torch.Tensor  # [B,8] feedback [log lam_act, log alpha, b/sigma_R, log s]
+    z_prev: torch.Tensor | None  # [B,nz] previous measurement; None before step 0
+
 
 @dataclass(frozen=True)
 class Consts:
     """Run constants for a fixed batch; matrices have no batch axis."""
 
-    ops: TorchOps                    # Torch matrix facade, batch_shape=(B,)
-    kf0: KFState                     # Initial KF state (xk, Pxk); also checked by check_guard
+    ops: TorchOps  # Torch matrix facade, batch_shape=(B,)
+    kf0: KFState  # Initial KF state (xk, Pxk); also checked by check_guard
     F: torch.Tensor
     H: torch.Tensor
     Q0: torch.Tensor
     R0: torch.Tensor
-    S_ref: torch.Tensor              # [nz] diag R0
-    P_ref_eff: torch.Tensor          # [nx] effective P_ref_eff = P_ref * r_scen / r_train (run.make_consts)
-    sigma_r: torch.Tensor            # [nz] sqrt(diag R0)
-    alpha_block: torch.Tensor        # [nx] state -> alpha block (position 0, velocity 1)
-    ev_threshold: float              # chi2_{nz,0.99}
+    S_ref: torch.Tensor  # [nz] diag R0
+    P_ref_eff: torch.Tensor  # [nx] effective P_ref_eff = P_ref * r_scen / r_train (run.make_consts)
+    sigma_r: torch.Tensor  # [nz] sqrt(diag R0)
+    alpha_block: torch.Tensor  # [nx] state -> alpha block (position 0, velocity 1)
+    ev_threshold: float  # chi2_{nz,0.99}
     measurement: Measurement = Measurement.LINEAR
+
 
 @dataclass(frozen=True)
 class RunConfig:
@@ -47,6 +49,7 @@ class RunConfig:
 
     influence_cap: float | None = None
     truncate: int | None = None
+
 
 @dataclass(frozen=True)
 class Out:
@@ -65,5 +68,7 @@ class Out:
     log_gamma: torch.Tensor
     status: torch.Tensor
     feat: torch.Tensor
-    feedback: torch.Tensor           # [B,8] applied action feedback [log lam_act, log alpha, b/sigma_R, log s]
+    feedback: (
+        torch.Tensor
+    )  # [B,8] applied action feedback [log lam_act, log alpha, b/sigma_R, log s]
     guard_changed: torch.Tensor | None

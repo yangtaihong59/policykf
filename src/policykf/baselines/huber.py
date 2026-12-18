@@ -137,7 +137,8 @@ def hkf_run(
     Pu_xA = np.empty((B, T, nx))
     Pu_zA = np.empty((B, T, nz))
     for k in range(T):
-        xkk, Pkk, Pu_x, Pu_z = hkf(xkk, Pkk, model.F, model.H, z[:, k], Q, R, gama, N,
-                                    measurement=model.measurement)
+        xkk, Pkk, Pu_x, Pu_z = hkf(
+            xkk, Pkk, model.F, model.H, z[:, k], Q, R, gama, N, measurement=model.measurement
+        )
         xs[:, k], Ps[:, k], Pu_xA[:, k], Pu_zA[:, k] = xkk, Pkk, Pu_x, Pu_z
     return BaselineResult(x=xs, P=Ps, diag={"Pu_x": Pu_xA, "Pu_z": Pu_zA})

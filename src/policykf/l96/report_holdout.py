@@ -116,7 +116,11 @@ def tuning(base, manifest, chosen):
                 side = "upper bound" if value == max(values) else "lower bound"
                 label = {"max_iter": "max_iter", "quantile": "quantile"}.get(key, key)
                 endpoints.append(f"{display(name)} {label} hit the grid {side}")
-    note = "; ".join(endpoints) + ". These values represent only the optimum within this grid." if endpoints else ""
+    note = (
+        "; ".join(endpoints) + ". These values represent only the optimum within this grid."
+        if endpoints
+        else ""
+    )
     gate = chi2.ppf(chosen["Gate"]["quantile"], manifest["dim"])
     text = f"""# Independent 15-Family Tuning
 

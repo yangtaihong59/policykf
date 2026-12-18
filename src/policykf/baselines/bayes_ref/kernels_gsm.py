@@ -142,8 +142,26 @@ def _fail(out_x, out_P, t):
 
 
 @nb.njit(cache=True)
-def gsm_gpb(z, x0, P0, F, Hm, Qm, Rm, qsc, rsc, logA, logpi0, lw0, L, prune_rel,
-            out_x, out_P, out_alive, out_logz):
+def gsm_gpb(
+    z,
+    x0,
+    P0,
+    F,
+    Hm,
+    Qm,
+    Rm,
+    qsc,
+    rsc,
+    logA,
+    logpi0,
+    lw0,
+    L,
+    prune_rel,
+    out_x,
+    out_P,
+    out_alive,
+    out_logz,
+):
     """GPB-L label bank. F:[S,n,n] Qm:[S,K,n,n] Rm:[S,K,2,2] qsc/rsc:[S,T] logA:[S,T,K,K]
     logpi0:[S,K] lw0:[S]. Requires L >= 1 when K > 1. Returns log-evidence; out_logz[t] records
     cumulative log-evidence up to step t (skipped when length is 0) for combining different-dim
@@ -194,8 +212,22 @@ def gsm_gpb(z, x0, P0, F, Hm, Qm, Rm, qsc, rsc, logA, logpi0, lw0, L, prune_rel,
                     if lp == NEG_INF:
                         continue
                     c = g * K + k
-                    ll = _upd(n, mp, Pp, Qm[s, k], qsc[s, t], Rm[s, k], rsc[s, t], Hm,
-                              z[t, 0], z[t, 1], nm[c], nP[c], Pk, PH)
+                    ll = _upd(
+                        n,
+                        mp,
+                        Pp,
+                        Qm[s, k],
+                        qsc[s, t],
+                        Rm[s, k],
+                        rsc[s, t],
+                        Hm,
+                        z[t, 0],
+                        z[t, 1],
+                        nm[c],
+                        nP[c],
+                        Pk,
+                        PH,
+                    )
                     if ll == NEG_INF:
                         continue
                     nlw[c] = clw[g] + lp + ll
@@ -286,8 +318,9 @@ def _systematic(lw, N, idx):
 
 
 @nb.njit(cache=True)
-def gsm_rbpf(z, x0, P0, F, Hm, Qm, Rm, qsc, rsc, logA, logpi0, lw0, N, seed, ess_frac,
-             out_x, out_P):
+def gsm_rbpf(
+    z, x0, P0, F, Hm, Qm, Rm, qsc, rsc, logA, logpi0, lw0, N, seed, ess_frac, out_x, out_P
+):
     """RBPF label bank: stratified allocation of particles to labels by prior (largest remainder), fixed label per particle, optimal mode proposal."""
     np.random.seed(seed)
     T = z.shape[0]
@@ -348,12 +381,26 @@ def gsm_rbpf(z, x0, P0, F, Hm, Qm, Rm, qsc, rsc, logA, logpi0, lw0, N, seed, ess
                 ba[c] = NEG_INF
                 if lp == NEG_INF:
                     continue
-                ll = _upd(n, mp, Pp, Qm[s, k], qsc[s, t], Rm[s, k], rsc[s, t], Hm,
-                          z[t, 0], z[t, 1], bm[c], bP[c], Pk, PH)
+                ll = _upd(
+                    n,
+                    mp,
+                    Pp,
+                    Qm[s, k],
+                    qsc[s, t],
+                    Rm[s, k],
+                    rsc[s, t],
+                    Hm,
+                    z[t, 0],
+                    z[t, 1],
+                    bm[c],
+                    bP[c],
+                    Pk,
+                    PH,
+                )
                 if ll == NEG_INF:
                     continue
                 ba[c] = lp + ll
-            li[i] = _lse(ba[i * K:(i + 1) * K], K)
+            li[i] = _lse(ba[i * K : (i + 1) * K], K)
             for k in range(K):
                 blw[i * K + k] = plw[i] + ba[i * K + k]
         g = _lse(blw, N * K)

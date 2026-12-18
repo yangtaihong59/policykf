@@ -109,9 +109,7 @@ def new_stkf_update(xkk1, Pkk1, H, z, R0, v, N, tau, lambda_):
         nu = z - zkk1
         x_new = xkk1 + mv(Wk, nu)
         deta2 = ((nu[:, None, :] @ inv(Pzzkk1))[:, 0] * nu).sum(-1)  # nu^T inv(S) nu
-        P_new = ((v + deta2) / (v + nz))[:, None, None] * (
-            Pkk1_new - Wk @ Pzzkk1 @ mT(Wk)
-        )
+        P_new = ((v + deta2) / (v + nz))[:, None, None] * (Pkk1_new - Wk @ Pzzkk1 @ mT(Wk))
 
         Pkk1 = keep(active, Pkk1_new, Pkk1)
         R = keep(active, R_new, R)
@@ -223,8 +221,7 @@ def new_stkf_run(
     Rs = np.empty((B, T, nz, nz))
     P1s = np.empty((B, T, nx, nx))
     for k in range(T):
-        xkk, Pkk, Rk, Pkk1 = new_stkf(xkk, Pkk, model.F, model.H, z[:, k], Q, R, v, N, tau,
-                                      lambda_)
+        xkk, Pkk, Rk, Pkk1 = new_stkf(xkk, Pkk, model.F, model.H, z[:, k], Q, R, v, N, tau, lambda_)
         xs[:, k], Ps[:, k], Rs[:, k], P1s[:, k] = xkk, Pkk, Rk, Pkk1
     return BaselineResult(x=xs, P=Ps, diag={"R": Rs, "Pkk1": P1s})
 
@@ -253,8 +250,9 @@ def apivbkf_1_run(
     ks = np.empty((B, T))
     ls = np.empty((B, T))
     for k in range(T):
-        xkk, Pkk, E_kasai, E_lamda = apivbkf_1(xkk, Pkk, model.F, model.H, z[:, k], Q, R, N,
-                                               v1, v2, tao, measurement=model.measurement)
+        xkk, Pkk, E_kasai, E_lamda = apivbkf_1(
+            xkk, Pkk, model.F, model.H, z[:, k], Q, R, N, v1, v2, tao, measurement=model.measurement
+        )
         xs[:, k], Ps[:, k], ks[:, k], ls[:, k] = xkk, Pkk, E_kasai, E_lamda
     return BaselineResult(x=xs, P=Ps, diag={"E_kasai": ks, "E_lamda": ls})
 

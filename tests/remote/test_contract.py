@@ -36,15 +36,18 @@ def test_local_free_memory_gate_keeps_process_and_lease_guards(fake_plan, monkey
     import yaml
 
     from policykf.remote import load
+
     raw = yaml.safe_load(path.read_text())
     raw["gpu_min_free_mib"] = 16384
     path.write_text(yaml.safe_dump(raw))
     assert load(path)["gpu_min_free_mib"] == 16384
     monkeypatch.setenv("PATH", p["controller_env"]["PATH"])
     root = Path(p["connection"]["lock_root"])
-    for state, allowed in [(dict(memory=6796, free=25314), True),
-                           (dict(memory=6796, free=16383), False),
-                           (dict(memory=6796, free=25314, busy=[0]), False)]:
+    for state, allowed in [
+        (dict(memory=6796, free=25314), True),
+        (dict(memory=6796, free=16383), False),
+        (dict(memory=6796, free=25314, busy=[0]), False),
+    ]:
         (fake_bin / "gpu.json").write_text(json.dumps(state))
         held = lease.acquire(root, "0", "GPU-fake-0", min_free_mib=16384)
         assert (held is not None) == allowed
@@ -59,12 +62,14 @@ def test_local_free_memory_gate_keeps_process_and_lease_guards(fake_plan, monkey
 
 
 @pytest.mark.parametrize("minimum", [4096, 10240])
-def test_authorized_local_external_memory_gate_preserves_lock_and_floor(fake_plan, monkeypatch,
-                                                                      minimum):
+def test_authorized_local_external_memory_gate_preserves_lock_and_floor(
+    fake_plan, monkeypatch, minimum
+):
     p, path, fake_bin = fake_plan
     import yaml
 
     from policykf.remote import load
+
     raw = yaml.safe_load(path.read_text())
     raw.update(gpu_min_free_mib=minimum, gpu_allow_external_compute=True)
     path.write_text(yaml.safe_dump(raw))
@@ -73,13 +78,18 @@ def test_authorized_local_external_memory_gate_preserves_lock_and_floor(fake_pla
     root = Path(p["connection"]["lock_root"])
     for free, allowed in [(minimum - 1, False), (minimum, True), (minimum + 5000, True)]:
         (fake_bin / "gpu.json").write_text(json.dumps(dict(memory=17000, free=free, busy=[0])))
-        held = lease.acquire(root, "0", "GPU-fake-0", min_free_mib=minimum,
-                             allow_external_compute=True)
+        held = lease.acquire(
+            root, "0", "GPU-fake-0", min_free_mib=minimum, allow_external_compute=True
+        )
         assert (held is not None) == allowed
         if held:
             try:
-                assert lease.acquire(root, "0", "GPU-fake-0", min_free_mib=minimum,
-                                     allow_external_compute=True) is None
+                assert (
+                    lease.acquire(
+                        root, "0", "GPU-fake-0", min_free_mib=minimum, allow_external_compute=True
+                    )
+                    is None
+                )
             finally:
                 held.close()
         assert lease.acquire(root, "0", "GPU-fake-0", min_free_mib=minimum) is None

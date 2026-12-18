@@ -1,4 +1,5 @@
 """Explicit GPU micro-fixture: forward/backward of packed full-graph execution and real AdamW updates vs. individual networks."""
+
 from __future__ import annotations
 
 import json

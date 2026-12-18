@@ -1,4 +1,5 @@
 """Active reference-step influence guard: bitwise invariance when off, actual-action feedback, numerical caps, and explicit rejection."""
+
 from dataclasses import replace
 from importlib import import_module
 
@@ -43,7 +44,7 @@ def test_large_residual_cap_and_feedback_below_network_floor(monkeypatch):
         return original(ops, kf, y, Hk=Hk, Rk=Rk)
 
     monkeypatch.setattr(filt, "kfupdate", update)
-    z = np.array([[[1e6, 1.]], [[1., -1e7]]])
+    z = np.array([[[1e6, 1.0]], [[1.0, -1e7]]])
     out = run(net, model, z, x0, RunConfig(influence_cap=100))
     assert out.guard_changed[:, 0].tolist() == [[True, False], [False, True]]
     assert float(captures[0].max()) <= 100 * (1 + 1e-14)
@@ -52,7 +53,7 @@ def test_large_residual_cap_and_feedback_below_network_floor(monkeypatch):
     assert float(out.x.abs().max()) < 200
 
 
-@pytest.mark.parametrize("cap", [0., -1., float("nan"), float("inf"), 1e200, 1e-200])
+@pytest.mark.parametrize("cap", [0.0, -1.0, float("nan"), float("inf"), 1e200, 1e-200])
 def test_bad_cap_rejected_before_state_changes(cap):
     model, net, x0 = fixture()
     with pytest.raises(ValueError, match="influence_cap"):
@@ -73,6 +74,6 @@ def test_training_and_correlated_model_rejected():
     with pytest.raises(ValueError, match="eval"):
         run(net, model, np.zeros((2, 1, 2)), x0, RunConfig(influence_cap=100))
     net.eval()
-    correlated = replace(model, R0=np.array([[100., 1.], [1., 100.]]))
+    correlated = replace(model, R0=np.array([[100.0, 1.0], [1.0, 100.0]]))
     with pytest.raises(ValueError, match="R0"):
         run(net, correlated, np.zeros((2, 1, 2)), x0, RunConfig(influence_cap=100))

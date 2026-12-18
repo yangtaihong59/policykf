@@ -92,7 +92,9 @@ def digest_entry(item: tuple) -> tuple:
 
 def generate(archive_root: Path, workers: int = 2) -> None:
     if not 2 <= workers <= min(8, len(os.sched_getaffinity(0)) - 1):
-        raise ValueError("Digest generation requires 2..8 workers and must reserve a CPU for the parent process")
+        raise ValueError(
+            "Digest generation requires 2..8 workers and must reserve a CPU for the parent process"
+        )
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     generator_sha = file_sha256(__file__)
     DIRECTORY.mkdir(exist_ok=True)

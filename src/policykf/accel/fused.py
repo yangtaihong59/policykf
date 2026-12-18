@@ -15,9 +15,11 @@ from .decompositions import backend
 STATE_NAMES = tuple(f.name for f in fields(State))
 OUT_NAMES = tuple(f.name for f in fields(Out))
 
+
 def flags(m, device):
     pending = m.pending_errors()
     return pending.get("cholesky", torch.zeros((), dtype=torch.bool, device=device))
+
 
 class EagerNet:
     def __init__(self, net):
@@ -30,6 +32,7 @@ class EagerNet:
     @torch.compiler.disable
     def __call__(self, feat, h):
         return self.net(feat, h)
+
 
 class FusedStep:
     def __init__(self, net, c):

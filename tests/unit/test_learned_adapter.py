@@ -1,4 +1,5 @@
 """Shared entry point for learned baselines: static dispatch, fixed denominator, and PolicyKF arm isolation."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -18,9 +19,11 @@ def test_dispatch_and_fixed_denominator(kind, monkeypatch, tmp_path):
     x = np.zeros((2, 3, 4))
     x[1, 1, 0] = np.nan
     P = np.broadcast_to(np.eye(4), (2, 3, 4, 4)).copy()
+
     def run(k, model, batch):
         assert k == kind and model is sentinel
         return dict(x=x, P=P)
+
     monkeypatch.setattr(learned, "run", run)
     model = adapter.load_checkpoint(dict(kind=kind, path=str(checkpoint), sha256="test"))
     batch = dict(z=np.zeros((2, 3, 2)), truth=np.zeros_like(x))

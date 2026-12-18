@@ -17,8 +17,13 @@ from __future__ import annotations
 
 import os
 
-for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS",
-           "NUMBA_NUM_THREADS"):
+for _k in (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "NUMBA_NUM_THREADS",
+):
     os.environ[_k] = "1"
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
@@ -37,7 +42,7 @@ sys.path.insert(0, str(HERE))
 
 TOL = 1e-10
 HUANG = ("AORKF", "SSMKF-S", "SWRKF", "ASTF", "RSTKF")
-TEACHER = ("KF", "AORKF", "SSMKF-S", "ASTF", "RSTKF")   # Methods whose full state is (x, P)
+TEACHER = ("KF", "AORKF", "SSMKF-S", "ASTF", "RSTKF")  # Methods whose full state is (x, P)
 METHODS = ("KF", "GPB1", "R-prior") + HUANG
 
 
@@ -45,8 +50,10 @@ METHODS = ("KF", "GPB1", "R-prior") + HUANG
 # Inputs
 # ----------------------------------------------------------------------------
 
+
 def build_inputs(n_sel: int, n_oof: int):
     import inputs as I
+
     items = []
     for home in ("YH10", "YH16", "YH22"):
         items += I.selection(home, 0, n_sel)
@@ -66,8 +73,16 @@ def build_jobs(items, n_sel_rprior: int):
                 if not (sel or oof_ok or it.home == "YH21"):
                     continue
             jobs.append((m, it.name))
-    cost = {"R-prior": 100.0, "ASTF": 2.0, "RSTKF": 2.0, "SSMKF-S": 1.5, "SWRKF": 1.5,
-            "AORKF": 1.0, "GPB1": 0.3, "KF": 0.1}
+    cost = {
+        "R-prior": 100.0,
+        "ASTF": 2.0,
+        "RSTKF": 2.0,
+        "SSMKF-S": 1.5,
+        "SWRKF": 1.5,
+        "AORKF": 1.0,
+        "GPB1": 0.3,
+        "KF": 0.1,
+    }
     T = {it.name: it.T for it in items}
     jobs.sort(key=lambda j: -cost[j[0]] * T[j[1]])
     return jobs
@@ -77,15 +92,19 @@ def build_jobs(items, n_sel_rprior: int):
 # Metrics
 # ----------------------------------------------------------------------------
 
+
 def l2rel(a: np.ndarray, b: np.ndarray) -> dict:
     """Full-tensor L2 relative difference over mutually finite entries, plus non-finite mismatch counts."""
     fa, fb = np.isfinite(a), np.isfinite(b)
     m = fa & fb
     den = float(np.linalg.norm(b[m])) if m.any() else 0.0
     num = float(np.linalg.norm((a - b)[m])) if m.any() else 0.0
-    return dict(l2=(num / den) if den > 0 else (0.0 if num == 0 else float("inf")),
-                nonfinite_ref=int((~fb).sum()), nonfinite_c=int((~fa).sum()),
-                nonfinite_mismatch=int((fa != fb).sum()))
+    return dict(
+        l2=(num / den) if den > 0 else (0.0 if num == 0 else float("inf")),
+        nonfinite_ref=int((~fb).sum()),
+        nonfinite_c=int((~fa).sum()),
+        nonfinite_mismatch=int((fa != fb).sum()),
+    )
 
 
 def step_rel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -126,8 +145,12 @@ def first_false(v: np.ndarray) -> int:
 
 def iter_hist(d: np.ndarray) -> dict:
     a = np.abs(d)
-    return dict(eq=int((a == 0).sum()), diff1=int((a == 1).sum()), diff_ge2=int((a >= 2).sum()),
-                max_abs=int(a.max()) if a.size else 0)
+    return dict(
+        eq=int((a == 0).sum()),
+        diff1=int((a == 1).sum()),
+        diff_ge2=int((a >= 2).sum()),
+        max_abs=int(a.max()) if a.size else 0,
+    )
 
 
 def rmse(x: np.ndarray, truth: np.ndarray) -> float:
@@ -147,6 +170,7 @@ def _worker_init(n_sel: int, n_oof: int):
     global _ITEMS
     _ITEMS = {it.name: it for it in build_inputs(n_sel, n_oof)}
     from policykf_c import CLib
+
     _CLIBS["fp64"] = CLib("fp64")
     _CLIBS["fp32"] = CLib("fp32")
 
@@ -160,20 +184,30 @@ def work(job, out_dir: str):
     t0 = time.time()
     model = it.model64()
     c64, c32 = _CLIBS["fp64"], _CLIBS["fp32"]
-    res = dict(method=method, input=name, home=it.home, T=it.T, source=it.source,
-               sha256=it.sha256, pid=os.getpid())
+    res = dict(
+        method=method,
+        input=name,
+        home=it.home,
+        T=it.T,
+        source=it.source,
+        sha256=it.sha256,
+        pid=os.getpid(),
+    )
     arrays = {}
 
     # ---- Reference ----
     if method in ("GPB1", "R-prior"):
         from policykf.baselines.bayes_ref import prior
+
         Kp, Kk, L = pyref.GPB_CFG[method]
         bank = prior.build_bank(Kp, Kk)
         x_ref, P_ref, alive_ref, logZ_ref = pyref.run_gpb(method, it, bank)
         it_ref = alive_ref
         par = GPB1 if method == "GPB1" else RPRIOR
         cmethod = "GPB"
-        res["reference"] = f"policykf.baselines.bayes_ref.kernels.gpb_bank (numba) Kp={Kp} Kk={Kk} L={L}"
+        res["reference"] = (
+            f"policykf.baselines.bayes_ref.kernels.gpb_bank (numba) Kp={Kp} Kk={Kk} L={L}"
+        )
     else:
         x_ref, P_ref, it_ref = pyref.run_baseline(method, it)
         par = None
@@ -185,13 +219,20 @@ def work(job, out_dir: str):
     e = l2rel(x64, x_ref)
     eP = l2rel(P64, P_ref)
     ex_s, eP_s = step_rel(x64, x_ref), step_rel(P64, P_ref)
-    fp64 = dict(x_l2=e["l2"], P_l2=eP["l2"], nonfinite_ref=e["nonfinite_ref"] + eP["nonfinite_ref"],
-                nonfinite_c=e["nonfinite_c"] + eP["nonfinite_c"],
-                nonfinite_mismatch=e["nonfinite_mismatch"] + eP["nonfinite_mismatch"],
-                x_step_max=pct(ex_s)["max"], P_step_max=pct(eP_s)["max"],
-                first_step_over_tol=min([k for k in (first_over(ex_s, TOL), first_over(eP_s, TOL))
-                                         if k >= 0], default=-1),
-                exact_x=bool(np.array_equal(x64, x_ref)), exact_P=bool(np.array_equal(P64, P_ref)))
+    fp64 = dict(
+        x_l2=e["l2"],
+        P_l2=eP["l2"],
+        nonfinite_ref=e["nonfinite_ref"] + eP["nonfinite_ref"],
+        nonfinite_c=e["nonfinite_c"] + eP["nonfinite_c"],
+        nonfinite_mismatch=e["nonfinite_mismatch"] + eP["nonfinite_mismatch"],
+        x_step_max=pct(ex_s)["max"],
+        P_step_max=pct(eP_s)["max"],
+        first_step_over_tol=min(
+            [k for k in (first_over(ex_s, TOL), first_over(eP_s, TOL)) if k >= 0], default=-1
+        ),
+        exact_x=bool(np.array_equal(x64, x_ref)),
+        exact_P=bool(np.array_equal(P64, P_ref)),
+    )
     if method in ("GPB1", "R-prior"):
         fp64["alive_mismatch_steps"] = int((d64[:, 0].astype(np.int64) != alive_ref).sum())
         fp64["alive_end"] = int(d64[-1, 0])
@@ -206,8 +247,11 @@ def work(job, out_dir: str):
         fp64["pybank_x_l2"] = l2rel(xb, x_ref)["l2"]
         fp64["pybank_P_l2"] = l2rel(Pb, P_ref)["l2"]
     elif method != "KF":
-        c_it = (np.stack([d64[:, 0], d64[:, 1]], 1) if method == "SSMKF-S"
-                else np.stack([d64[:, 0], np.zeros(it.T)], 1)).astype(np.int64)
+        c_it = (
+            np.stack([d64[:, 0], d64[:, 1]], 1)
+            if method == "SSMKF-S"
+            else np.stack([d64[:, 0], np.zeros(it.T)], 1)
+        ).astype(np.int64)
         diff = (c_it != it_ref).any(1)
         fp64["iter_hist"] = iter_hist(c_it.sum(1) - it_ref.sum(1))
         fp64["iter_mismatch_steps"] = int(diff.sum())
@@ -221,11 +265,12 @@ def work(job, out_dir: str):
     fp64["first_nonpd_ref"] = first_false(pd_ref)
     fp64["first_nonpd_c"] = first_false(pd_c)
     kb = fp64["first_nonpd_ref"]
-    if kb > 0:   # Window before the reference itself loses positive definiteness
+    if kb > 0:  # Window before the reference itself loses positive definiteness
         fp64["x_l2_pre_breakdown"] = l2rel(x64[:kb], x_ref[:kb])["l2"]
         fp64["P_l2_pre_breakdown"] = l2rel(P64[:kb], P_ref[:kb])["l2"]
-    fp64["pass"] = bool(fp64["x_l2"] <= TOL and fp64["P_l2"] <= TOL
-                        and fp64["nonfinite_mismatch"] == 0)
+    fp64["pass"] = bool(
+        fp64["x_l2"] <= TOL and fp64["P_l2"] <= TOL and fp64["nonfinite_mismatch"] == 0
+    )
     res["fp64"] = fp64
     arrays["ex64"], arrays["eP64"] = ex_s, eP_s
     arrays["diag64"] = d64
@@ -251,12 +296,15 @@ def work(job, out_dir: str):
             t_it[k] = (dd[0], dd[1]) if method == "SSMKF-S" else (dd[0], 0)
         pd_in = spd_steps(P_in)
         ok = pd_in & np.isfinite(tx)
-        res["teacher"] = dict(x_step_max=pct(tx[ok])["max"], P_step_max=pct(tP[ok])["max"],
-                              steps_checked=int(ok.sum()), steps_skipped_nonpd_input=int((~pd_in).sum()),
-                              x_step_max_nonpd=pct(tx[~pd_in])["max"],
-                              P_step_max_nonpd=pct(tP[~pd_in])["max"],
-                              **{"pass": bool(ok.any() and np.max(tx[ok]) <= TOL
-                                              and np.max(tP[ok]) <= TOL)})
+        res["teacher"] = dict(
+            x_step_max=pct(tx[ok])["max"],
+            P_step_max=pct(tP[ok])["max"],
+            steps_checked=int(ok.sum()),
+            steps_skipped_nonpd_input=int((~pd_in).sum()),
+            x_step_max_nonpd=pct(tx[~pd_in])["max"],
+            P_step_max_nonpd=pct(tP[~pd_in])["max"],
+            **{"pass": bool(ok.any() and np.max(tx[ok]) <= TOL and np.max(tP[ok]) <= TOL)},
+        )
         if method != "KF":
             dm = (t_it != it_ref).any(1)
             res["teacher"]["iter_mismatch_steps"] = int(dm[ok].sum())
@@ -269,11 +317,15 @@ def work(job, out_dir: str):
         x0p = np.nextafter(it.x0_hat, np.inf)
         if method == "GPB1":
             from dataclasses import replace
+
             xs, Ps, _, _ = pyref.run_gpb(method, replace(it, x0_hat=x0p))
         else:
             xs, Ps, _ = pyref.run_baseline(method, it, x0_hat=x0p)
-        res["self_sensitivity_1ulp"] = dict(x_l2=l2rel(xs, x_ref)["l2"], P_l2=l2rel(Ps, P_ref)["l2"],
-                                            first_nonpd=first_false(spd_steps(Ps)))
+        res["self_sensitivity_1ulp"] = dict(
+            x_l2=l2rel(xs, x_ref)["l2"],
+            P_l2=l2rel(Ps, P_ref)["l2"],
+            first_nonpd=first_false(spd_steps(Ps)),
+        )
         arrays["self_ex"], arrays["self_eP"] = step_rel(xs, x_ref), step_rel(Ps, P_ref)
 
     # ---- C FP32 (descriptive; ASTF does not support FP32 build) ----
@@ -290,15 +342,28 @@ def work(job, out_dir: str):
     x32, P32, d32 = c32.run(cmethod, model, it.z, par=par)
     truth = it.truth()
     ex32, eP32 = step_rel(x32, x_ref), step_rel(P32, P_ref)
-    fp32 = dict(x_l2=l2rel(x32, x_ref)["l2"], P_l2=l2rel(P32, P_ref)["l2"],
-                x_l2_vs_c64=l2rel(x32, x64)["l2"], P_l2_vs_c64=l2rel(P32, P64)["l2"],
-                nonfinite_c32=int((~np.isfinite(x32)).sum() + (~np.isfinite(P32)).sum()),
-                x_step=pct(ex32), P_step=pct(eP32),
-                rmse_ref=rmse(x_ref, truth), rmse_c64=rmse(x64, truth), rmse_c32=rmse(x32, truth))
-    fp32["rmse_rel_diff_c32_vs_ref"] = (abs(fp32["rmse_c32"] - fp32["rmse_ref"]) / fp32["rmse_ref"]
-                                         if np.isfinite(fp32["rmse_ref"]) else None)
-    fp32["rmse_rel_diff_c64_vs_ref"] = (abs(fp32["rmse_c64"] - fp32["rmse_ref"]) / fp32["rmse_ref"]
-                                         if np.isfinite(fp32["rmse_ref"]) else None)
+    fp32 = dict(
+        x_l2=l2rel(x32, x_ref)["l2"],
+        P_l2=l2rel(P32, P_ref)["l2"],
+        x_l2_vs_c64=l2rel(x32, x64)["l2"],
+        P_l2_vs_c64=l2rel(P32, P64)["l2"],
+        nonfinite_c32=int((~np.isfinite(x32)).sum() + (~np.isfinite(P32)).sum()),
+        x_step=pct(ex32),
+        P_step=pct(eP32),
+        rmse_ref=rmse(x_ref, truth),
+        rmse_c64=rmse(x64, truth),
+        rmse_c32=rmse(x32, truth),
+    )
+    fp32["rmse_rel_diff_c32_vs_ref"] = (
+        abs(fp32["rmse_c32"] - fp32["rmse_ref"]) / fp32["rmse_ref"]
+        if np.isfinite(fp32["rmse_ref"])
+        else None
+    )
+    fp32["rmse_rel_diff_c64_vs_ref"] = (
+        abs(fp32["rmse_c64"] - fp32["rmse_ref"]) / fp32["rmse_ref"]
+        if np.isfinite(fp32["rmse_ref"])
+        else None
+    )
     if method in HUANG:
         c_it32 = d32[:, 0] + (d32[:, 1] if method == "SSMKF-S" else 0)
         fp32["iter_mean"] = float(c_it32.mean())
@@ -307,7 +372,7 @@ def work(job, out_dir: str):
         fp32["alive_mismatch_vs_ref"] = int((d32[:, 0].astype(np.int64) != it_ref).sum())
     res["fp32"] = fp32
     arrays["ex32"], arrays["eP32"] = ex32, eP32
-    if method == "ASTF":     # Divergence evidence: keep full trajectories
+    if method == "ASTF":  # Divergence evidence: keep full trajectories
         arrays.update(x_ref=x_ref, P_ref=P_ref, x64=x64, P64=P64, x32=x32, P32=P32)
 
     res["seconds"] = time.time() - t0
@@ -322,6 +387,7 @@ def work(job, out_dir: str):
 # ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -343,17 +409,28 @@ def main():
     cpus = len(os.sched_getaffinity(0))
     workers = args.workers or max(2, cpus - 1)
     workers = min(workers, len(jobs))
-    manifest = dict(inputs=[dict(name=it.name, home=it.home, T=it.T, source=it.source,
-                                 sha256=it.sha256) for it in items],
-                    jobs=[list(j) for j in jobs], workers=workers, cpus=sorted(os.sched_getaffinity(0)),
-                    tol=TOL, started=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    manifest = dict(
+        inputs=[
+            dict(name=it.name, home=it.home, T=it.T, source=it.source, sha256=it.sha256)
+            for it in items
+        ],
+        jobs=[list(j) for j in jobs],
+        workers=workers,
+        cpus=sorted(os.sched_getaffinity(0)),
+        tol=TOL,
+        started=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    )
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-    print(f"{len(items)} inputs, {len(jobs)} jobs, {workers} workers ({cpus} available cores)", flush=True)
+    print(
+        f"{len(items)} inputs, {len(jobs)} jobs, {workers} workers ({cpus} available cores)",
+        flush=True,
+    )
 
     t0 = time.time()
     results = {}
-    with ProcessPoolExecutor(max_workers=workers, initializer=_worker_init,
-                             initargs=(args.n_sel, args.n_oof)) as ex:
+    with ProcessPoolExecutor(
+        max_workers=workers, initializer=_worker_init, initargs=(args.n_sel, args.n_oof)
+    ) as ex:
         futs = {ex.submit(work, j, str(out)): j for j in jobs}
         done = 0
         for f in as_completed(futs):
@@ -362,18 +439,26 @@ def main():
                 results[j] = f.result()
             except Exception as err:  # Keep failed items in denominator
                 import traceback
-                results[j] = dict(method=j[0], input=j[1], error=repr(err),
-                                  traceback=traceback.format_exc())
+
+                results[j] = dict(
+                    method=j[0], input=j[1], error=repr(err), traceback=traceback.format_exc()
+                )
             done += 1
             el = time.time() - t0
             if done % 20 == 0 or done == len(jobs):
-                print(f"[{done}/{len(jobs)}] {el:.0f}s  ETA {el / done * (len(jobs) - done):.0f}s  "
-                      f"pids={len({r.get('pid') for r in results.values()})}", flush=True)
+                print(
+                    f"[{done}/{len(jobs)}] {el:.0f}s  ETA {el / done * (len(jobs) - done):.0f}s  "
+                    f"pids={len({r.get('pid') for r in results.values()})}",
+                    flush=True,
+                )
     ordered = [results[j] for j in sorted(results, key=lambda j: (METHODS.index(j[0]), j[1]))]
-    (out / "summary.json").write_text(json.dumps(ordered, ensure_ascii=False, indent=1,
-                                                 default=float))
-    print(f"Finished {len(ordered)} jobs in {time.time() - t0:.0f}s, distinct worker PIDs: "
-          f"{len({r.get('pid') for r in ordered})}")
+    (out / "summary.json").write_text(
+        json.dumps(ordered, ensure_ascii=False, indent=1, default=float)
+    )
+    print(
+        f"Finished {len(ordered)} jobs in {time.time() - t0:.0f}s, distinct worker PIDs: "
+        f"{len({r.get('pid') for r in ordered})}"
+    )
 
 
 if __name__ == "__main__":

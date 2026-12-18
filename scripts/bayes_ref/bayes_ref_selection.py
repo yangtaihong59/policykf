@@ -14,8 +14,13 @@ import os
 
 from policykf.paths import resource_path
 
-for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
-           "NUMBA_NUM_THREADS"):
+for _k in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "NUMBA_NUM_THREADS",
+):
     os.environ[_k] = "1"
 
 # ruff: noqa: E402
@@ -43,9 +48,10 @@ ALLOWED_CPUS = set(os.sched_getaffinity(0))
 IID = ["YH10", "YH22", "YH16", "YH09", "YH21"]
 SEL_HOMES = IID + ["YH12", "YH13", "YH07"]
 CHUNK = {"sel": 40, "breadth": 32}
-SOURCES = [ROOT / "src/policykf/baselines/bayes_ref" / n for n in (
-    "__init__.py", "inputs.py", "homes.py", "prior.py", "skew.py", "kernels.py", "api.py")] + [
-    resource_path(__file__).resolve(), HERE.parent / "pools/native_home_common.py"]
+SOURCES = [
+    ROOT / "src/policykf/baselines/bayes_ref" / n
+    for n in ("__init__.py", "inputs.py", "homes.py", "prior.py", "skew.py", "kernels.py", "api.py")
+] + [resource_path(__file__).resolve(), HERE.parent / "pools/native_home_common.py"]
 
 # Historical dev data (all used during PolicyKF design iterations); primarily T=200, with T=1000 added for persistent contamination L20 kappa1000.
 EVAL = resource_path(ROOT / "outputs/eval")
@@ -80,8 +86,10 @@ N_BREADTH = 256
 def sel_configs() -> dict[str, list[dict]]:
     out = {}
     for h in SEL_HOMES:
-        c = [dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
-             dict(id="kf_mixcov", kind="kf_mixcov", role="R-gen-linear")]
+        c = [
+            dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
+            dict(id="kf_mixcov", kind="kf_mixcov", role="R-gen-linear"),
+        ]
         if h == "YH07":
             c.append(dict(id="ref_rgen_G08_L2", kind="gpb_rgen", G=8, L=2, role="reference-R-gen"))
             c.append(dict(id="dep_rgen_G08_L1", kind="gpb_rgen", G=8, L=1, role="deployable"))
@@ -91,20 +99,38 @@ def sel_configs() -> dict[str, list[dict]]:
             c.append(dict(id="dep_rgen_L1", kind="gpb_rgen", L=1, role="deployable"))
         if h in IID:
             L = 3 if h == "YH21" else 4
-            c.append(dict(id=f"ref_rprior_p5k5_L{L}", kind="gpb_rprior", Kp=5, Kk=5, L=L,
-                          role="reference-R-prior"))
+            c.append(
+                dict(
+                    id=f"ref_rprior_p5k5_L{L}",
+                    kind="gpb_rprior",
+                    Kp=5,
+                    Kk=5,
+                    L=L,
+                    role="reference-R-prior",
+                )
+            )
         for Kp, Kk in ((5, 5), (3, 3)):
             for L in (1, 2):
-                c.append(dict(id=f"dep_rprior_p{Kp}k{Kk}_L{L}", kind="gpb_rprior", Kp=Kp, Kk=Kk,
-                              L=L, role="deployable" if h in IID else "deployable-misspecified"))
+                c.append(
+                    dict(
+                        id=f"dep_rprior_p{Kp}k{Kk}_L{L}",
+                        kind="gpb_rprior",
+                        Kp=Kp,
+                        Kk=Kk,
+                        L=L,
+                        role="deployable" if h in IID else "deployable-misspecified",
+                    )
+                )
         out[h] = c
     return out
 
 
 def breadth_configs() -> list[dict]:
-    return [dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
-            dict(id="rprior_p5k5_L3", kind="gpb_rprior", Kp=5, Kk=5, L=3, role="R-prior-iid"),
-            dict(id="rprior_p5k5_L1", kind="gpb_rprior", Kp=5, Kk=5, L=1, role="deployable")]
+    return [
+        dict(id="kf_nominal", kind="kf_nominal", role="baseline"),
+        dict(id="rprior_p5k5_L3", kind="gpb_rprior", Kp=5, Kk=5, L=3, role="R-prior-iid"),
+        dict(id="rprior_p5k5_L1", kind="gpb_rprior", Kp=5, Kk=5, L=1, role="deployable"),
+    ]
 
 
 def cmd_plan() -> None:
@@ -115,24 +141,38 @@ def cmd_plan() -> None:
     BRD.mkdir(parents=True, exist_ok=True)
     man = {}
     for h in SEL_HOMES:
-        man[h] = [dict(path=str(p), sha256=sha(p))
-                  for p in homes.selection_paths(h, approved=True)]
+        man[h] = [dict(path=str(p), sha256=sha(p)) for p in homes.selection_paths(h, approved=True)]
     write(SEL / "inputs-manifest.json", man)
     src = {str(p): sha(p) for p in SOURCES}
-    write(SEL / "plan.json", dict(
-        stage="bayes_reference_selection1000", pool="selection1000 (opened after contract freeze); confirmation pool not read",
-        approval="Approved after contract review on 2026-09-29; YH21 R-prior uses L=3; GPB primary implementation only",
-        configs=sel_configs(), chunk=CHUNK["sel"], sources=src,
-        skew_gmm=str(DEV / "skew-gmm.json"), skew_gmm_sha256=sha(DEV / "skew-gmm.json"),
-        inputs_manifest_sha256=sha(SEL / "inputs-manifest.json"),
-        rprior_label_prune_rel=api.PRUNE_REL))
-    write(BRD / "plan.json", dict(
-        stage="bayes_reference_breadth_diagnostic",
-        label="Historical dev data diagnostic: these eval sets participated in PolicyKF design iterations, not confirmatory",
-        conditions={k: dict(path=str(v), sha256=sha(v)) for k, v in BREADTH.items()},
-        n_per_condition=N_BREADTH, configs=breadth_configs(), chunk=CHUNK["breadth"],
-        sources=src, rprior_label_prune_rel=api.PRUNE_REL,
-        note="R-prior retains the i.i.d. subclass prior without non-i.i.d. customization; L=3 (<=0.24% diff vs L4 on dev)"))
+    write(
+        SEL / "plan.json",
+        dict(
+            stage="bayes_reference_selection1000",
+            pool="selection1000 (opened after contract freeze); confirmation pool not read",
+            approval="Approved after contract review on 2026-09-29; YH21 R-prior uses L=3; GPB primary implementation only",
+            configs=sel_configs(),
+            chunk=CHUNK["sel"],
+            sources=src,
+            skew_gmm=str(DEV / "skew-gmm.json"),
+            skew_gmm_sha256=sha(DEV / "skew-gmm.json"),
+            inputs_manifest_sha256=sha(SEL / "inputs-manifest.json"),
+            rprior_label_prune_rel=api.PRUNE_REL,
+        ),
+    )
+    write(
+        BRD / "plan.json",
+        dict(
+            stage="bayes_reference_breadth_diagnostic",
+            label="Historical dev data diagnostic: these eval sets participated in PolicyKF design iterations, not confirmatory",
+            conditions={k: dict(path=str(v), sha256=sha(v)) for k, v in BREADTH.items()},
+            n_per_condition=N_BREADTH,
+            configs=breadth_configs(),
+            chunk=CHUNK["breadth"],
+            sources=src,
+            rprior_label_prune_rel=api.PRUNE_REL,
+            note="R-prior retains the i.i.d. subclass prior without non-i.i.d. customization; L=3 (<=0.24% diff vs L4 on dev)",
+        ),
+    )
     print("plans written")
 
 
@@ -186,11 +226,25 @@ def job(item: dict) -> dict:
         truth = inputs.load_evalset_truth(cond["path"], N_BREADTH)[ids]
     d = terms(np.stack(xs), np.stack(Ps), truth)
     # Save per-step errors in float32 to control disk usage (relative ARMSE rounding ~1e-7).
-    save(dest, err2_pos=d["err2_pos"].astype(np.float32),
-         err2_vel=d["err2_vel"].astype(np.float32), maha=d["maha"].astype(np.float32),
-         finite=d["finite"], pd=d["pd"], seconds=np.array([f["seconds"] for f in infos]))
-    m = dict(key=key, config=cfg["id"], chunk=k, ids=ids, sha256=sha(dest), plan_sha256=plan_sha,
-             pid=os.getpid(), seconds=float(sum(f["seconds"] for f in infos)))
+    save(
+        dest,
+        err2_pos=d["err2_pos"].astype(np.float32),
+        err2_vel=d["err2_vel"].astype(np.float32),
+        maha=d["maha"].astype(np.float32),
+        finite=d["finite"],
+        pd=d["pd"],
+        seconds=np.array([f["seconds"] for f in infos]),
+    )
+    m = dict(
+        key=key,
+        config=cfg["id"],
+        chunk=k,
+        ids=ids,
+        sha256=sha(dest),
+        plan_sha256=plan_sha,
+        pid=os.getpid(),
+        seconds=float(sum(f["seconds"] for f in infos)),
+    )
     write(meta_p, m)
     return m
 
@@ -222,8 +276,9 @@ def cmd_run(group: str, workers: int) -> None:
 
     def weight(it):
         c = it["cfg"]
-        w = 4 ** c.get("L", 0) * (300 * c.get("Kp", 1) * c.get("Kk", 1) / 25
-                                  if c["kind"] == "gpb_rprior" else 1)
+        w = 4 ** c.get("L", 0) * (
+            300 * c.get("Kp", 1) * c.get("Kk", 1) / 25 if c["kind"] == "gpb_rprior" else 1
+        )
         if it["key"] == "YH13" and c["kind"] == "gpb_rgen":
             w = 16 ** c["L"] * 4
         if it["key"] == "YH07" and c["kind"] == "gpb_rgen":
@@ -243,19 +298,45 @@ def cmd_run(group: str, workers: int) -> None:
                 try:
                     pids.add(f.result()["pid"])
                 except Exception as e:  # Keep failures without shrinking the denominator
-                    failures.append(dict(key=it["key"], config=it["cfg"]["id"], chunk=it["chunk"],
-                                         error=repr(e)))
+                    failures.append(
+                        dict(
+                            key=it["key"], config=it["cfg"]["id"], chunk=it["chunk"], error=repr(e)
+                        )
+                    )
                 done += 1
             el = time.monotonic() - start
-            write(state, dict(status="running", group=group, done=done, total=len(items),
-                              workers=workers, distinct_pids=len(pids), seconds=el,
-                              failures=failures))
+            write(
+                state,
+                dict(
+                    status="running",
+                    group=group,
+                    done=done,
+                    total=len(items),
+                    workers=workers,
+                    distinct_pids=len(pids),
+                    seconds=el,
+                    failures=failures,
+                ),
+            )
             if ready:
-                print(f"[{time.strftime('%H:%M:%S')}] {group} {done}/{len(items)} "
-                      f"failed={len(failures)}", flush=True)
-    write(state, dict(status="complete" if not failures else "failed", group=group, done=done,
-                      total=len(items), workers=workers, distinct_pids=len(pids),
-                      seconds=time.monotonic() - start, failures=failures))
+                print(
+                    f"[{time.strftime('%H:%M:%S')}] {group} {done}/{len(items)} "
+                    f"failed={len(failures)}",
+                    flush=True,
+                )
+    write(
+        state,
+        dict(
+            status="complete" if not failures else "failed",
+            group=group,
+            done=done,
+            total=len(items),
+            workers=workers,
+            distinct_pids=len(pids),
+            seconds=time.monotonic() - start,
+            failures=failures,
+        ),
+    )
     if failures:
         raise SystemExit(f"{len(failures)} work item(s) failed")
 

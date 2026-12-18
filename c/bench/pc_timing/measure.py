@@ -31,9 +31,7 @@ from inputs import (
 
 CPU = int(os.environ["PC_TIMING_CPU"]) if os.environ.get("PC_TIMING_CPU") else 0
 SIB: int | None = (
-    int(os.environ["PC_TIMING_SIBLING"])
-    if os.environ.get("PC_TIMING_SIBLING")
-    else None
+    int(os.environ["PC_TIMING_SIBLING"]) if os.environ.get("PC_TIMING_SIBLING") else None
 )
 FP64 = BUILD / "p7/build/bench_o2_fp64"
 MIXED = BUILD / "current/build/bench_o2_mixed"
@@ -52,9 +50,7 @@ def parse_cpu_list(raw: str) -> list[int]:
 
 
 def resolve_sibling(cpu: int, sibling: int | None) -> int:
-    raw = Path(
-        f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list"
-    ).read_text()
+    raw = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list").read_text()
     group = parse_cpu_list(raw)
     others = [c for c in group if c != cpu]
     if sibling is None:
@@ -64,7 +60,9 @@ def resolve_sibling(cpu: int, sibling: int | None) -> int:
             )
         return others[0]
     if set(group) != {cpu, sibling}:
-        raise ValueError(f"cpu{cpu} sibling topology is {raw.strip()}, which disagrees with sibling={sibling}")
+        raise ValueError(
+            f"cpu{cpu} sibling topology is {raw.strip()}, which disagrees with sibling={sibling}"
+        )
     return sibling
 
 
@@ -145,9 +143,7 @@ def visit(folder: Path, idx: int, tag: str, data: tuple, weights: dict) -> dict:
     value = ""
     if tag.startswith(("OIKF", "MCKF")):
         params = json.loads((MB / (name.split("-")[0] + ".json")).read_text())["info"]
-        value = next(
-            c["value"] for c in params if c["tag"].replace("AM-", "OIKF-") == tag
-        )
+        value = next(c["value"] for c in params if c["tag"].replace("AM-", "OIKF-") == tag)
         step, init, warm, final, build = adapter(tag, model, z, value)
     else:
         net = tag in weights
@@ -172,9 +168,7 @@ def visit(folder: Path, idx: int, tag: str, data: tuple, weights: dict) -> dict:
             if folder == MAIN:
                 cmd += ["--influence-cap", "100"]
         row = next(csv.DictReader(io.StringIO(subprocess.check_output(cmd, text=True))))
-        assert (
-            row["traj"] == name and int(row["T"]) == len(z) and row["real_bytes"] == "8"
-        )
+        assert row["traj"] == name and int(row["T"]) == len(z) and row["real_bytes"] == "8"
         step = list(map(float, row["runs_ns_per_step"].split(";")))[2:]
         init = list(map(float, row["init_runs_ns"].split(";")))
         warm, final, build = int(row["warmup_runs_done"]), row["x_final0"], row["build"]
@@ -307,8 +301,15 @@ def run(preview: bool) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
-    ap.add_argument("--cpu", type=int, default=CPU, help="Pinned logical CPU ID on target physical core")
-    ap.add_argument("--sibling", type=int, default=SIB, help="SMT sibling logical CPU ID (auto-detected from sysfs by default)")
+    ap.add_argument(
+        "--cpu", type=int, default=CPU, help="Pinned logical CPU ID on target physical core"
+    )
+    ap.add_argument(
+        "--sibling",
+        type=int,
+        default=SIB,
+        help="SMT sibling logical CPU ID (auto-detected from sysfs by default)",
+    )
     args = ap.parse_args()
     CPU, SIB = args.cpu, args.sibling
     run(args.preview)

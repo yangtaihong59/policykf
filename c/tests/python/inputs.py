@@ -27,8 +27,7 @@ from policykf.paths import resource_path
 OUT = Path(os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA")) / "outputs"
 SEL_MANIFEST = OUT / "evaluations/bayes_reference_20260929/selection/inputs-manifest.json"
 OOF_DIR = OUT / "evaluations/out_of_family_20260930"
-FORBIDDEN = ("confirmation", "confirm_sealed", "data_B", "results_B", "test64", "OOF-B",
-             "/confirm")
+FORBIDDEN = ("confirmation", "confirm_sealed", "data_B", "results_B", "test64", "OOF-B", "/confirm")
 
 
 def _guard(p: Path) -> Path:
@@ -51,18 +50,18 @@ class Item:
     """Single fixed input: nominal model + initial estimate + measurements; truth_ref is post-hoc only."""
 
     name: str
-    home: str            # YH10 / YH16 / YH22 / YH21, or GENERIC (out-of-family pool)
+    home: str  # YH10 / YH16 / YH22 / YH21, or GENERIC (out-of-family pool)
     F: np.ndarray
     H: np.ndarray
     Q0: np.ndarray
     R0: np.ndarray
     P0: np.ndarray
     x0_hat: np.ndarray
-    z: np.ndarray        # [T,2]
+    z: np.ndarray  # [T,2]
     source: str
     sha256: str
-    truth_ref: tuple     # ("npz", path), ("oof", path, index), or ("e8", path, index, push)
-    push_k: int = -1     # E8 perturbation: modify xhat+, P+ after step push_k (-1 disables)
+    truth_ref: tuple  # ("npz", path), ("oof", path, index), or ("e8", path, index, push)
+    push_k: int = -1  # E8 perturbation: modify xhat+, P+ after step push_k (-1 disables)
     push_dx: tuple = (0.0, 0.0)
     push_scale: float = 1.0
 
@@ -71,8 +70,10 @@ class Item:
         return int(self.z.shape[0])
 
     def model64(self) -> np.ndarray:
-        parts = [np.asarray(a, dtype=np.float64).reshape(-1)
-                 for a in (self.F, self.H, self.Q0, self.R0, self.P0, self.x0_hat)]
+        parts = [
+            np.asarray(a, dtype=np.float64).reshape(-1)
+            for a in (self.F, self.H, self.Q0, self.R0, self.P0, self.x0_hat)
+        ]
         return np.ascontiguousarray(np.concatenate(parts))
 
     def truth(self) -> np.ndarray:
@@ -89,8 +90,9 @@ class Item:
             return np.asarray(a["x_true"][self.truth_ref[2]], dtype=np.float64)
 
 
-def synthetic_items(n: int = 3, T: int = 60, *, r0_scale: float = 1.0,
-                    push: bool = False, seed: int = 20261218) -> list[Item]:
+def synthetic_items(
+    n: int = 3, T: int = 60, *, r0_scale: float = 1.0, push: bool = False, seed: int = 20261218
+) -> list[Item]:
     """Generate deterministic synthetic CV trajectories with outliers/shocks for standalone C parity tests."""
     from policykf.datagen.model import trackset
     from policykf.datagen.noise import NoiseSpec
@@ -142,9 +144,22 @@ def selection(home: str, start: int, stop: int) -> list[Item]:
         if got != rec["sha256"]:
             raise ValueError(f"selection input SHA-256 mismatch: {p}")
         inp = load_filter_input(p)
-        out.append(Item(name=f"{home}-sel{i + 1:04d}", home=home, F=inp.F, H=inp.H, Q0=inp.Q0,
-                        R0=inp.R0, P0=inp.P0, x0_hat=inp.x0_hat, z=inp.z, source=str(p),
-                        sha256=got, truth_ref=("npz", str(p))))
+        out.append(
+            Item(
+                name=f"{home}-sel{i + 1:04d}",
+                home=home,
+                F=inp.F,
+                H=inp.H,
+                Q0=inp.Q0,
+                R0=inp.R0,
+                P0=inp.P0,
+                x0_hat=inp.x0_hat,
+                z=inp.z,
+                source=str(p),
+                sha256=got,
+                truth_ref=("npz", str(p)),
+            )
+        )
     return out
 
 
@@ -167,10 +182,22 @@ def oof(cell: str, start: int, stop: int) -> list[Item]:
         g = {k: np.asarray(a[k], dtype=np.float64) for k in keys}
     out = []
     for i in range(start, stop):
-        out.append(Item(name=f"OOFA-{cell}-{i:03d}", home="GENERIC", F=g["model_F"],
-                        H=g["model_H"], Q0=g["model_Q0"], R0=g["model_R0"], P0=g["model_P0"],
-                        x0_hat=g["x0_hat"][i].copy(), z=g["z"][i].copy(), source=f"{p}#{i}",
-                        sha256=got, truth_ref=("oof", str(p), i)))
+        out.append(
+            Item(
+                name=f"OOFA-{cell}-{i:03d}",
+                home="GENERIC",
+                F=g["model_F"],
+                H=g["model_H"],
+                Q0=g["model_Q0"],
+                R0=g["model_R0"],
+                P0=g["model_P0"],
+                x0_hat=g["x0_hat"][i].copy(),
+                z=g["z"][i].copy(),
+                source=f"{p}#{i}",
+                sha256=got,
+                truth_ref=("oof", str(p), i),
+            )
+        )
     return out
 
 
@@ -213,7 +240,7 @@ def e8_truth_measure(w: np.ndarray, v: np.ndarray, push: str):
     F, H, _, _, _, x0 = _trackset()
     w = w.copy()
     if push.startswith("P1"):
-        w[:, E8_T0] *= np.sqrt(100. if push == "P1a" else 1000.)
+        w[:, E8_T0] *= np.sqrt(100.0 if push == "P1a" else 1000.0)
     x = np.broadcast_to(x0, (len(w), 4)).copy()
     xs = np.empty((len(w), 200, 4))
     for k in range(200):
@@ -225,8 +252,8 @@ def e8_truth_measure(w: np.ndarray, v: np.ndarray, push: str):
 def e8_parameters(push: str, direction: np.ndarray):
     """E8 code/e8.py parameters: P2a/P2b shift position by 50/200 m; P3 shifts 50 m and scales P by 0.01."""
     if push in ("P2a", "P2b", "P3"):
-        return direction * (200. if push == "P2b" else 50.), (.01 if push == "P3" else 1.)
-    return np.zeros_like(direction), 1.
+        return direction * (200.0 if push == "P2b" else 50.0), (0.01 if push == "P3" else 1.0)
+    return np.zeros_like(direction), 1.0
 
 
 def e8_items(background: str, start: int, stop: int, pushes=E8_PUSHES) -> list[Item]:
@@ -243,9 +270,23 @@ def e8_items(background: str, start: int, stop: int, pushes=E8_PUSHES) -> list[I
                 _, z = e8_truth_measure(a["w"][i][None], a["v"][i][None], push)
                 dx, scale = e8_parameters(push, a["direction"][i])
                 hooked = push in ("P2a", "P2b", "P3")
-                out.append(Item(name=f"E8-{background}-{i:03d}-{push}", home="GENERIC", F=F, H=H,
-                                Q0=Q0, R0=R0, P0=P0, x0_hat=a["x0_hat"][i].copy(), z=z[0],
-                                source=f"{p}#{i}", sha256=got, truth_ref=("e8", str(p), i, push),
-                                push_k=E8_T0 if hooked else -1,
-                                push_dx=tuple(float(v) for v in dx), push_scale=float(scale)))
+                out.append(
+                    Item(
+                        name=f"E8-{background}-{i:03d}-{push}",
+                        home="GENERIC",
+                        F=F,
+                        H=H,
+                        Q0=Q0,
+                        R0=R0,
+                        P0=P0,
+                        x0_hat=a["x0_hat"][i].copy(),
+                        z=z[0],
+                        source=f"{p}#{i}",
+                        sha256=got,
+                        truth_ref=("e8", str(p), i, push),
+                        push_k=E8_T0 if hooked else -1,
+                        push_dx=tuple(float(v) for v in dx),
+                        push_scale=float(scale),
+                    )
+                )
     return out

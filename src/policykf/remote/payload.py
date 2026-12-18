@@ -1,4 +1,5 @@
 """Source/controller payload freezing and remote bootstrap scripts."""
+
 from __future__ import annotations
 
 import hashlib
@@ -12,19 +13,35 @@ from pathlib import Path
 from . import DENIED_COMPONENTS, inside, relative, sha, write
 
 # Source/config only; never touches sealed eval data or private dirs, and excludes weights, data, and caches.
-EXCLUDE = {"private", "test64", "confirm", "oof-b", ".git", "__pycache__", ".pytest_cache",
-    "outputs", "node_modules", ".ruff_cache",}
+EXCLUDE = {
+    "private",
+    "test64",
+    "confirm",
+    "oof-b",
+    ".git",
+    "__pycache__",
+    ".pytest_cache",
+    "outputs",
+    "node_modules",
+    ".ruff_cache",
+}
 SUFFIXES = {".py", ".yaml", ".yml", ".json", ".toml", ".c", ".h", ".cuh", ".cpp"}
 REMOTE_REL = Path("src/policykf/remote")
 
+
 def eligible(rel: str) -> bool:
     p = Path(rel)
-    return (not any(x.lower() in EXCLUDE for x in p.parts) and p.suffix in SUFFIXES
+    return (
+        not any(x.lower() in EXCLUDE for x in p.parts)
+        and p.suffix in SUFFIXES
         and not p.is_relative_to(REMOTE_REL)
-        and not any(p.parts[i : i + 2] == ("policykf", "remote") for i in range(len(p.parts) - 1)))
+        and not any(p.parts[i : i + 2] == ("policykf", "remote") for i in range(len(p.parts) - 1))
+    )
+
 
 def _git(root: Path, *args: str) -> bytes:
     return subprocess.check_output(["git", "-C", str(root), *args])
+
 
 def committed_files(root: Path, commit: str, include: str) -> Iterator[tuple[str, bytes]]:
     """When an explicit include enters a submodule, read the gitlink pinned by the parent commit, never current HEAD."""
@@ -60,6 +77,7 @@ def committed_files(root: Path, commit: str, include: str) -> Iterator[tuple[str
     if not matched:
         raise ValueError(f"source include matched no source files: {include}")
 
+
 def source_files(source: dict) -> Iterator[tuple[str, bytes]]:
     """Enumerate explicit include subtrees only; filter paths before reading file contents."""
     root = Path(source["root"])
@@ -68,7 +86,9 @@ def source_files(source: dict) -> Iterator[tuple[str, bytes]]:
     if "commit" in source:
         commit = (
             _git(root, "rev-parse", "--verify", "--end-of-options", source["commit"] + "^{commit}")
-            .decode() .strip())
+            .decode()
+            .strip()
+        )
         seen = set()
         for item in source["include"]:
             for rel, content in committed_files(root, commit, item):
@@ -94,6 +114,7 @@ def source_files(source: dict) -> Iterator[tuple[str, bytes]]:
                         seen.add(rel)
                         yield rel, inside(root, rel).read_bytes()
 
+
 def build(p: dict) -> dict:
     """Create a non-overwriting tar archive and SHA-256 manifest in the run's dedicated local directory."""
     local = Path(p["local_dir"])
@@ -101,15 +122,30 @@ def build(p: dict) -> dict:
     manifest = {}
     archive = local / "payload.tar"
     source = p["source"]
-    commit = (_git(Path(source["root"]), "rev-parse", "--verify", "--end-of-options",
-            source["commit"] + "^{commit}",) .decode() .strip() if "commit" in source else None)
-    p["source_commit"] = commit  # Frozen directories have no git commit identity; never fabricate one.
+    commit = (
+        _git(
+            Path(source["root"]),
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            source["commit"] + "^{commit}",
+        )
+        .decode()
+        .strip()
+        if "commit" in source
+        else None
+    )
+    p["source_commit"] = (
+        commit  # Frozen directories have no git commit identity; never fabricate one.
+    )
     p["source_mode"] = "git" if commit else "frozen"
     runtime_root = Path(__file__).parent
     try:
-        runtime_revision = dict(commit=_git(runtime_root, "rev-parse", "HEAD").decode().strip(),
+        runtime_revision = dict(
+            commit=_git(runtime_root, "rev-parse", "HEAD").decode().strip(),
             diff_stat=_git(runtime_root, "diff", "--stat", "HEAD", "--", ".").decode(),
-            worktree_status=_git(runtime_root, "status", "--porcelain", "--", ".").decode(),)
+            worktree_status=_git(runtime_root, "status", "--porcelain", "--", ".").decode(),
+        )
     except subprocess.CalledProcessError:
         runtime_revision = dict(commit=None, note="runtime is an installed/frozen package")
     with tarfile.open(archive, "x") as tar:
@@ -132,10 +168,16 @@ def build(p: dict) -> dict:
             add("runtime/remote/" + path.name, path.read_bytes())
         write(local / "plan.json", p)
         add("plan.json", (local / "plan.json").read_bytes())
-    result = dict(runtime_revision=runtime_revision, source_mode=p["source_mode"],
-        source_commit=commit, files=manifest, archive_sha256=sha(archive),)
+    result = dict(
+        runtime_revision=runtime_revision,
+        source_mode=p["source_mode"],
+        source_commit=commit,
+        files=manifest,
+        archive_sha256=sha(archive),
+    )
     write(local / "payload-manifest.json", result)
     return result
+
 
 RESERVE = r"""
 import json, pathlib, sys

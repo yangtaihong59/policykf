@@ -23,6 +23,7 @@ def report_cov(P: torch.Tensor, log_gamma: torch.Tensor, alpha_block: torch.Tens
     sg = torch.exp(0.5 * log_gamma)[..., alpha_block]
     return P * sg[..., :, None] * sg[..., None, :]
 
+
 def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> tuple[State, Out]:
     c, m = consts, consts.ops
 
@@ -30,7 +31,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     s_prev = torch.exp(state.log_s)
     Q_used = s_prev[..., 0, None, None] * c.Q0
     if c.measurement is Measurement.RADAR:
-        prior, J = turn(state.x, c.F[0,1], jacobian=True)
+        prior, J = turn(state.x, c.F[0, 1], jacobian=True)
         kf = KFState(xk=prior, Pxk=J @ state.P @ m.T(J) + Q_used)
     else:
         kf = kfpredict(m, KFState(xk=state.x, Pxk=state.P), c.F, Q_used)
@@ -40,7 +41,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     #    d = nu_tilde^T nu_tilde updates evidence stats before assembling 23-dim features.
     obs = c.measurement
     if obs is Measurement.RADAR and m.defer_errors:
-        m.record_error("cholesky", (kf.xk[:, 0].square() + kf.xk[:, 2].square()) < 1.e-12)
+        m.record_error("cholesky", (kf.xk[:, 0].square() + kf.xk[:, 2].square()) < 1.0e-12)
     H = obs.jacobian(kf.xk, c.H)
     polar = obs is not Measurement.LINEAR
     hx = obs.h(kf.xk, c.H) if polar else m.mv(H, kf.xk)
@@ -54,15 +55,26 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     if obs is Measurement.RADAR:
         # Inverse spherical map has orthogonal columns of length 1, rho, range.
         rho2 = kf.xk[..., :1].square() + kf.xk[..., 2:3].square()
-        v = (c.S_ref[0] + rho2*c.S_ref[1] + hx[..., :1].square()*c.S_ref[2])/3
-        P_ref_eff = torch.cat((v*P_ref_eff[:6], P_ref_eff[6:].expand_as(v)), -1)
+        v = (c.S_ref[0] + rho2 * c.S_ref[1] + hx[..., :1].square() * c.S_ref[2]) / 3
+        P_ref_eff = torch.cat((v * P_ref_eff[:6], P_ref_eff[6:].expand_as(v)), -1)
     elif polar:
         # Half the trace of the local inverse-chart covariance, in m².
         P_ref_eff = P_ref_eff * (0.5 * (c.S_ref[0] + hx[..., :1].square() * c.S_ref[1]))
     nu_w, d = whiten(m, nu, S)
     evidence = evidence_update(state.evidence, d, c.ev_threshold)
-    feat = features(m, nu_w, d, S, kf.Pxk, state.prev_out, dz, evidence,
-                    S_ref=c.S_ref, P_ref=P_ref_eff, dz_scale=c.sigma_r)
+    feat = features(
+        m,
+        nu_w,
+        d,
+        S,
+        kf.Pxk,
+        state.prev_out,
+        dz,
+        evidence,
+        S_ref=c.S_ref,
+        P_ref=P_ref_eff,
+        dz_scale=c.sigma_r,
+    )
 
     # 3) Network: FP64 features -> network dtype (FP32 active; FP64 allowed in C tests) -> GRU & 5 heads -> FP64
     feat32 = feat.to(state.h.dtype)
@@ -117,7 +129,9 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
         cap2 = cap * cap
         R_net = R_eff.diagonal(dim1=-2, dim2=-1)
         exceeds_cap = nu_b.square() / S_tilde > cap2
-        R_guard = torch.where(exceeds_cap, torch.maximum(R_net, nu_b.square() / cap2 - P_diag), R_net)
+        R_guard = torch.where(
+            exceeds_cap, torch.maximum(R_net, nu_b.square() / cap2 - P_diag), R_net
+        )
         guard_changed = R_guard > R_net
         log_lam = torch.where(guard_changed, torch.log(R_s_diag / R_guard), log_lam)
         if bool(guard_changed.any()):
@@ -130,10 +144,22 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     # 6) Report: feedback [log lam_act, log alpha, b/sigma_R, log s]; P_rep = Gamma^(1/2) P+ Gamma^(1/2) is reported only, not carried recursively
     prev_out = m.cat((log_lam, log_alpha, b / c.sigma_r, log_s), axis=-1)
     log_gamma = out.log_gamma.to(torch.float64)
-    new = State(x=post.xk, P=post.Pxk, h=h, log_s=log_s, b=b, evidence=evidence,
-                prev_out=prev_out, z_prev=z)
-    return new, Out(x=post.xk, P=post.Pxk, P_rep=report_cov(post.Pxk, log_gamma, c.alpha_block),
-                    lam_act=torch.exp(log_lam), alpha=torch.exp(log_alpha), b=b, s=torch.exp(log_s),
-                    log_lam=log_lam, log_alpha=log_alpha,
-                    log_gamma=log_gamma, status=status, feat=feat32,
-                    feedback=prev_out, guard_changed=guard_changed)
+    new = State(
+        x=post.xk, P=post.Pxk, h=h, log_s=log_s, b=b, evidence=evidence, prev_out=prev_out, z_prev=z
+    )
+    return new, Out(
+        x=post.xk,
+        P=post.Pxk,
+        P_rep=report_cov(post.Pxk, log_gamma, c.alpha_block),
+        lam_act=torch.exp(log_lam),
+        alpha=torch.exp(log_alpha),
+        b=b,
+        s=torch.exp(log_s),
+        log_lam=log_lam,
+        log_alpha=log_alpha,
+        log_gamma=log_gamma,
+        status=status,
+        feat=feat32,
+        feedback=prev_out,
+        guard_changed=guard_changed,
+    )

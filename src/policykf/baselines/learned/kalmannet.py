@@ -15,6 +15,7 @@ KNet/KalmanNet_nn.py with in_mult=5, out_mult=40) item for item:
 Only difference from the legacy adapter: reference trajectory and unconditioning use FP64 (network
 remains FP32), matching rkn.py.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ IN_MULT, OUT_MULT = 5, 40
 @dataclass
 class KCond(rkn.Cond):
     """rkn.Cond extended with conditioned nominal Q_tilde_0, R_tilde_0, P_tilde_0 (FP32) for hidden init and Adaptive KF_NE."""
+
     Qc: torch.Tensor = None
     Rc: torch.Tensor = None
     P0c: torch.Tensor = None
@@ -43,9 +45,12 @@ def conditioning(model, device) -> KCond:
     c = rkn.conditioning(model, device)
     Di, W = torch.diag(1.0 / c.d), c.W
     t64 = lambda a: torch.as_tensor(np.asarray(a, dtype=np.float64), device=device)  # noqa: E731
-    return KCond(**vars(c), Qc=(Di @ t64(model.Q0) @ Di).float(),
-                 Rc=(W @ t64(model.R0) @ W.T).float(),
-                 P0c=(Di @ t64(model.P0) @ Di).float())
+    return KCond(
+        **vars(c),
+        Qc=(Di @ t64(model.Q0) @ Di).float(),
+        Rc=(W @ t64(model.R0) @ W.T).float(),
+        P0c=(Di @ t64(model.P0) @ Di).float(),
+    )
 
 
 def p_feature(c: KCond, P0: torch.Tensor) -> torch.Tensor:
@@ -72,8 +77,9 @@ class KNetNet(nn.Module):
         self.GRU_S = nn.GRU(n * n + 2 * n * IN_MULT, n * n)
         self.FC1 = nn.Sequential(nn.Linear(m * m, n * n), nn.ReLU())
         d2 = n * n + m * m
-        self.FC2 = nn.Sequential(nn.Linear(d2, d2 * OUT_MULT), nn.ReLU(),
-                                 nn.Linear(d2 * OUT_MULT, n * m))
+        self.FC2 = nn.Sequential(
+            nn.Linear(d2, d2 * OUT_MULT), nn.ReLU(), nn.Linear(d2 * OUT_MULT, n * m)
+        )
         self.FC3 = nn.Sequential(nn.Linear(n * n + n * m, m * m), nn.ReLU())
         self.FC4 = nn.Sequential(nn.Linear(2 * m * m, m * m), nn.ReLU())
         self.FC5 = nn.Sequential(nn.Linear(m, m * IN_MULT), nn.ReLU())
@@ -97,28 +103,34 @@ class KNetNet(nn.Module):
 
 @dataclass
 class State:
-    post: torch.Tensor        # [B,4] posterior in conditioned coordinates (FP32)
+    post: torch.Tensor  # [B,4] posterior in conditioned coordinates (FP32)
     post_prev: torch.Tensor
     prior_prev: torch.Tensor
-    y_prev: torch.Tensor      # [B,2] previous conditioned measurement
+    y_prev: torch.Tensor  # [B,2] previous conditioned measurement
     hQ: torch.Tensor
     hSigma: torch.Tensor
     hS: torch.Tensor
-    ref: torch.Tensor         # [B,4] physical reference trajectory (FP64)
+    ref: torch.Tensor  # [B,4] physical reference trajectory (FP64)
 
 
 def init_state(net: KNetNet, c: KCond, x0: torch.Tensor, P0: torch.Tensor) -> State:
     B, dev = x0.shape[0], x0.device
     zero = torch.zeros(B, NX, device=dev)
-    return State(post=zero, post_prev=zero, prior_prev=zero, y_prev=torch.zeros(B, NZ, device=dev),
-                 hQ=c.Qc.reshape(1, 1, -1).expand(1, B, -1).contiguous(),
-                 hSigma=p_feature(c, P0)[None],
-                 hS=torch.eye(NZ, device=dev).reshape(1, 1, -1).expand(1, B, -1).contiguous(),
-                 ref=x0.to(torch.float64).clone())
+    return State(
+        post=zero,
+        post_prev=zero,
+        prior_prev=zero,
+        y_prev=torch.zeros(B, NZ, device=dev),
+        hQ=c.Qc.reshape(1, 1, -1).expand(1, B, -1).contiguous(),
+        hSigma=p_feature(c, P0)[None],
+        hS=torch.eye(NZ, device=dev).reshape(1, 1, -1).expand(1, B, -1).contiguous(),
+        ref=x0.to(torch.float64).clone(),
+    )
 
 
-def step(net: KNetNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool = True
-         ) -> tuple[State, torch.Tensor]:
+def step(
+    net: KNetNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool = True
+) -> tuple[State, torch.Tensor]:
     """Single step: returns updated state and physical-coordinate posterior x_hat^+ [B,4] (FP64). with_cov matches rkn.step signature."""
     ref = s.ref @ c.F.T
     zn = ((z.to(torch.float64) - ref @ c.H.T) @ c.W.T).float()
@@ -127,8 +139,16 @@ def step(net: KNetNet, c: KCond, s: State, z: torch.Tensor, with_cov: bool = Tru
     f = features(zn, s.y_prev, x_prior @ c.Hc.T, s.post, s.post_prev, s.prior_prev)
     K, hQ, hSigma, hS = net.gain(*f, s.hQ, s.hSigma, s.hS)
     post = x_prior + (K @ innov_raw[..., None])[..., 0]
-    new = State(post=post, post_prev=s.post, prior_prev=x_prior, y_prev=zn, hQ=hQ, hSigma=hSigma,
-                hS=hS, ref=ref)
+    new = State(
+        post=post,
+        post_prev=s.post,
+        prior_prev=x_prior,
+        y_prev=zn,
+        hQ=hQ,
+        hSigma=hSigma,
+        hS=hS,
+        ref=ref,
+    )
     return new, post.to(torch.float64) * c.d + ref
 
 
@@ -139,9 +159,9 @@ def detach(s):
 def load_checkpoint(path: Path) -> KNetNet:
     payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     net = KNetNet()
-    if "kn_config" in payload:                       # This repo's trainer
+    if "kn_config" in payload:  # This repo's trainer
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Published v2 baseline checkpoint format
+    else:  # Published v2 baseline checkpoint format
         if payload.get("method") != "kalmannet":
             raise ValueError("Not a KalmanNet checkpoint")
         sd = payload["state_dict"]
@@ -183,4 +203,5 @@ def run_filter(module, model, batch: dict) -> dict[str, np.ndarray]:
 @torch.no_grad()
 def run(model: KNetNet, batch: dict) -> dict[str, np.ndarray]:
     from policykf.baselines.learned import kalmannet
+
     return run_filter(kalmannet, model, batch)

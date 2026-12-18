@@ -33,9 +33,7 @@ def scale(tag: str) -> str:
 
 
 def load_row(record: dict, file: str) -> dict:
-    result = {
-        k: record.get(k) for k in ("key", "utc", "cpu", "sibling", "wall", "status")
-    }
+    result = {k: record.get(k) for k in ("key", "utc", "cpu", "sibling", "wall", "status")}
     result["file"] = file
     for period in ("gate", "pre", "during", "post"):
         if record.get(period) is not None:
@@ -54,8 +52,7 @@ def expand() -> pd.DataFrame:
             == (OUT / "followup.sha256").read_text().strip()
         )
     plan = {
-        f"{phase}-{i:02}-{r:02}": (phase, i, r, order)
-        for phase, i, r, order in schedule(False)
+        f"{phase}-{i:02}-{r:02}": (phase, i, r, order) for phase, i, r, order in schedule(False)
     }
     seen = set()
     loads = []
@@ -80,9 +77,7 @@ def expand() -> pd.DataFrame:
         for j, a in enumerate(b["rows"]):
             assert a["name"] == labels[BAYES if phase == "bayes" else MAIN][i]
             assert len(a["step"]) == len(a["init"]) == 7 and a["warm"] >= 2
-            assert a["build"] == (
-                "O2-mixed" if a["tag"] in MODELS + OTHERS else "O2-fp64"
-            )
+            assert a["build"] == ("O2-mixed" if a["tag"] in MODELS + OTHERS else "O2-fp64")
             for rep, (step, init) in enumerate(zip(a["step"], a["init"], strict=True)):
                 rows.append(
                     dict(
@@ -132,12 +127,8 @@ def validate_parity(ok: pd.DataFrame) -> None:
     ar = pd.read_csv(OUT / "armse.csv")
     assert len(pt) == 948 and pt["T"].sum() == 426000 and len(ar) == 273
     timed = ok[ok.build == "O2-mixed"][["tag", "name", "final"]].drop_duplicates()
-    matched = timed.merge(
-        pt, left_on=["tag", "name"], right_on=["tag", "traj"], validate="1:1"
-    )
-    assert len(matched) == 948 and np.array_equal(
-        matched.final.astype(float), matched.c_final0
-    )
+    matched = timed.merge(pt, left_on=["tag", "name"], right_on=["tag", "traj"], validate="1:1")
+    assert len(matched) == 948 and np.array_equal(matched.final.astype(float), matched.c_final0)
     for data in (pt, ar):
         data["scale"] = data.tag.map(scale)
         assert np.isfinite(data.select_dtypes("number")).all().all()
@@ -185,12 +176,7 @@ def medians(ok: pd.DataFrame) -> tuple:
     results.columns = ["new_us", "step_only_us"]
     main = results.loc["main"].copy()
     assert set(main.index) == set(TAGS)
-    old = (
-        pd.read_csv(P7 / "csv/P7-timing-summary.csv")
-        .set_index("method")
-        .ns_median_family
-        / 1000
-    )
+    old = pd.read_csv(P7 / "csv/P7-timing-summary.csv").set_index("method").ns_median_family / 1000
     assert set(old.index) == set(TAGS) - {"KF"}
     main["old_us"] = old
     main.loc["KF", "old_us"] = 0.137
@@ -200,9 +186,7 @@ def medians(ok: pd.DataFrame) -> tuple:
     main["vs_tuned_batch_pct"] = (main.new_us / main.tuned_batch_us - 1) * 100
     main["anchor_retest_us"] = results.loc["anchor", "new_us"]
     main["anchor_vs_main_pct"] = (main.anchor_retest_us / main.new_us - 1) * 100
-    main["anchor_vs_tuned_pct"] = (
-        main.anchor_retest_us / main.tuned_batch_us - 1
-    ) * 100
+    main["anchor_vs_tuned_pct"] = (main.anchor_retest_us / main.tuned_batch_us - 1) * 100
     assert main.loc[ANCHORS, "anchor_retest_us"].notna().all()
     main.loc[TAGS].to_csv(OUT / "main.csv")
     return main, cells[cells.phase == "bayes"]
@@ -266,10 +250,7 @@ def ladder(trio: pd.DataFrame, bayes: pd.DataFrame, tuned: pd.Series) -> None:
         point(
             m,
             "bayes",
-            *[
-                {case: np.mean([d[t, case] for t in tags]) for case in CASES}
-                for d in (old, now)
-            ],
+            *[{case: np.mean([d[t, case] for t in tags]) for case in CASES} for d in (old, now)],
         )
     for t in ["GPB1", "R-prior", "KF"]:
         values = {k: old[t, k] for k in CASES if not (k == "YH21" and t == "R-prior")}

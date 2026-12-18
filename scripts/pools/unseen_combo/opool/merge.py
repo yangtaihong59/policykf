@@ -1,4 +1,5 @@
 """Concatenate raw tables from two completed runs in a separate directory; recompute only overall counts and Fig 5 display markers."""
+
 import csv
 from collections import Counter
 
@@ -25,8 +26,9 @@ def combine(left, right, target):
 
 
 def table(head, rows):
-    return "\n".join("| " + " | ".join(str(s) for s in row) + " |"
-                     for row in (head, ["---"] * len(head), *rows))
+    return "\n".join(
+        "| " + " | ".join(str(s) for s in row) + " |" for row in (head, ["---"] * len(head), *rows)
+    )
 
 
 def report(rows):
@@ -35,22 +37,50 @@ def report(rows):
         for m in MODELS:
             key = m + "_over_" + ref
             c = Counter(r[key + "_result"] for r in rows)
-            counts.append([ref, m, sum(float(r[key]) < 1 for r in rows),
-                           c["significantly better"], c["tie"], c["significantly worse"]])
-    count_table = table(["Reference", "Tier", "Ratio < 1", "Significantly better", "Tie", "Significantly worse"], counts)
+            counts.append(
+                [
+                    ref,
+                    m,
+                    sum(float(r[key]) < 1 for r in rows),
+                    c["significantly better"],
+                    c["tie"],
+                    c["significantly worse"],
+                ]
+            )
+    count_table = table(
+        ["Reference", "Tier", "Ratio < 1", "Significantly better", "Tie", "Significantly worse"],
+        counts,
+    )
     results, div, ci = [], [], []
     for r in rows:
         cell = [code(r["cell"]), r["T"]]
-        results.append([*cell, r["best54"].removeprefix("vb:"), r["best54_armse"],
-                        *(f'{float(r[m]):.3f} ({float(r[m+"_over_best54"]):.3f})' for m in (*MODELS,"GPB2")),
-                        f'{float(r["KF"]):.3f}', r["default_vb"].removeprefix("vb:"),
-                        f'{float(r["default_vb_armse"]):.3f}'])
-        div.append([*cell, *(r[m+"_div_per_seed"] for m in MODELS),
-                    *(r[m+"_div"] for m in ("best54","default_vb","GPB2","KF"))])
+        results.append(
+            [
+                *cell,
+                r["best54"].removeprefix("vb:"),
+                r["best54_armse"],
+                *(
+                    f"{float(r[m]):.3f} ({float(r[m + '_over_best54']):.3f})"
+                    for m in (*MODELS, "GPB2")
+                ),
+                f"{float(r['KF']):.3f}",
+                r["default_vb"].removeprefix("vb:"),
+                f"{float(r['default_vb_armse']):.3f}",
+            ]
+        )
+        div.append(
+            [
+                *cell,
+                *(r[m + "_div_per_seed"] for m in MODELS),
+                *(r[m + "_div"] for m in ("best54", "default_vb", "GPB2", "KF")),
+            ]
+        )
         intervals = []
         for ref in ("best54", "default_vb", "GPB2"):
             k = "W64-L2_over_" + ref
-            intervals.append(f'{float(r[k]):.4f} [{float(r[k+"_lo"]):.4f}, {float(r[k+"_hi"]):.4f}]')
+            intervals.append(
+                f"{float(r[k]):.4f} [{float(r[k + '_lo']):.4f}, {float(r[k + '_hi']):.4f}]"
+            )
         ci.append([*cell, *intervals])
     return f"""# Composite Noise Formal Evaluation · 28 Cells
 
