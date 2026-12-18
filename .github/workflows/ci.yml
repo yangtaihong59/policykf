@@ -71,6 +71,17 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install minimal Python dependencies for scenario reference
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+
       - name: Verify web golden parity and scenario statistics
         run: |
           node web/tests/check_golden.mjs
