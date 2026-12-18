@@ -131,7 +131,7 @@ class DeviceGenerator(ReferenceGenerator):
                  skew_precision=lam, skew_shift=shift, rate_true=s['rate_true'])
         return n, dict(ar=vk, pm=pp, mm=mp)
 
-    def batch(self, p, T, *, p0_profile='legacy', with_oracle=False, with_rates=False):
+    def batch(self, p, T, *, p0_profile='fixed', with_oracle=False, with_rates=False):
         batch = super().batch(p, T, p0_profile=p0_profile, with_oracle=False, with_rates=with_rates)
         if with_oracle:
             keys = ('q_scale','r_scale','bias_true','ar_coef','r_corr','skew_shift')
@@ -144,7 +144,7 @@ class DeviceGenerator(ReferenceGenerator):
 
 
 def sample_batch(model, B, T, seed, epoch, batch_idx, mix='v1', with_rates=False,
-                 p0_profile='legacy', with_oracle=False, *, device='cuda', generator=None):
+                 p0_profile='fixed', with_oracle=False, *, device='cuda', generator=None):
     gen = generator or DeviceGenerator(model, device, device_seed(seed, epoch, batch_idx))
     gen.rng.manual_seed(device_seed(seed, epoch, batch_idx))
     return gen.batch(gen.params(B, T, mix=mix), T, p0_profile=p0_profile,

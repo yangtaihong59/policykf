@@ -46,7 +46,13 @@ Starting from $(\hat{x}^+_{k-1}, P^+_{k-1})$, step $k$ predicts and then updates
 ### Nominal Identity and Amplitude Equivariance
 
 - At zero initialization, $\lambda = \alpha = s = \gamma = 1$ and $b = 0$, so `step()` reproduces the nominal Kalman filter bitwise (`tests/parity/test_core_parity.py::test_zero_init_equals_nominal_kf`).
-- `RunConfig.pref_r0_scale=True` (default at inference) scales the reference covariance $P_{\text{ref,eff}} = P_{\text{ref}} \cdot r_{\text{scen}} / r_{\text{train}}$, preserving amplitude equivariance across measurement noise scales (`tests/parity/test_core_equivariance.py`). At nominal training $R_0$, scaled and unscaled definitions are bitwise identical.
+- Linear models always scale the reference covariance $P_{\text{ref,eff}} = P_{\text{ref}} \cdot r_{\text{scen}} / r_{\text{train}}$, preserving amplitude equivariance across measurement noise scales (`tests/parity/test_core_equivariance.py`). At nominal training $R_0$, $r_{\text{scen}} / r_{\text{train}} = 1$.
+
+## Module Dependencies
+
+- `core/` depends only on `datagen/measurement.py` and `datagen/turn.py` (for nonlinear measurement charts).
+- `accel/` wraps `core/` without duplicating filter math.
+- Online training (`train/loop.py`) depends on `core/` and `datagen/`. Fixed-pool fine-tuning (`train/pool.py`, `train/pool_group.py`, `train/window.py`) intentionally depends on `bench/` for the SHA-verified pool registry, forbidden-split anti-leakage gate, batch loader, and holdout ARMSE metric.
 
 ## Nonlinear and High-Dimensional Extensions
 

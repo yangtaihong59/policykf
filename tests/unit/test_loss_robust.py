@@ -52,12 +52,13 @@ def test_robust_gradient_finite_and_bounded() -> None:
 def test_current_loss_modes_gradient_finite():
     torch.manual_seed(4)
     net = PolicyKFNet(64)
+    net.r_train = 100.0
     with torch.no_grad():
         for head in (net.head_lam, net.head_alpha, net.head_db, net.head_s, net.head_cal):
             head.weight.normal_(0.0, 0.3)
             head.bias.normal_(0.0, 0.3)
     d = fixed_set(M, TRAIN_FAMILIES, 2, 80, seed=9).to_torch("cpu")
-    out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False))
+    out = run(net, M, d["z"], d["x0_hat"], RunConfig())
     kw = dict(mse_reference=100, cal_mask=None, label_weight=None)
     _, p_g = policykf_loss(out, d, LossWeights(), nll="gaussian", **kw)
     maha, logdet = nll_terms(d["x_true"], out.x, out.P)

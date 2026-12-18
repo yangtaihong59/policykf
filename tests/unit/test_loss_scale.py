@@ -76,12 +76,13 @@ def test_contaminated_steps_do_not_contribute() -> None:
 def test_policykfloss_scale_part_and_gradient() -> None:
     torch.manual_seed(0)
     net = PolicyKFNet(64)
+    net.r_train = 100.0
     with torch.no_grad():
         for head in (net.head_lam, net.head_alpha, net.head_db, net.head_s, net.head_cal):
             head.weight.normal_(0.0, 0.3)
             head.bias.normal_(0.0, 0.3)
     d = _batch("F7", B=8, seed=7)
-    out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False))
+    out = run(net, M, d["z"], d["x0_hat"], RunConfig())
     only = LossWeights(mse=0.0, label=0.0, reg=0.0, scale=1.0, cal=0.0)
     kw = dict(nll="robust", mse_reference=100, cal_mask=None, label_weight=None)
     loss, parts = policykf_loss(out, d, only, **kw)

@@ -27,6 +27,8 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
     device, model = torch.device("cuda:0"), trackset()
     torch.manual_seed(SEED)
     net = (PolicyKFNet(hidden=hidden, layers=layers) if net is None else net).to(device)
+    if net.r_train is None:
+        net.r_train = float(model.R0[0, 0])
 
     def data(k):
         return sample_batch(model, batch, steps, SEED, 0, k, mix="balanced_persistence_f10m_v1",
@@ -36,7 +38,7 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
 
     def execute(mode, truncate=None):
         return run(net, model, d["z"], d["x0_hat"],
-            RunConfig(pref_r0_scale=False, truncate=truncate), P0=d["P0_filter"], compiled=mode,)
+            RunConfig(truncate=truncate), P0=d["P0_filter"], compiled=mode,)
 
     with torch.no_grad():
         out = execute("fused-kf")

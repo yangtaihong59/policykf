@@ -3,12 +3,13 @@
 Two seeds of W32-L2 on the first 64 trajectories x 100 steps of YH09, c = 0.1: scale state, measurement,
 and initial estimate by sqrt(c), and scale Q0, R0, and actual filter initial covariance by c.
 Under P_ref_eff: max diff across 23-D input features is ~1e-6 (gate < 1e-5), and ARMSE ratio deviates from
-sqrt(0.1) by < 1e-7; under the legacy fixed reference (pref_r0_scale=False), the ratio deviates noticeably
+sqrt(0.1) by < 1e-7; under an unscaled fixed reference (r_scen / r_train = 1), the ratio deviates noticeably
 (> 1%), confirming the test distinguishes the two definitions.
 """
 
 from __future__ import annotations
 
+import copy
 from dataclasses import replace
 
 import numpy as np
@@ -38,8 +39,9 @@ def test_amplitude_equivariance_c01():
         with torch.no_grad():
             r = run(net, model, data["z"], data["x0_hat"], RunConfig())
             s = run(net, scaled, data["z"] * a, data["x0_hat"] * a, RunConfig())
-            old = run(net, scaled, data["z"] * a, data["x0_hat"] * a,
-                      RunConfig(pref_r0_scale=False))
+            unscaled = copy.copy(net)
+            unscaled.r_train = float(scaled.R0[0, 0])  # forces r_scen / r_train = 1 (unscaled P_ref)
+            old = run(unscaled, scaled, data["z"] * a, data["x0_hat"] * a, RunConfig())
         feat_diff = float((s.feat - r.feat).abs().max())
         ratio = _armse(s.x, data["truth"] * a) / _armse(r.x, data["truth"])
         ratio_old = _armse(old.x, data["truth"] * a) / _armse(r.x, data["truth"])

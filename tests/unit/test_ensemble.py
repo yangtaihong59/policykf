@@ -32,12 +32,11 @@ def test_grouped_core_and_gradients_match_independent_models():
     group = EnsembleNet(nets)
     model = trackset()
     d = sample_batch(model, 6, 4, 913, 0, 0).to_torch("cpu")
-    combined = run(group, model, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False))
+    combined = run(group, model, d["z"], d["x0_hat"], RunConfig())
     total = 0
     for i, net in enumerate(nets):
         sl = slice(i * 2, (i + 1) * 2)
-        reference = run(net, model, d["z"][sl], d["x0_hat"][sl],
-                        RunConfig(pref_r0_scale=False))
+        reference = run(net, model, d["z"][sl], d["x0_hat"][sl], RunConfig())
         for field in fields(reference):
             a, b = getattr(reference, field.name), getattr(combined, field.name)
             if a is not None:

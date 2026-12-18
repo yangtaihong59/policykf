@@ -219,7 +219,7 @@ def train_group(candidates: list[dict], out: str | Path, max_updates: int | None
                 train_ids = ids if window_lookup is None else window_lookup[ids]
                 d = {k: v[train_ids].flatten(0, 1) for k, v in training.items()}
                 result = run(net, model, d["z"], d["x0_hat"],
-                    RunConfig(pref_r0_scale=True, truncate=op["truncate"]), compiled=recipe["compile"])
+                    RunConfig(truncate=op["truncate"]), compiled=recipe["compile"])
                 losses = []
                 for i in active:
                     one = {k: v[i * mb:(i + 1) * mb] for k, v in d.items()}

@@ -137,11 +137,11 @@ def detach(s):
 
 
 def load_checkpoint(path: Path) -> KNetNet:
-    payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+    payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     net = KNetNet()
     if "kn_config" in payload:                       # This repo's trainer
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Legacy v2 open-source comparison checkpoint
+    else:                                            # Published v2 baseline checkpoint format
         if payload.get("method") != "kalmannet":
             raise ValueError("Not a KalmanNet checkpoint")
         sd = payload["state_dict"]

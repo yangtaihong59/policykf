@@ -92,7 +92,7 @@ def run(model: Any, batch: dict, arm: str | Arm) -> dict[str, np.ndarray]:
         with torch.inference_mode():
             result = learned.run(model.kind, model.net, batch)
         shape = (*batch["z"].shape[:2], 2)
-        # Fill absent PolicyKF action fields with identity placeholders to preserve legacy shard schema.
+        # Fill absent PolicyKF action fields with identity placeholders to match the shard schema.
         result = dict(result)
         result.setdefault("P_rep", result["P"])
         for key in ("lambda_act", "alpha", "s", "gamma"):

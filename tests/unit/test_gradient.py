@@ -18,6 +18,7 @@ M = trackset()
 def _random_net(seed: int) -> PolicyKFNet:
     torch.manual_seed(seed)
     net = PolicyKFNet(64)
+    net.r_train = 100.0
     with torch.no_grad():
         for head in (net.head_lam, net.head_alpha, net.head_db, net.head_s, net.head_cal):
             head.weight.normal_(0.0, 0.3)
@@ -32,7 +33,7 @@ def _batch(T: int):
 def _grads(net: PolicyKFNet, T: int, truncate: int | None):
     d = _batch(T)
     net.zero_grad()
-    out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False, truncate=truncate))
+    out = run(net, M, d["z"], d["x0_hat"], RunConfig(truncate=truncate))
     loss, _ = policykf_loss(out, d, LossWeights(), nll="robust", mse_reference=100,
                         cal_mask=None, label_weight=None)
     loss.backward()
@@ -57,7 +58,7 @@ def test_gradient_reaches_gru_only_through_kf_state() -> None:
 
     net = _random_net(1)
     d = _batch(80)
-    out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False))
+    out = run(net, M, d["z"], d["x0_hat"], RunConfig())
     loss, _ = policykf_loss(out, d, LossWeights(mse=1.0, label=0.0, reg=0.0, scale=0.0),
                         nll="robust", mse_reference=100, cal_mask=None, label_weight=None)
     loss.backward()
@@ -82,6 +83,7 @@ def test_identity_init_heads_receive_gradient() -> None:
     """Under identity initialization, head gradients are nonzero (nonzero derivative at identity), so training can leave the identity point."""
     torch.manual_seed(3)
     net = PolicyKFNet(64)
+    net.r_train = 100.0
     _, grads = _grads(net, 60, None)
     for head in ("head_lam", "head_alpha", "head_db", "head_s"):
         assert float(grads[f"{head}.weight"].abs().sum()) > 0.0, head
@@ -92,7 +94,7 @@ def test_posterior_covariance_symmetric_positive_definite() -> None:
     net = _random_net(4)
     d = fixed_set(M, TRAIN_FAMILIES, 8, 200, seed=5).to_torch("cpu")
     with torch.no_grad():
-        out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False, truncate=100))
+        out = run(net, M, d["z"], d["x0_hat"], RunConfig(truncate=100))
     P = out.P
     assert P.dtype == torch.float64
     assert torch.equal(P, P.transpose(-1, -2))

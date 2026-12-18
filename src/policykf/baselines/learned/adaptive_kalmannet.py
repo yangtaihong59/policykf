@@ -245,13 +245,13 @@ def detach(s: State) -> State:
 
 
 def load_checkpoint(path: Path) -> AdaptiveNet:
-    payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+    payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     net = AdaptiveNet()
     if "kn_config" in payload:                       # This repo's trainer
         if payload["kn_config"]["phase"] == "hyper":
             net.enable_hyper()
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Legacy v2 open-source comparison checkpoint
+    else:                                            # Published v2 baseline checkpoint format
         if payload.get("method") != "adaptive":
             raise ValueError("Not an Adaptive KalmanNet checkpoint")
         sd = {k.removeprefix("inner.net."): v for k, v in payload["state_dict"].items()

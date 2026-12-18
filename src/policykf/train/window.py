@@ -38,5 +38,4 @@ def training_windows(data: dict, cell: dict, indices: np.ndarray,
     lookup = np.full(len(data["z"]), -1, dtype=np.int64)
     lookup[indices] = np.arange(len(indices))
     return result, lookup, dict(length=length, seed=seed, trajectory_indices=indices.tolist(),
-        starts=starts.tolist(), initial_state=window["initial_state"],
-        holdout_T=T, state_reset="original_P0_and_zero_hidden_calibration")
+        starts=starts.tolist(), holdout_T=T, state_reset="original_P0_and_zero_hidden_calibration")

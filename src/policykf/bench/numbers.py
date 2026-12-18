@@ -1,6 +1,6 @@
 """N-key numerical ledger: reads only fixed CSVs and stored ledgers without executing paper or task scripts.
 
-Legacy ledger columns remain: number_id,section,label,display,value_json,unit,operation,sources_json.
+Ledger columns: number_id,section,label,display,value_json,unit,operation,sources_json.
 Each entry in sources_json has source_csv, csv_line (1-based including header; first data row is 2),
 row_key, columns, and values. Verifies every source value and row key without pretending to replay
 unimplemented complex operations.
@@ -24,7 +24,7 @@ from .report import read_csv, write_table
 FIELDS = "number_id section label display value_json unit operation sources_json".split()
 
 def read_ledger(path: str | Path) -> list[dict[str, str]]:
-    """Read a legacy or new N-key ledger and validate columns, unique N-keys, and JSON structure."""
+    """Read an N-key ledger and validate columns, unique N-keys, and JSON structure."""
     with check_forbidden(path).open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
         if reader.fieldnames != FIELDS:

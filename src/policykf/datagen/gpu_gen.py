@@ -311,7 +311,7 @@ class DeviceGenerator:
         return n, dict(ar=vk, pm=pp, mm=mp)
 
     def initials(self, B: int, profile: str, *, independent_anchor: bool = False) -> dict[str, torch.Tensor]:
-        if profile == 'legacy':
+        if profile == 'fixed':
             return dict(x0_hat=self.x0 + self.n((B, 4)) @ torch.linalg.cholesky(self.P0).T)
         if profile != 'random_p0_v1':
             raise ValueError(profile)
@@ -325,13 +325,13 @@ class DeviceGenerator:
         return dict(x0_hat=self.x0+self.n((B, 4))*diag.sqrt(), P0_filter=torch.diag_embed(diag),
                     p0_group=torch.where(anchor, 0, group))
 
-    def family_batch(self, family: str, B: int, T: int, *, p0_profile: str = 'legacy',
+    def family_batch(self, family: str, B: int, T: int, *, p0_profile: str = 'fixed',
                      with_oracle: bool = False, with_rates: bool = False,
                      iid_only: bool = False) -> DeviceBatch:
         p = self.params(B, T, family=family, iid_only=iid_only)
         return self.batch(p, T, p0_profile=p0_profile, with_oracle=with_oracle, with_rates=with_rates)
 
-    def batch(self, p: dict[str, torch.Tensor], T: int, *, p0_profile: str = 'legacy',
+    def batch(self, p: dict[str, torch.Tensor], T: int, *, p0_profile: str = 'fixed',
               with_oracle: bool = False, with_rates: bool = False) -> DeviceBatch:
         B = p['family_id'].shape[0]
         age = torch.arange(T, device=self.device)[None].expand(B, -1)
@@ -354,7 +354,7 @@ class DeviceGenerator:
 
 
 def sample_batch(model: TrackModel, B: int, T: int, seed: int, epoch: int, batch_idx: int,
-                 mix: str = 'v1', with_rates: bool = False, p0_profile: str = 'legacy',
+                 mix: str = 'v1', with_rates: bool = False, p0_profile: str = 'fixed',
                  with_oracle: bool = False, *, device: str | torch.device = 'cuda',
                  generator: DeviceGenerator | None = None, push_prob: float = 0.0,
                  bias_step_prob: float = 0.0) -> DeviceBatch:

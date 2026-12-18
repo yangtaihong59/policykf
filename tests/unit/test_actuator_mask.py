@@ -64,12 +64,13 @@ def test_actions_feedback_and_fused_cpu_gradients(mask):
     d = P.native("B3", 2)
     torch.manual_seed(81)
     net = PolicyKFNet(hidden=32, actuator_mask=mask)
+    net.r_train = 100.0
     with torch.no_grad():
         for head in (net.head_lam, net.head_alpha, net.head_db, net.head_s):
             head.bias.fill_(0.3)
-    cfg = RunConfig(pref_r0_scale=False)
+    cfg = RunConfig()
     z, x0 = torch.as_tensor(d["z"][:, :4]), torch.as_tensor(d["x0_hat"])
-    c = make_consts(P._model(d), net, x0, None, cfg.pref_r0_scale)
+    c = make_consts(P._model(d), net, x0, None)
     zeros = lambda n: torch.zeros(2, n, dtype=torch.float64)  # noqa: E731
     state = State(x=c.kf0.xk, P=c.kf0.Pxk, h=net.init_hidden(2, "cpu"),
                   log_s=zeros(2), b=zeros(2), evidence=evidence_init(2, 2, "cpu"),

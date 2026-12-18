@@ -65,5 +65,5 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-# Preserve compact research-code formatting for legacy expressions and long mathematical lines.
-ignore = ["E501", "E701", "E702", "E731", "E741", "B023", "B904", "B905"]
+# Keep compact mathematical expressions and long formula lines readable.
+ignore = ["E501", "E701", "E702", "E731", "E741", "B023", "B905"]

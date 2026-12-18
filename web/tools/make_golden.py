@@ -322,7 +322,7 @@ def _run_policykf_ref(net, model, z, x0_hat, faults, influence_cap: float | None
         EvalPush(int(f["t"]), torch.as_tensor([f["shift"]], dtype=torch.float64), float(f["scale"]))
         for f in faults
     ) or None
-    cfg = RunConfig(influence_cap=influence_cap, pref_r0_scale=True)
+    cfg = RunConfig(influence_cap=influence_cap)
     with torch.inference_mode():
         rr = policykf_run(net, model, z[None], x0_hat[None], cfg=cfg, push=push)
     return dict(

@@ -93,12 +93,14 @@ def _run(it, net, influence_cap=None):
                                        hidden.append(result[1].detach().double().cpu().numpy()))
     push = None if it.push_k < 0 else EvalPush(it.push_k,
                 torch.as_tensor(np.asarray(it.push_dx)[None], dtype=torch.float64), it.push_scale)
+    run_net = net
+    if os.environ.get("POLICYKF_C_LEGACY_P_REF") == "1":
+        run_net = copy.copy(net)
+        run_net.r_train = float(it.R0[0, 0])
     try:
         with torch.inference_mode():
-            out = run(net, track_model(it), it.z[None], it.x0_hat[None],
-                      RunConfig(influence_cap=influence_cap,
-                                pref_r0_scale=os.environ.get("POLICYKF_C_LEGACY_P_REF") != "1"),
-                      push=push)
+            out = run(run_net, track_model(it), it.z[None], it.x0_hat[None],
+                      RunConfig(influence_cap=influence_cap), push=push)
     finally:
         handle.remove()
     record = {k: getattr(out, k)[0].double().numpy() for k in

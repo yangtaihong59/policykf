@@ -104,7 +104,6 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
     if "meas_contam" in d and "proc_contam" in d:
         meas, proc = d["meas_contam"], d["proc_contam"]
         dt = run.lam.dtype
-        zero_bt = torch.zeros(proc.shape, dtype=dt, device=run.lam.device)  # [B,T]
         bce_meas = F_.binary_cross_entropy(
             _prob(1.0 - run.lam), meas.to(dt), reduction="none").sum(-1)
         p_proc = _prob(1.0 - torch.exp(-torch.amax(run.log_alpha, dim=-1)))
@@ -113,8 +112,7 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
         l_label = (lab if label_weight is None else label_weight * lab).sum(-1).mean()
 
         clean = (~meas.any(-1) & ~proc).to(dt)
-        reg = zero_bt + (run.log_lam**2).sum(-1)
-        reg = reg + (run.log_alpha**2).sum(-1)
+        reg = (run.log_lam**2).sum(-1) + (run.log_alpha**2).sum(-1)
         l_reg = (clean * reg if label_weight is None
                  else label_weight * (clean * reg)).sum(-1).mean()
 

@@ -233,7 +233,7 @@ def family_batch(
 
 def sample_batch(
     model: TrackModel, B: int, T: int, seed: int, epoch: int, batch_idx: int,
-    mix: str = "v1", with_rates: bool = False, p0_profile: str = "legacy",
+    mix: str = "v1", with_rates: bool = False, p0_profile: str = "fixed",
     with_oracle: bool = False, push_prob: float = 0.0, bias_step_prob: float = 0.0,
 ) -> Batch:
     """Sample one online batch according to the training mix (vectorized per family, then concatenated in family order).
@@ -275,7 +275,7 @@ def fixed_set(
     seed: int,
     *,
     with_rates: bool = False,
-    p0_profile: str = "legacy",
+    p0_profile: str = "fixed",
     with_oracle: bool = False,
 ) -> Batch:
     """Fixed validation set: per_family trajectories per family, stream SeedSequence([seed, family_id, T])."""
@@ -317,7 +317,7 @@ P0_GROUPS = ("anchor", "position_std_3_10", "position_std_10_100", "position_std
 
 def with_initial_covariance(batch: Batch, model: TrackModel, identity, profile: str) -> Batch:
     """Sample P0 and matching initial error on independent substreams without resampling truth, measurements, or labels."""
-    if profile == "legacy":
+    if profile == "fixed":
         return batch
     if profile != P0_PROFILE or model.nx not in (4, 7):
         raise ValueError(f"Unknown initial covariance profile or state dimension: {profile}, {model.nx}")
@@ -340,14 +340,14 @@ def with_initial_covariance(batch: Batch, model: TrackModel, identity, profile: 
 
 
 def _direction(rng: np.random.Generator, B: int) -> np.ndarray:
-    """[B,2] unit direction vectors with azimuth uniform in [0, 2*pi) (same as E8)."""
+    """[B,2] unit direction vectors with azimuth uniform in [0, 2*pi)."""
     phi = rng.uniform(0.0, 2.0 * np.pi, size=B)
     return np.stack((np.cos(phi), np.sin(phi)), axis=1)
 
 
 def with_training_events(batch: Batch, model: TrackModel, identity, push_prob: float,
                          bias_step_prob: float) -> Batch:
-    """E10 Stage 3 training events (see module docstring): push parameters and bias steps on independent substreams.
+    """Perturbation-sample training events: push parameters and bias steps on independent substreams.
 
     For each enabled event type, candidate parameters (occurrence, step, magnitude, direction, and for push
     whether P is scaled and c) are drawn in fixed order for all B trajectories; probabilities only control

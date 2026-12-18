@@ -34,7 +34,6 @@ data:
   window:
     length: 400
     seed: 2026112201
-    initial_state: truth_previous_plus_original_prior_error
   batch: 200
   steps_per_epoch: 4
   push_prob: 0.0

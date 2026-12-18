@@ -27,7 +27,7 @@ def test_fixed_starts_labels_and_original_prior_error(case):
     _, data, cell = load_pool("tiny", root)
     original = {k: v.copy() for k, v in data.items()}
     indices = np.arange(6)
-    spec = dict(length=2, seed=7, initial_state="truth_previous_plus_original_prior_error")
+    spec = dict(length=2, seed=7)
     cropped, lookup, record = training_windows(data, cell, indices, spec)
     assert record["starts"] == [2, 1, 2, 2, 1, 2]
     assert lookup.tolist() == [0, 1, 2, 3, 4, 5, -1, -1]
@@ -49,7 +49,7 @@ def test_fixed_starts_labels_and_original_prior_error(case):
 def test_start_zero_keeps_original_prior_and_invalid_length_rejected(case):
     root, _, _ = case
     _, data, cell = load_pool("tiny", root)
-    spec = dict(length=4, seed=7, initial_state="truth_previous_plus_original_prior_error")
+    spec = dict(length=4, seed=7)
     cropped, _, record = training_windows(data, cell, np.arange(6), spec)
     assert record["starts"] == [0]*6
     np.testing.assert_array_equal(cropped["x0_hat"], data["x0_hat"][:6])
@@ -67,8 +67,7 @@ def test_window_group_matches_single_and_holdout_stays_full_length(case, monkeyp
     rows = []
     for i in range(2):
         r = deepcopy(recipe)
-        r["data"]["window"] = dict(length=2, seed=7,
-            initial_state="truth_previous_plus_original_prior_error")
+        r["data"]["window"] = dict(length=2, seed=7)
         r["optim"].update(lr=(i+1)*1e-4, epochs=2)
         r["early_stop"]["patience"] = 9
         rows.append(dict(name=f"member-{i}", seed=123+i, recipe=r))

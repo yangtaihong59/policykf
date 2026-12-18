@@ -76,7 +76,7 @@ def oracle_full_arrays(
     return BaselineResult(xs, Ps, {"augmented": np.asarray(True)})
 
 
-def oracle_full_run(batch: TrajBatch, *, legacy_initialization: bool = False) -> BaselineResult:
+def oracle_full_run(batch: TrajBatch) -> BaselineResult:
     """Build the oracle teacher from generator latents; never conditions on realized w/v or true states."""
     n = batch.noise
     if np.any(n.family_id == 8) and n.skew_shift is None:
@@ -84,5 +84,4 @@ def oracle_full_run(batch: TrajBatch, *, legacy_initialization: bool = False) ->
     return oracle_full_arrays(
         batch.model, batch.z, n.q_scale, n.r_scale, n.bias_true,
         ar_coef=n.ar_coef, r_corr=n.r_corr, skew_shift=n.skew_shift,
-        **({"initial_mean": batch.x0_hat, "initial_P": batch.model.P0} if legacy_initialization else {}),
     )

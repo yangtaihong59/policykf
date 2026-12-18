@@ -34,7 +34,7 @@ class Consts:
     Q0: torch.Tensor
     R0: torch.Tensor
     S_ref: torch.Tensor              # [nz] diag R0
-    P_ref: torch.Tensor              # [nx] P_ref_eff or legacy definition (run.make_consts)
+    P_ref: torch.Tensor              # [nx] effective P_ref_eff = P_ref * r_scen / r_train (run.make_consts)
     sigma_r: torch.Tensor            # [nz] sqrt(diag R0)
     alpha_block: torch.Tensor        # [nx] state -> alpha block (position 0, velocity 1)
     ev_threshold: float              # chi2_{nz,0.99}
@@ -42,11 +42,10 @@ class Consts:
 
 @dataclass(frozen=True)
 class RunConfig:
-    """influence_cap: inference guardrail c (active 100, eval only); pref_r0_scale: True uses P_ref_eff,
-    False uses legacy definition (for training); truncate: TBPTT length (100 in training)."""
+    """influence_cap: inference guardrail c (100 at eval, None in training);
+    truncate: TBPTT length (100 in training, None at eval)."""
 
     influence_cap: float | None = None
-    pref_r0_scale: bool = True
     truncate: int | None = None
 
 @dataclass(frozen=True)

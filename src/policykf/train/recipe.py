@@ -87,17 +87,15 @@ def load_recipe(path, overrides=()) -> dict:
         d, stop = recipe["data"], recipe["early_stop"]
         if "window" in d:
             w = d["window"]
-            if (set(w) != {"length", "seed", "initial_state"}
+            if (set(w) != {"length", "seed"}
                     or not isinstance(w["length"], int) or w["length"] < 1
-                    or not isinstance(w["seed"], int) or w["seed"] < 0
-                    or w["initial_state"] != "truth_previous_plus_original_prior_error"):
-                raise ValueError("Fixed window must explicitly specify length, seed, and initial_state preserving original prior error")
+                    or not isinstance(w["seed"], int) or w["seed"] < 0):
+                raise ValueError("Fixed window must specify positive integer length and non-negative seed")
         if (d["T"] != "pool" or d["push_prob"] != 0 or d["bias_step_prob"] != 0
                 or d["train_count"] <= 0 or d["holdout_count"] <= 0
                 or d["batch"] <= 0 or d["train_count"] % d["batch"]
                 or d["steps_per_epoch"] != d["train_count"] // d["batch"]):
             raise ValueError("Fixed pool must use native length with no injected perturbations and train_count == batch * steps_per_epoch")
-        if (stop["metric"] != "armse_m" or stop["arm"] != "c100_fb"
-                or stop["patience"] < 1 or stop["min_delta"] < 0):
-            raise ValueError("Fixed-pool early stopping only supports c100_fb holdout ARMSE with patience >= 1 and min_delta >= 0")
+        if stop["patience"] < 1 or stop["min_delta"] < 0:
+            raise ValueError("Fixed-pool early stopping requires patience >= 1 and min_delta >= 0")
     return recipe

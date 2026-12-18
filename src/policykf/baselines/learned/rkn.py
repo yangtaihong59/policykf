@@ -148,11 +148,11 @@ def physical_cov(c: Cond, P: torch.Tensor) -> torch.Tensor:
 
 
 def load_checkpoint(path: Path) -> RKNNet:
-    payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+    payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     if "rkn_config" in payload:                      # This repo's trainer
         net = RKNNet(payload["rkn_config"]["feature"])
         net.load_state_dict(payload["state_dict"])
-    else:                                            # Legacy v2 open-source comparison checkpoint
+    else:                                            # Published v2 baseline checkpoint format
         if payload.get("method") != "recursive":
             raise ValueError("Not a Recursive KalmanNet checkpoint")
         net = RKNNet("square")

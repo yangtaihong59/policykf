@@ -24,7 +24,9 @@ M = trackset()
 
 def nominal_kf(z: torch.Tensor, x0_hat: torch.Tensor, device: str):
     """Standard KF: kfpredict(F, Q0) -> kfupdate(H, R0), returning per-step x+ [B,T,nx] and P+ [B,T,nx,nx]."""
-    c = make_consts(M, PolicyKFNet(64), x0_hat, None, False)
+    ref = PolicyKFNet(64)
+    ref.r_train = 100.0
+    c = make_consts(M, ref, x0_hat, None)
     B, T = int(z.shape[0]), int(z.shape[1])
     m = TorchOps((B,), device=device)
     kf = kfcreate(m, x0_hat, c.kf0.Pxk)
@@ -43,9 +45,10 @@ def test_identity_init_bitwise_equals_nominal_kf(device: str) -> None:
     data = fixed_set(M, TRAIN_FAMILIES, 6, 120, seed=7)          # 60 trajectories covering F1-F10
     d = data.to_torch(device)
     net = PolicyKFNet(64).to(device)
+    net.r_train = 100.0
     # Keep GRU weights random and hidden state nonzero; zero-initialize only the four heads
     with torch.no_grad():
-        out = run(net, M, d["z"], d["x0_hat"], RunConfig(pref_r0_scale=False, truncate=100))
+        out = run(net, M, d["z"], d["x0_hat"], RunConfig(truncate=100))
         x_ref, P_ref = nominal_kf(d["z"], d["x0_hat"], device)
 
     assert np.array_equal(out.x.cpu().numpy(), x_ref.cpu().numpy())

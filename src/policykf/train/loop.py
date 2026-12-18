@@ -97,11 +97,7 @@ def batch_loss(
 
 def backward(net, model, d, weights, recipe, opt) -> dict[str, float]:
     """Zero grads and run backward (full batch, or equal microbatches accumulated by count with L_cal reweighted to full-batch denominator)."""
-    mb, cfg = (
-        recipe["optim"]["microbatch"],
-        RunConfig(pref_r0_scale=recipe["data"].get("source") == "pool",
-                  truncate=recipe["optim"]["truncate"]),
-)
+    mb, cfg = recipe["optim"]["microbatch"], RunConfig(truncate=recipe["optim"]["truncate"])
     window = recipe["loss"]["push_label_mask"]
     opt.zero_grad(set_to_none=True)
     if not mb:
@@ -138,8 +134,7 @@ def evaluate(net, model, val: dict, weights: LossWeights, recipe: dict) -> dict:
     N, parts_sum, cols = int(val["z"].shape[0]), {}, {k: [] for k in ("rp", "rv", "an", "ar")}
     for s in range(0, N, 4096):
         d = {k: v[s : s + 4096] for k, v in val.items()}
-        out, _, parts = batch_loss(
-            net, model, d, weights, recipe, RunConfig(pref_r0_scale=False), 0)
+        out, _, parts = batch_loss(net, model, d, weights, recipe, RunConfig(), 0)
         for k, v in parts.items():
             parts_sum[k] = parts_sum.get(k, 0.0) + v * int(d["z"].shape[0])
         e = d["x_true"] - out.x
@@ -179,6 +174,19 @@ class RadarBatches(torch.utils.data.Dataset):
         return batch.to_torch("cpu")
 
 
+def _make_batch_source(model, dc, seed: int, epochs: int, device: torch.device):
+    """Build per-step batch iterator or on-device/NumPy sampler for online training."""
+    if model.measurement is Measurement.RADAR:
+        loader = torch.utils.data.DataLoader(
+            RadarBatches(model, dc, seed, epochs), batch_size=None, num_workers=6,
+            pin_memory=device.type == "cuda", prefetch_factor=2,
+        )
+        return iter(loader), None, {}
+    if model.measurement is Measurement.LINEAR:
+        return None, sample_batch, dict(device=device, generator=DeviceGenerator(model, device))
+    return None, numpy_batch, {}
+
+
 def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
     if recipe["data"].get("source") == "pool":
         from policykf.train.pool import train_pool
@@ -205,6 +213,8 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
     w = LossWeights(
         mse=lc["w_mse"], label=lc["w_label"], reg=lc["w_reg"], scale=lc["w_scale"], cal=lc["w_cal"])
     net = PolicyKFNet(**recipe["net"]).to(device)
+    if model.measurement is Measurement.LINEAR:
+        net.r_train = float(recipe["model"]["r"])
     opt = torch.optim.AdamW(net.parameters(), lr=op["lr"], weight_decay=op["weight_decay"])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(
         opt, T_max=op["epochs"] * dc["steps_per_epoch"]
@@ -232,18 +242,7 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
         p0_profile=dc["p0_profile"],
 ).to_torch(device)
     atomic_write_json(out / "baseline_identity.json", evaluate(net, model, val, w, recipe))
-    # v4 integrates a grouped [px,py,vx,vy] trajectory and assumes linear H.
-    # Use the reference prior for interleaved range-bearing states.
-    if model.measurement is Measurement.LINEAR:
-        sampler, kwargs = sample_batch, dict(device=device, generator=DeviceGenerator(model, device))
-    else:
-        sampler, kwargs = numpy_batch, {}
-
-    batches = None
-    if model.measurement is Measurement.RADAR:
-        batches = iter(torch.utils.data.DataLoader(
-            RadarBatches(model, dc, seed, epochs), batch_size=None, num_workers=6,
-            pin_memory=device.type == "cuda", prefetch_factor=2))
+    batches, sampler, kwargs = _make_batch_source(model, dc, seed, epochs, device)
 
     progress, updates, history, ckpt = os.environ.get("POLICYKF_PROGRESS_PATH"), 0, [], None
     (out / "train_log.jsonl").write_text("")
@@ -284,15 +283,13 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
                         loss=parts["total"],
                         pid=os.getpid(), utc=time.time(), loss_parts=parts,
                         update_seconds=update_seconds,),)
-            if batches is not None:
+            if model.measurement is not Measurement.LINEAR:
                 radius = torch.linalg.vector_norm(d["x_true"][..., model.pos], dim=-1)
-                print(json.dumps(dict(update=updates, seconds=update_seconds, loss=parts,
-                                      redraws=int(d["redraws"].sum()),
-                                      min_range=float(radius.min()), max_range=float(radius.max()))), flush=True)
-            if model.measurement is Measurement.RANGE_BEARING:
-                radius = torch.linalg.vector_norm(d["x_true"][..., model.pos], dim=-1)
-                print(json.dumps(dict(update=updates, seconds=update_seconds, loss=parts,
-                                      min_range=float(radius.min()))), flush=True)
+                entry = dict(update=updates, seconds=update_seconds, loss=parts,
+                             min_range=float(radius.min()))
+                if batches is not None:
+                    entry.update(redraws=int(d["redraws"].sum()), max_range=float(radius.max()))
+                print(json.dumps(entry), flush=True)
             for k, v in parts.items():
                 acc[k] = acc.get(k, 0.0) + v / dc["steps_per_epoch"]
         ev = evaluate(net, model, val, w, recipe)
@@ -333,7 +330,6 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
 ), flush=True,)
     summary = {
         "updates": updates,
-        "early_stopped": False,
         "epochs_completed": epochs,
         "recipe_updates": op["epochs"] * dc["steps_per_epoch"],
         "final_checkpoint": ckpt,
