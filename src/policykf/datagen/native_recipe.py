@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -230,12 +231,25 @@ def python_digests(recipe: dict, split: str) -> dict[str, str]:
         return dict(recipe.get("python_known_ulp_sha256", {}).get(split, {}))
 
 
+class _DeterministicZipInfo(zipfile.ZipInfo):
+    """Align Python 3.10 FileHeader(zip64=True) with Python 3.11+ (CPython gh-88221)."""
+
+    def FileHeader(self, zip64=None):
+        if sys.version_info < (3, 11) and zip64:
+            self.extract_version = max(self.extract_version, zipfile.ZIP64_VERSION)
+            self.create_version = max(self.create_version, zipfile.ZIP64_VERSION)
+        header = super().FileHeader(zip64)
+        if sys.version_info < (3, 11) and zip64 and not (self.flag_bits & 0x08):
+            header = header[:18] + struct.pack("<LL", 0xFFFFFFFF, 0xFFFFFFFF) + header[26:]
+        return header
+
+
 def npz_bytes(arrays) -> bytes:
     """Deterministic npz serialization: fixed timestamp/permissions and default compression, matching published assets byte-for-byte."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for key, value in arrays:
-            info = zipfile.ZipInfo(key + ".npy", date_time=(1980, 1, 1, 0, 0, 0))
+            info = _DeterministicZipInfo(key + ".npy", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o600 << 16
             with z.open(info, "w", force_zip64=True) as f:
