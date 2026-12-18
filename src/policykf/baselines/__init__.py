@@ -31,7 +31,7 @@ from policykf.baselines.stkf_yh12 import mixture_stkf_run, stkf_yh12_run
 from policykf.baselines.swrkf import swrkf_run
 from policykf.baselines.vakf import swvakf_run, vbakf_pr_run
 
-# Design §8.2 baseline registry (name -> full-sequence runner, all using paper defaults)
+# Baseline registry (name -> full-sequence runner, all using published defaults)
 BASELINES = {
     "KF-nominal": kf_run,
     "Huber-KF": hkf_run,

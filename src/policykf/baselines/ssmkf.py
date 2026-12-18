@@ -19,7 +19,7 @@ Single-step measurement update (flag selects the similarity function):
     If lambda < 1e-8, lambda += 1e-8.
 
 Defaults from main_1.m: N = 50, sigma = 11; nu depends on flag: v=5 (exp, unused), v_st=10 (log),
-v_sr=5 (sqrt). Design §8.2 uses flag=3, so defaults are flag=3, v=5.
+v_sr=5 (sqrt). Defaults are flag=3, v=5.
 """
 
 from __future__ import annotations
