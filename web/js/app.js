@@ -427,12 +427,13 @@ function paramRow(group, name, key, d, value) {
   const ct = cardText(group, name);
   const label = (ct.params && ct.params[key]) || key;
   const unit = (ct.units && ct.units[key]) || '';
-  const row = document.createElement('div'); row.className = 'prow';
+  const row = document.createElement('div'); row.className = 'prow'; row.dataset.key = key;
+  const hi = stepParamMax(group, key, d.max);
   const rangeTxt = d.kind === 'choice'
     ? ''
     : t('paramRange', {
       min: gnum(d.min),
-      max: gnum(d.max),
+      max: gnum(hi),
       unit,
       dflt: d.default === null ? t('nullMidpoint') : gnum(d.default),
     });
@@ -440,6 +441,12 @@ function paramRow(group, name, key, d, value) {
   const commit = (v, rerender) => {
     const st = group === 'noise' ? S.spec.noise.cards : S.spec.faults;
     st[name][key] = v;
+    // 联动约束：调一个量时直接把与之约束的量一起推到合法值，不等校验报错。
+    for (const [k2, v2] of Object.entries(coupleParams(name, key, st[name]))) {
+      st[name][k2] = v2;
+      const sib = row.parentElement && row.parentElement.querySelector(`.prow[data-key="${k2}"]`);
+      if (sib && sib._set) sib._set(v2);
+    }
     scheduleScenario();
     if (rerender) renderCards(group); else updateTile(group);
   };
@@ -456,8 +463,8 @@ function paramRow(group, name, key, d, value) {
   const toS = (v) => (log ? Math.log10(Math.max(v, d.min)) : v);
   const fromS = (s) => { let v = log ? 10 ** Number(s) : Number(s); if (d.integer) v = Math.round(v); return +v.toPrecision(6); };
   const slider = document.createElement('input'); slider.type = 'range';
-  slider.min = toS(d.min); slider.max = toS(d.max); slider.step = log ? 0.01 : (d.step || (d.integer ? 1 : (d.max - d.min) / 200));
-  const num = document.createElement('input'); num.type = 'number'; num.min = d.min; num.max = d.max; num.step = d.integer ? 1 : 'any';
+  slider.min = toS(d.min); slider.max = toS(hi); slider.step = log ? 0.01 : (d.step || (d.integer ? 1 : (d.max - d.min) / 200));
+  const num = document.createElement('input'); num.type = 'number'; num.min = d.min; num.max = hi; num.step = d.integer ? 1 : 'any';
   const isNull = value === null || value === undefined;
   if (d.nullable) {
     const nb = document.createElement('label'); nb.className = 'nullbox';
@@ -472,11 +479,45 @@ function paramRow(group, name, key, d, value) {
   slider.value = toS(v0); num.value = v0; slider.disabled = num.disabled = isNull;
   slider.addEventListener('input', () => { const v = fromS(slider.value); num.value = v; commit(v, false); });
   num.addEventListener('change', () => {
-    const v = clamp(Number(num.value), d.min, d.max);
+    const v = clamp(Number(num.value), d.min, hi);
     num.value = v; slider.value = toS(v); commit(d.integer ? Math.round(v) : v, false);
   });
+  row._set = (v) => { num.value = v; slider.value = toS(v); };
   row.appendChild(slider); row.appendChild(num);
   return row;
+}
+
+/** 时变噪声的余弦幅度不能超过均值（c1 ≤ c0）：调哪一个就推动另一个。 */
+function coupleParams(name, key, p) {
+  if (name !== 'time_varying') return {};
+  const pairs = { cq0: ['cq0', 'cq1'], cq1: ['cq0', 'cq1'], cr0: ['cr0', 'cr1'], cr1: ['cr0', 'cr1'] };
+  const pr = pairs[key];
+  if (!pr) return {};
+  const [m, a] = pr;
+  if (p[a] <= p[m]) return {};
+  return key === m ? { [a]: p[m] } : { [m]: p[a] };
+}
+
+/** 故障与偏置的起始步按当前轨迹长度限上界（偏置 ≤ T−1，滤波器故障 ≤ T−2）。 */
+function stepParamMax(group, key, dmax) {
+  if (!S.scen) return dmax;
+  if (group === 'noise' && key === 't_s') return Math.min(dmax, S.scen.T - 1);
+  if (group === 'fault' && key === 't') return Math.min(dmax, Math.max(0, S.scen.T - 2));
+  return dmax;
+}
+
+/** 轨迹变短后把超出轨迹的步号收回到轨迹内，而不是让场景告警后忽略。返回是否有改动。 */
+function clampSpecToTrack(spec, T) {
+  let changed = false;
+  const lim = (v, hi) => { if (v !== null && v !== undefined && v > hi) { changed = true; return hi; } return v; };
+  const bs = spec.noise.cards.bias_step;
+  if (bs) bs.t_s = lim(bs.t_s, T - 1);
+  for (const f of Object.values(spec.faults)) f.t = lim(f.t, Math.max(0, T - 2));
+  for (const it of spec.manual || []) {
+    if (it.type === 'shock' || it.type === 'outlier') it.k = lim(it.k, T - 1);
+    else if (it.type === 'bias') { it.k0 = lim(it.k0, T - 1); if (it.k1 < it.k0) { it.k1 = it.k0; changed = true; } }
+  }
+  return changed;
 }
 
 function updateTile(group) {
@@ -704,7 +745,8 @@ function requestScenario(fit) {
     updateScenInfo(); drawAll(); return;
   }
   try {
-    const raw = buildScenario(S.spec);
+    let raw = buildScenario(S.spec);
+    if (clampSpecToTrack(S.spec, raw.T)) { save('policykf-web-spec-v2', S.spec); raw = buildScenario(S.spec); }
     const sc = publicScenario(raw);
     S.scen = sc; S.scenErr = null;
     S.spec.manual = sc.spec.manual; renderInjectList();
