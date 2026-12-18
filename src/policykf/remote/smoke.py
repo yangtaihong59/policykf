@@ -43,7 +43,7 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
     with torch.no_grad():
         out = execute("fused-kf")
         assert all(torch.equal(getattr(out, k), torch.ones_like(getattr(out, k)))
-            for k in ("lam", "alpha", "s"))
+            for k in ("lam_act", "alpha", "s"))
         assert (out.b == 0).all() and (out.log_gamma == 0).all()
         g = torch.Generator().manual_seed(SEED + 5)
         for head in (net.head_lam, net.head_alpha, net.head_db, net.head_s, net.head_cal):

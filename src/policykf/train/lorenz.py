@@ -68,7 +68,7 @@ def window(net, state, d, start, length, guard=False):
         al = a.log_alpha.double().clamp_min(0.0)
         ll = a.log_lam.double()
         s = s + (a.log_s.double() - s) / 20.0
-        b = (b + a.db_unit.double()).clamp(-net.bias_clip, net.bias_clip)
+        b = (b + a.db_tilde.double()).clamp(-net.bias_clip, net.bias_clip)
         A = prior * al.exp()[..., None]
         R = (s[:, 1:] - ll).exp()
         if guard:
@@ -90,7 +90,7 @@ def window(net, state, d, start, length, guard=False):
             x = x + hit[:, None] * d["push"]
             P = P * torch.where(hit, d["shrink"], 1.0)[:, None, None]
     state = (x, P, h, s, b, ev, prev, zprev)
-    fields = ("x", "P", "lam", "log_lam", "log_alpha", "s", "log_gamma")
+    fields = ("x", "P", "lam_act", "log_lam", "log_alpha", "s", "log_gamma")
     return tuple(v.detach() for v in state), SimpleNamespace(
         **{k: torch.stack(col, 1) for k, col in zip(fields, zip(*rows))}
     )

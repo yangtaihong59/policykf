@@ -50,44 +50,44 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     if state.z_prev is not None:
         prev = obs.h(state.x, c.H) if polar else m.mv(H, state.x)
         dz = obs.residual(nu - obs.residual(state.z_prev - prev))
-    P_ref = c.P_ref
+    P_ref_eff = c.P_ref_eff
     if obs is Measurement.RADAR:
         # Inverse spherical map has orthogonal columns of length 1, rho, range.
         rho2 = kf.xk[..., :1].square() + kf.xk[..., 2:3].square()
         v = (c.S_ref[0] + rho2*c.S_ref[1] + hx[..., :1].square()*c.S_ref[2])/3
-        P_ref = torch.cat((v*P_ref[:6], P_ref[6:].expand_as(v)), -1)
+        P_ref_eff = torch.cat((v*P_ref_eff[:6], P_ref_eff[6:].expand_as(v)), -1)
     elif polar:
         # Half the trace of the local inverse-chart covariance, in m².
-        P_ref = P_ref * (0.5 * (c.S_ref[0] + hx[..., :1].square() * c.S_ref[1]))
+        P_ref_eff = P_ref_eff * (0.5 * (c.S_ref[0] + hx[..., :1].square() * c.S_ref[1]))
     nu_w, d = whiten(m, nu, S)
     evidence = evidence_update(state.evidence, d, c.ev_threshold)
     feat = features(m, nu_w, d, S, kf.Pxk, state.prev_out, dz, evidence,
-                    S_ref=c.S_ref, P_ref=P_ref, dz_scale=c.sigma_r)
+                    S_ref=c.S_ref, P_ref=P_ref_eff, dz_scale=c.sigma_r)
 
     # 3) Network: FP64 features -> network dtype (FP32 active; FP64 allowed in C tests) -> GRU & 5 heads -> FP64
     feat32 = feat.to(state.h.dtype)
     out, h = net(feat32, state.h)
     log_lam = out.log_lam.to(torch.float64)
     log_alpha = out.log_alpha.to(torch.float64)
-    db_unit = out.db_unit.to(torch.float64)
-    log_s_net = out.log_s.to(torch.float64)
+    db_tilde = out.db_tilde.to(torch.float64)
+    log_s_tilde = out.log_s.to(torch.float64)
     if net.actuator_mask is not None:
         # Single-knob ablations (lam_only / s_only): zero disabled heads once before actuation.
         log_alpha = torch.zeros_like(log_alpha)
-        db_unit = torch.zeros_like(db_unit)
+        db_tilde = torch.zeros_like(db_tilde)
         if net.actuator_mask == "s_only":
             log_lam = torch.zeros_like(log_lam)
         else:
-            log_s_net = torch.zeros_like(log_s_net)
-    # 4) Actuators: alpha <- max(alpha, 1); log s <- log s + (log s_net - log s)/20;
-    #    b <- clip(b + db * sigma_R, +/-50 * sigma_R);
+            log_s_tilde = torch.zeros_like(log_s_tilde)
+    # 4) Actuators: alpha <- max(alpha, 1); log s <- EMA_20(log s_tilde);
+    #    b <- clip(b + db_tilde * sigma_R, +/-50 * sigma_R);
     #    P_infl = A^(1/2) P- A^(1/2) (A = diag alpha[block]);
-    #    R_eff = D^(-1/2) (s_R R0) D^(-1/2) (D = diag lam); z_eff = z - b
+    #    R_eff = D^(-1/2) (s_R R0) D^(-1/2) (D = diag lam_act); z_eff = z - b
     # alpha >= 1: bit-identical to clamp(min=0) in forward while keeping gradient 1 at log alpha = 0.
     # torch.clamp has zero gradient at the boundary, which would starve the zero-initialized alpha head.
     log_alpha = torch.where(log_alpha < 0.0, torch.zeros_like(log_alpha), log_alpha)
-    log_s = state.log_s + (log_s_net - state.log_s) / 20.0
-    b = state.b + db_unit * c.sigma_r
+    log_s = state.log_s + (log_s_tilde - state.log_s) / 20.0
+    b = state.b + db_tilde * c.sigma_r
     bound = net.bias_clip * c.sigma_r
     b = torch.clamp(b, min=-bound, max=bound)
     sqrt_alpha = torch.exp(0.5 * log_alpha)[..., c.alpha_block]
@@ -99,25 +99,27 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     if polar:
         # kfupdate subtracts H x⁻. Supply a tangent pseudo-measurement so its
         # innovation equals wrap(z - b - h(x⁻)), even across the branch cut.
-        u = obs.residual(z_eff - hx)
-        z_eff = m.mv(H, kf.xk) + u
-    #    Guardrail c (eval only): a = diag P_infl[:2], r = diag R_s, u = z_eff - H x_hat-;
-    #    for channels with u^2/(a+r) > c^2: R <- max(R_net, u^2/c^2 - a), and effective
-    #    log lam_act = log(r/R) goes into outputs and next-step feedback.
+        nu_b = obs.residual(z_eff - hx)
+        z_eff = m.mv(H, kf.xk) + nu_b
+    #    Guardrail c (eval only): S_tilde = diag(H P_infl H^T) + diag(s_R R0), nu_b = z - b - H x_hat-;
+    #    for channels with nu_b^2 / S_tilde > c^2: R <- max(R_net, nu_b^2 / c^2 - P_diag), and
+    #    effective log lam_act = log(R_s_diag / R) enters outputs and next-step feedback.
     guard_changed = None
     if cfg.influence_cap is not None:
         if polar:
-            a = (H @ P_infl @ m.T(H)).diagonal(dim1=-2, dim2=-1)
+            P_diag = (H @ P_infl @ m.T(H)).diagonal(dim1=-2, dim2=-1)
         else:
-            a = P_infl.diagonal(dim1=-2, dim2=-1)[..., :2]
-            u = z_eff - m.mv(H, kf.xk)
-        r = R_s.diagonal(dim1=-2, dim2=-1)
-        c2 = cfg.influence_cap * cfg.influence_cap
+            P_diag = P_infl.diagonal(dim1=-2, dim2=-1)[..., :2]
+            nu_b = z_eff - m.mv(H, kf.xk)
+        R_s_diag = R_s.diagonal(dim1=-2, dim2=-1)
+        S_tilde = P_diag + R_s_diag
+        cap = cfg.influence_cap
+        cap2 = cap * cap
         R_net = R_eff.diagonal(dim1=-2, dim2=-1)
-        above = u.square() / (a + r) > c2
-        R_guard = torch.where(above, torch.maximum(R_net, u.square() / c2 - a), R_net)
+        exceeds_cap = nu_b.square() / S_tilde > cap2
+        R_guard = torch.where(exceeds_cap, torch.maximum(R_net, nu_b.square() / cap2 - P_diag), R_net)
         guard_changed = R_guard > R_net
-        log_lam = torch.where(guard_changed, torch.log(r / R_guard), log_lam)
+        log_lam = torch.where(guard_changed, torch.log(R_s_diag / R_guard), log_lam)
         if bool(guard_changed.any()):
             R_eff = R_eff + torch.diag_embed(R_guard - R_net)
 
@@ -131,7 +133,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     new = State(x=post.xk, P=post.Pxk, h=h, log_s=log_s, b=b, evidence=evidence,
                 prev_out=prev_out, z_prev=z)
     return new, Out(x=post.xk, P=post.Pxk, P_rep=report_cov(post.Pxk, log_gamma, c.alpha_block),
-                    lam=torch.exp(log_lam), alpha=torch.exp(log_alpha), b=b, s=torch.exp(log_s),
+                    lam_act=torch.exp(log_lam), alpha=torch.exp(log_alpha), b=b, s=torch.exp(log_s),
                     log_lam=log_lam, log_alpha=log_alpha,
                     log_gamma=log_gamma, status=status, feat=feat32,
                     feedback=prev_out, guard_changed=guard_changed)

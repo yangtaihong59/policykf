@@ -49,21 +49,21 @@ def make_consts(model, net, x0: torch.Tensor, P0) -> Consts:
     dev, B = x0.device, int(x0.shape[0])
     t = lambda a: torch.as_tensor(np.asarray(a, dtype=np.float64), device=dev)  # noqa: E731
     P = t(model.P0) if P0 is None else torch.as_tensor(P0, dtype=torch.float64, device=dev)
-    P_ref = torch.as_tensor(net.feature_p_ref_diag, dtype=torch.float64, device=dev)
+    P_ref_eff = torch.as_tensor(net.feature_p_ref_diag, dtype=torch.float64, device=dev)
     if model.measurement is Measurement.RADAR:
-        P_ref = t([100., model.T**-2] * 3 + [model.P0[6,6]])
+        P_ref_eff = t([100., model.T**-2] * 3 + [model.P0[6,6]])
     elif model.measurement is Measurement.RANGE_BEARING:
         # Multiply by per-step Cartesian variance in step().
-        P_ref = t([100., model.T**-2] * 2)
+        P_ref_eff = t([100., model.T**-2] * 2)
     else:
         R0, r_scen = np.asarray(model.R0, dtype=np.float64), float(model.R0[0, 0])
         if not (r_scen > 0 and np.array_equal(R0, np.eye(model.nz) * r_scen)
                 and (net.r_train or 0) > 0):
             raise ValueError("P_ref_eff requires positive isotropic R0 and net.r_train")
-        P_ref = P_ref * (r_scen / net.r_train)
+        P_ref_eff = P_ref_eff * (r_scen / net.r_train)
     m = TorchOps((B,), device=dev)
     return Consts(ops=m, kf0=kfcreate(m, x0, P), F=t(model.F), H=t(model.H), Q0=t(model.Q0),
-                  R0=t(model.R0), S_ref=t(np.diag(model.R0).copy()), P_ref=P_ref,
+                  R0=t(model.R0), S_ref=t(np.diag(model.R0).copy()), P_ref_eff=P_ref_eff,
                   sigma_r=t(np.sqrt(np.diag(model.R0))),
                   alpha_block=torch.as_tensor(model.blocks, device=dev), measurement=model.measurement,
                   ev_threshold=evidence_threshold(model.nz))

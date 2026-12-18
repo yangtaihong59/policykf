@@ -128,7 +128,7 @@ def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, mon
     with torch.no_grad():
         a, b = (run(n, model, data["z"], data["x0_hat"], RunConfig(influence_cap=100))
                 for n in (parent, saved))
-    for name in ("x", "P", "P_rep", "lam", "alpha", "b", "s", "log_gamma"):
+    for name in ("x", "P", "P_rep", "lam_act", "alpha", "b", "s", "log_gamma"):
         assert torch.equal(getattr(a, name), getattr(b, name)), name
 
 

@@ -34,18 +34,18 @@ class Action:
 
     log_lam: torch.Tensor
     log_alpha: torch.Tensor
-    db_unit: torch.Tensor
+    db_tilde: torch.Tensor
     log_s: torch.Tensor
     log_gamma: torch.Tensor
 
 
 def test_actions_and_feedback_contract():
     x = torch.tensor([[0.4, -0.2]], dtype=torch.float32)
-    out = Action(log_lam=x, log_alpha=x, db_unit=x, log_s=x, log_gamma=x)
+    out = Action(log_lam=x, log_alpha=x, db_tilde=x, log_s=x, log_gamma=x)
     for name, field in (
         ("ko_lam", "log_lam"),
         ("ko_alpha", "log_alpha"),
-        ("ko_b", "db_unit"),
+        ("ko_b", "db_tilde"),
         ("ko_s", "log_s"),
     ):
         actual = intervene(out, None, get_arm(name), [], -10, 1)

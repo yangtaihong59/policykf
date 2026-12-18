@@ -53,7 +53,7 @@ class Actions:
             zero = lambda width: feat.new_zeros(len(feat), width)
             return NetOut(zero(D), zero(1), zero(D), zero(2), zero(1)), h
         a, h = self.net(feat, h)
-        fields = ("log_lam", "log_alpha", "db_unit", "log_s")
+        fields = ("log_lam", "log_alpha", "db_tilde", "log_s")
         return replace(
             a,
             **{

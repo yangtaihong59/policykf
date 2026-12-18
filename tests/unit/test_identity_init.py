@@ -53,7 +53,7 @@ def test_identity_init_bitwise_equals_nominal_kf(device: str) -> None:
 
     assert np.array_equal(out.x.cpu().numpy(), x_ref.cpu().numpy())
     assert np.array_equal(out.P.cpu().numpy(), P_ref.cpu().numpy())
-    assert torch.equal(out.lam, torch.ones_like(out.lam))
+    assert torch.equal(out.lam_act, torch.ones_like(out.lam_act))
     assert torch.equal(out.alpha, torch.ones_like(out.alpha))
     assert torch.equal(out.b, torch.zeros_like(out.b))
     assert torch.equal(out.s, torch.ones_like(out.s))
@@ -69,7 +69,7 @@ def test_identity_holds_for_arbitrary_finite_features() -> None:
     h = net.init_hidden(256, "cpu") + torch.randn(256, net.layers * net.hidden)
     out, h_new = net(feat, h)
     assert torch.count_nonzero(h_new) > 0
-    for t in (out.log_lam, out.log_alpha, out.db_unit, out.log_s):
+    for t in (out.log_lam, out.log_alpha, out.db_tilde, out.log_s):
         assert bool((t == 0).all())
     assert torch.equal(torch.exp(out.log_lam.double()), torch.ones(256, M.nz, dtype=torch.float64))
 

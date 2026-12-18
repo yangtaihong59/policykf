@@ -73,7 +73,7 @@ class _Policy:
             from policykf.core.net import NetOut
 
             zero = torch.zeros((len(feat), 2), dtype=torch.float32)
-            out = NetOut(log_lam=zero, log_alpha=zero, db_unit=zero, log_s=zero, log_gamma=zero)
+            out = NetOut(log_lam=zero, log_alpha=zero, db_tilde=zero, log_s=zero, log_gamma=zero)
             h2 = h
         out = intervene(out, feat, self.arm, self.gates, math.log(1e-3), 5.0)
         return out, h2
@@ -108,7 +108,7 @@ def run(model: Any, batch: dict, arm: str | Arm) -> dict[str, np.ndarray]:
         out = core_run(net, batch["model"], batch["z"], batch["x0"],
             RunConfig(influence_cap=arm.influence_cap), P0=batch.get("P0_filter"), push=push,)
     result = {key: getattr(out, field).numpy() for key, field in dict(x="x", P="P", P_rep="P_rep",
-            lambda_act="lam", alpha="alpha", b="b", s="s", feedback="feedback",).items()}
+            lambda_act="lam_act", alpha="alpha", b="b", s="s", feedback="feedback",).items()}
     result["gamma"] = out.log_gamma.exp().numpy()
     result["guard_trigger"] = (out.guard_changed.numpy() if out.guard_changed is not None
         else np.zeros((*batch["z"].shape[:2], 2), dtype=bool))

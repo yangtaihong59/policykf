@@ -2,7 +2,7 @@
 
     L = L_nll + w_mse*L_mse + w_label*L_label + w_reg*L_reg + w_scale*L_scale + w_cal*L_cal
 
-    L_nll   = (nu+nx)/2 * log(1 + m/nu) + 1/2 log det P+, m = e^T (P+)^(-1) e, e = x_true - x_hat+, nu = 5 (robust)
+    L_nll   = (delta+nx)/2 * log(1 + m/delta) + 1/2 log det P+, m = e^T (P+)^(-1) e, e = x_true - x_hat+, delta = 5 (robust)
     L_mse   = ||e||^2 / mse_reference
     L_label = sum_i BCE(1 - lam_i, meas_contam_i) + BCE(1 - 1/max(alpha), proc_contam)
     L_reg   = 1[clean step] * (||log lam||^2 + ||log alpha||^2)
@@ -27,7 +27,7 @@ from policykf.core.state import Out
 from policykf.core.step import report_cov
 
 BCE_EPS = 1e-3
-NLL_NU = 5.0
+NLL_DELTA = 5.0
 
 @dataclass(frozen=True)
 class LossWeights:
@@ -50,11 +50,11 @@ def nll_terms(x_true: torch.Tensor, x: torch.Tensor, P: torch.Tensor) -> tuple[t
     return maha, logdet
 
 def nll_value(maha: torch.Tensor, logdet: torch.Tensor, nx: int, mode: str) -> torch.Tensor:
-    """Per-step NLL: gaussian = 0.5*(m + log det); robust = 0.5*(nu+nx)*log1p(m/nu) + 0.5*log det."""
+    """Per-step NLL: gaussian = 0.5*(m + log det); robust = 0.5*(delta+nx)*log1p(m/delta) + 0.5*log det."""
     if mode == "gaussian":
         return 0.5 * (maha + logdet)
     if mode == "robust":
-        return 0.5 * (NLL_NU + nx) * torch.log1p(maha / NLL_NU) + 0.5 * logdet
+        return 0.5 * (NLL_DELTA + nx) * torch.log1p(maha / NLL_DELTA) + 0.5 * logdet
     raise ValueError(f"Unknown nll mode {mode!r}")
 
 def masked_mean(v: torch.Tensor, mask: torch.Tensor | None) -> torch.Tensor:
@@ -103,9 +103,9 @@ def policykf_loss(run: Out, d: dict[str, torch.Tensor], weights: LossWeights, *,
 
     if "meas_contam" in d and "proc_contam" in d:
         meas, proc = d["meas_contam"], d["proc_contam"]
-        dt = run.lam.dtype
+        dt = run.lam_act.dtype
         bce_meas = F_.binary_cross_entropy(
-            _prob(1.0 - run.lam), meas.to(dt), reduction="none").sum(-1)
+            _prob(1.0 - run.lam_act), meas.to(dt), reduction="none").sum(-1)
         p_proc = _prob(1.0 - torch.exp(-torch.amax(run.log_alpha, dim=-1)))
         bce_proc = F_.binary_cross_entropy(p_proc, proc.to(dt), reduction="none")
         lab = bce_meas + bce_proc

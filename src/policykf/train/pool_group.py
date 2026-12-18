@@ -32,7 +32,7 @@ from policykf.core.checkpoint import (
 from policykf.core.run import RunConfig, run
 from policykf.core.state import Out
 from policykf.train import loop
-from policykf.train.loss import NLL_NU, policykf_loss
+from policykf.train.loss import NLL_DELTA, policykf_loss
 from policykf.train.pool import effective_weights, initialize, load_pool, split_indices
 from policykf.train.recipe import load_recipe
 
@@ -154,7 +154,7 @@ def train_group(candidates: list[dict], out: str | Path, max_updates: int | None
         s = states[index]
         sd = net.member_state(index)
         payload = dict(schema=CHECKPOINT_SCHEMA, epoch=s["epoch"], updates=s["updates"],
-            net_config=net.config(), nll=dict(mode=recipe["loss"]["nll"], nu=NLL_NU),
+            net_config=net.config(), nll=dict(mode=recipe["loss"]["nll"], delta=NLL_DELTA),
             config=json.loads((out / candidates[index]["name"] / "config.json").read_text()),
             state_dict=sd, state_dict_sha256=state_dict_sha256(sd),
             optimizer=deepcopy(opts[index].state_dict()), scheduler=deepcopy(scheds[index].state_dict()),

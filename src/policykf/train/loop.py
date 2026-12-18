@@ -38,7 +38,7 @@ from policykf.datagen.measurement import Measurement
 from policykf.datagen.model import trackset
 from policykf.datagen.noise import FAMILY_IDS
 from policykf.paths import resource_path, with_resource_locations
-from policykf.train.loss import NLL_NU, LossWeights, nll_terms, policykf_loss
+from policykf.train.loss import NLL_DELTA, LossWeights, nll_terms, policykf_loss
 from policykf.train.recipe import load_recipe
 
 CAL_PREFIXES = ("cal_mlp.", "head_cal.")
@@ -315,7 +315,7 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
                         "epoch": epoch,
                         "updates": updates,
                         "net_config": net.config(),
-                        "nll": {"mode": lc["nll"], "nu": NLL_NU},
+                        "nll": {"mode": lc["nll"], "delta": NLL_DELTA},
                         "config": config,
                         "state_dict": sd,
                         "state_dict_sha256": state_dict_sha256(sd),

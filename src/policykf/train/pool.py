@@ -29,7 +29,7 @@ from policykf.core.checkpoint import (
 )
 from policykf.core.net import PolicyKFNet
 from policykf.core.run import RunConfig, run
-from policykf.train.loss import NLL_NU, LossWeights
+from policykf.train.loss import NLL_DELTA, LossWeights
 
 
 def split_indices(n: int, train_count: int, holdout_count: int, seed: int
@@ -183,7 +183,7 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
         sd = {k: v.detach().cpu() for k, v in net.state_dict().items()}
         path = out / "best.pt"
         digest = save_checkpoint(path, dict(schema=CHECKPOINT_SCHEMA, epoch=epoch,
-            updates=updates, net_config=net.config(), nll=dict(mode=lc["nll"], nu=NLL_NU),
+            updates=updates, net_config=net.config(), nll=dict(mode=lc["nll"], delta=NLL_DELTA),
             config=config, state_dict=sd, state_dict_sha256=state_dict_sha256(sd),
             optimizer=opt.state_dict(), scheduler=sched.state_dict(), val_history=list(history)))
         return dict(path=str(path), sha256=digest)

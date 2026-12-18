@@ -103,8 +103,9 @@ def _run(it, net, influence_cap=None):
                       RunConfig(influence_cap=influence_cap), push=push)
     finally:
         handle.remove()
-    record = {k: getattr(out, k)[0].double().numpy() for k in
-              ("x", "P", "P_rep", "b", "lam", "alpha", "s", "log_gamma", "feat")}
+    record = {k: getattr(out, attr)[0].double().numpy() for k, attr in
+              (("x", "x"), ("P", "P"), ("P_rep", "P_rep"), ("b", "b"), ("lam", "lam_act"),
+               ("alpha", "alpha"), ("s", "s"), ("log_gamma", "log_gamma"), ("feat", "feat"))}
     record["log_s"] = out.feedback[0, :, -2:].numpy()  # Raw EMA value; do not compute log(exp(log_s))
     record["h"] = np.concatenate(hidden)
     return record
@@ -128,7 +129,7 @@ def net_eval(ckpt: str, feats: np.ndarray, h_in: np.ndarray, dtype=torch.float32
         for t in range(len(feats)):
             out, h = net(torch.as_tensor(feats[t:t + 1], dtype=dtype),
                          torch.as_tensor(h_in[t:t + 1], dtype=dtype))
-            outs[t] = torch.cat([out.log_lam[0], out.log_alpha[0], out.db_unit[0],
+            outs[t] = torch.cat([out.log_lam[0], out.log_alpha[0], out.db_tilde[0],
                                  out.log_s[0], out.log_gamma[0]]).double().numpy()
             h_out[t] = h[0].double().numpy()
     return outs, h_out

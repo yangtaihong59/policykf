@@ -117,8 +117,9 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed, frozen=None):
     arrays["recursive_nees"] = nees(
         (policy.x.numpy() - d.x_true)[..., m.pos], policy.P.numpy()[..., :6:2, :6:2]
     )
-    for key in ("guard_changed", "lam", "alpha", "s", "log_gamma", "b"):
-        arrays[key] = getattr(policy, key).numpy()
+    for key, attr in (("guard_changed", "guard_changed"), ("lam", "lam_act"), ("alpha", "alpha"),
+                      ("s", "s"), ("log_gamma", "log_gamma"), ("b", "b")):
+        arrays[key] = getattr(policy, attr).numpy()
     path = out / f"{family}.npz"
     np.savez(path, **arrays)
     print(f"evaluated {family} {len(rows)} methods, {d.redraws.sum()} rejected", flush=True)

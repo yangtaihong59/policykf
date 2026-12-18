@@ -90,8 +90,8 @@ def step(net, state, z, I):
     al = a.log_alpha.double().clamp_min(0.0)
     ll = a.log_lam.double()
     s = s + (a.log_s.double() - s) / 20.0
-    # db_unit is already tanh(a). The nominal observation standard deviation is 1.
-    db = a.db_unit.double()
+    # db_tilde is already tanh(a). The nominal observation standard deviation is 1.
+    db = a.db_tilde.double()
     b = (0.9 * b + 0.1 * db if net.leaky_bias else b + db).clamp(-net.bias_clip, net.bias_clip)
     A = prior * al.exp()[..., None]
     R = (s[:, 1:] - ll).exp()

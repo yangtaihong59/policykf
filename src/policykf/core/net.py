@@ -1,11 +1,13 @@
-"""Active PolicyKF network (FP32): L-layer GRU (pre-LN residuals between layers + output LN when L >= 2),
-four action heads (lam/alpha/db/s), and calibration head gamma.
+"""PolicyKF network (FP32): L-layer GRU (pre-LN residuals between layers + output LN when L >= 2),
+four action heads (lam / alpha / db_tilde / s_tilde), and calibration head gamma.
 
-    h_1 = GRU_1(x_t, h_1^-); for l >= 2: h_l = GRU_l(LN_l(o_{l-1}), h_l^-), o_l = o_{l-1} + h_l (o_1 = h_1)
-    r = LN_out(o_L) (r = h_1 if L = 1); a_. = W_. r + c_. (four heads zero-initialized)
-    log lam = log(1e-3) * u(a_lam), log alpha = log(1e3) * u(a_alpha), db/sigma_R = tanh(a_b), log s = 3 tanh(a_s)
-    log gamma = 3 tanh(W_c2 SiLU(W_c1 [sg r, sg x_t]))  # detached input; trained solely by L_cal
-    u(a) = -expm1(-a) * sigmoid(a - 5): u(0) = 0 exactly and u'(0) != 0 => bit-identical to nominal KF at zero init with nonzero gradient
+    y^(1) = GRU_1(phi_k, h_1^-); for l >= 2: y^(l) = y^(l-1) + GRU_l(LN_l(y^(l-1)), h_l^-)
+    y = LN_out(y^(L)) (y = y^(1) if L = 1); a_. = W_. y + bias_. (four heads zero-initialized)
+    log lam = log(1e-3) * u(a_lam), log alpha = log(alpha_max) * u(a_alpha),
+    db_tilde = tanh(a_b), log s_tilde = 3 tanh(a_s)
+    log gamma = 3 tanh(W_c2 SiLU(W_c1 [sg y, sg phi_k]))  # detached input; trained solely by L_cal
+    u(a) = (1 - exp(-a)) * sigm(a - 5), sigm = sigmoid:
+        u(0) = 0 exactly and u'(0) != 0 => bit-identical to nominal KF at zero init with nonzero gradient
 
 Parameter names and module creation order match published checkpoints so state_dicts load strictly
 and random initialization is bit-identical under the same seed.
@@ -23,6 +25,7 @@ NZ, N_ALPHA, D_FEAT = 2, 2, 23
 LAM_MIN, ALPHA_MAX, SHIFT_C = 1e-3, 1e3, 5.0
 
 def shifted_unit(a: torch.Tensor, c: float = SHIFT_C) -> torch.Tensor:
+    """u(a) = (1 - exp(-a)) * sigm(a - c), where sigm = torch.sigmoid."""
     a = torch.clamp(a, -30.0, 30.0)
     return -torch.expm1(-a) * torch.sigmoid(a - c)
 
@@ -30,8 +33,8 @@ def shifted_unit(a: torch.Tensor, c: float = SHIFT_C) -> torch.Tensor:
 class NetOut:
     log_lam: torch.Tensor      # [B,nz]
     log_alpha: torch.Tensor    # [B,2] position block, velocity block
-    db_unit: torch.Tensor      # [B,nz] db/sigma_R
-    log_s: torch.Tensor        # [B,2] [log s_Q, log s_R] (unsmoothed)
+    db_tilde: torch.Tensor     # [B,nz] normalized bias increment db / sigma_R (paper: Delta b_tilde)
+    log_s: torch.Tensor        # [B,2] unsmoothed [log s_tilde_Q, log s_tilde_R] (EMA_20 in step.py)
     log_gamma: torch.Tensor    # [B,2] reported covariance calibration
 
 class PolicyKFNet(nn.Module):
@@ -88,22 +91,21 @@ class PolicyKFNet(nn.Module):
     def forward(self, feat: torch.Tensor, h: torch.Tensor) -> tuple[NetOut, torch.Tensor]:
         h_old = h.split(self.hidden, dim=-1)
         hs = [self.gru(feat, h_old[0])]
-        r = hs[0]
+        y = hs[0]
         if self.layers > 1:
-            o = hs[0]
             for i, cell in enumerate(self.gru_stack):
-                hs.append(cell(self.gru_stack_ln[i](o), h_old[i + 1]))
-                o = o + hs[-1]
-            r = self.gru_out_ln(o)
+                hs.append(cell(self.gru_stack_ln[i](y), h_old[i + 1]))
+                y = y + hs[-1]
+            y = self.gru_out_ln(y)
         # 4 head pre-activations -> calibration head -> output transforms
-        # (fixed order ensures deterministic backward gradient accumulation on r).
-        a_lam, a_alpha, a_db, a_s = (self.head_lam(r), self.head_alpha(r),
-                                            self.head_db(r), self.head_s(r))
-        a_cal = self.head_cal(self.cal_mlp(torch.cat((r.detach(), feat.detach()), dim=-1)))
+        # (fixed order ensures deterministic backward gradient accumulation on y).
+        a_lam, a_alpha, a_db, a_s = (self.head_lam(y), self.head_alpha(y),
+                                     self.head_db(y), self.head_s(y))
+        a_cal = self.head_cal(self.cal_mlp(torch.cat((y.detach(), feat.detach()), dim=-1)))
         log_gamma = 3.0 * torch.tanh(a_cal)
         out = NetOut(log_lam=math.log(LAM_MIN) * shifted_unit(a_lam),
                      log_alpha=math.log(self.alpha_max) * shifted_unit(a_alpha),
-                     db_unit=torch.tanh(a_db), log_s=3.0 * torch.tanh(a_s), log_gamma=log_gamma)
+                     db_tilde=torch.tanh(a_db), log_s=3.0 * torch.tanh(a_s), log_gamma=log_gamma)
         return out, (hs[0] if self.layers == 1 else torch.cat(hs, dim=-1))
 
     def config(self) -> dict:

@@ -48,7 +48,7 @@ def test_gradient_nonzero_and_finite_through_kf() -> None:
         assert bool(torch.isfinite(g).all()), name
         assert float(g.abs().sum()) > 0.0, name
     # Network actually modifies KF inputs (not identity)
-    assert float((out.lam - 1).abs().max()) > 1e-3
+    assert float((out.lam_act - 1).abs().max()) > 1e-3
     assert float((out.alpha - 1).abs().max()) > 1e-3
 
 

@@ -31,7 +31,7 @@ def test_zero_init_equals_nominal_kf():
             kf = kfpredict(ops, kf, t(model.F), t(model.Q0))
             kf, _ = kfupdate(ops, kf, t(data["z"][:, k]), Hk=t(model.H), Rk=t(model.R0))
             assert torch.equal(out.x[:, k], kf.xk) and torch.equal(out.P[:, k], kf.Pxk)
-        for name in ("lam", "alpha", "s"):
+        for name in ("lam_act", "alpha", "s"):
             assert torch.equal(getattr(out, name), torch.ones_like(getattr(out, name)))
         assert torch.equal(out.b, torch.zeros_like(out.b))
         assert torch.equal(out.P_rep, out.P)

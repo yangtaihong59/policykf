@@ -329,7 +329,7 @@ def _run_policykf_ref(net, model, z, x0_hat, faults, influence_cap: float | None
         x=rr.x[0].numpy().tolist(),
         P=rr.P[0].numpy().tolist(),
         P_rep=rr.P_rep[0].numpy().tolist(),
-        lam=rr.lam[0].numpy().tolist(),
+        lam=rr.lam_act[0].numpy().tolist(),
         alpha=rr.alpha[0].numpy().tolist(),
         b=rr.b[0].numpy().tolist(),
         s=rr.s[0].numpy().tolist(),

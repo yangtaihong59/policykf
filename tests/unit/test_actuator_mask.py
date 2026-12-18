@@ -83,10 +83,10 @@ def test_actions_feedback_and_fused_cpu_gradients(mask):
         assert torch.equal(out.b, torch.zeros_like(out.b))
         assert torch.equal(out.feedback[..., 2:6], torch.zeros_like(out.feedback[..., 2:6]))
         if mask == "lam_only":
-            assert torch.equal(out.s, torch.ones_like(out.s)) and (out.lam != 1).any()
+            assert torch.equal(out.s, torch.ones_like(out.s)) and (out.lam_act != 1).any()
             assert torch.equal(out.feedback[..., 6:], torch.zeros_like(out.feedback[..., 6:]))
         else:
-            assert torch.equal(out.lam, torch.ones_like(out.lam)) and (out.s != 1).any()
+            assert torch.equal(out.lam_act, torch.ones_like(out.lam_act)) and (out.s != 1).any()
             assert torch.equal(out.feedback[..., :2], torch.zeros_like(out.feedback[..., :2]))
         loss = sum(v.square().mean() for v in run_fields(out).values())
         (loss + out.log_lam.sum() + out.log_alpha.sum()).backward()
@@ -111,5 +111,5 @@ def test_c100_can_override_identity_lambda():
     net.r_train = 100.0
     with torch.no_grad():
         out = run(net, P._model(d), z, d["x0_hat"], RunConfig(influence_cap=100.0))
-    assert (out.lam < 1).any()
+    assert (out.lam_act < 1).any()
     assert torch.equal(out.log_lam, out.feedback[..., :2])

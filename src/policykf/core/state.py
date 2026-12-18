@@ -34,7 +34,7 @@ class Consts:
     Q0: torch.Tensor
     R0: torch.Tensor
     S_ref: torch.Tensor              # [nz] diag R0
-    P_ref: torch.Tensor              # [nx] effective P_ref_eff = P_ref * r_scen / r_train (run.make_consts)
+    P_ref_eff: torch.Tensor          # [nx] effective P_ref_eff = P_ref * r_scen / r_train (run.make_consts)
     sigma_r: torch.Tensor            # [nz] sqrt(diag R0)
     alpha_block: torch.Tensor        # [nx] state -> alpha block (position 0, velocity 1)
     ev_threshold: float              # chi2_{nz,0.99}
@@ -51,12 +51,12 @@ class RunConfig:
 @dataclass(frozen=True)
 class Out:
     """Outputs (FP64; feat is FP32 network input). step returns single-step [B,...], run stacks to [B,T,...].
-    lam and log_lam are the applied measurement weights (after guardrail)."""
+    lam_act and log_lam are the applied measurement weights (after guardrail)."""
 
     x: torch.Tensor
     P: torch.Tensor
     P_rep: torch.Tensor
-    lam: torch.Tensor
+    lam_act: torch.Tensor
     alpha: torch.Tensor
     b: torch.Tensor
     s: torch.Tensor

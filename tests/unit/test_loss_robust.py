@@ -13,7 +13,7 @@ from policykf.core.state import RunConfig
 from policykf.datagen.data import fixed_set
 from policykf.datagen.model import trackset
 from policykf.datagen.noise import TRAIN_FAMILIES
-from policykf.train.loss import NLL_NU, LossWeights, nll_terms, nll_value, policykf_loss
+from policykf.train.loss import NLL_DELTA, LossWeights, nll_terms, nll_value, policykf_loss
 
 M = trackset()
 NX = 4
@@ -26,16 +26,16 @@ def test_robust_grows_logarithmically_for_large_residual() -> None:
     rob = nll_value(maha, zero, NX, "robust")
     gauss = nll_value(maha, zero, NX, "gaussian")
     assert bool((rob < gauss).all())
-    # Increment per x10 approaches (nu+nx)/2 * ln(10) (logarithmic), independent of m
+    # Increment per x10 approaches (delta+nx)/2 * ln(10) (logarithmic), independent of m
     inc = (rob[1:] - rob[:-1])[4:]
-    target = 0.5 * (NLL_NU + NX) * math.log(10.0)
+    target = 0.5 * (NLL_DELTA + NX) * math.log(10.0)
     assert torch.allclose(inc, torch.full_like(inc, target), rtol=1e-3)
-    # Analytical upper bound (nu+nx)/2 * log(1 + m/nu)
-    assert bool((rob <= 0.5 * (NLL_NU + NX) * torch.log1p(maha / NLL_NU) + 1e-12).all())
-    # Small residuals: ~ (1 + nx/nu) * 0.5 * m
+    # Analytical upper bound (delta+nx)/2 * log(1 + m/delta)
+    assert bool((rob <= 0.5 * (NLL_DELTA + NX) * torch.log1p(maha / NLL_DELTA) + 1e-12).all())
+    # Small residuals: ~ (1 + nx/delta) * 0.5 * m
     small = torch.tensor([1e-6], dtype=torch.float64)
     assert float(nll_value(small, torch.zeros(1, dtype=torch.float64), NX, "robust")) == \
-        pytest.approx(0.5 * (1 + NX / NLL_NU) * 1e-6, rel=1e-6)
+        pytest.approx(0.5 * (1 + NX / NLL_DELTA) * 1e-6, rel=1e-6)
 
 
 def test_robust_gradient_finite_and_bounded() -> None:
@@ -44,7 +44,7 @@ def test_robust_gradient_finite_and_bounded() -> None:
     nll_value(maha, logdet, NX, "robust").sum().backward()
     g = maha.grad
     assert bool(torch.isfinite(g).all())
-    assert float(g.max()) <= 0.5 * (NLL_NU + NX) / NLL_NU + 1e-12      # Upper bound on derivative at m=0
+    assert float(g.max()) <= 0.5 * (NLL_DELTA + NX) / NLL_DELTA + 1e-12      # Upper bound on derivative at m=0
     assert bool((g[1:] < g[:-1]).all()) and float(g[-1]) < 1e-12
     assert torch.equal(logdet.grad, torch.full_like(logdet.grad, 0.5))
 

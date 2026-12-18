@@ -144,7 +144,7 @@ def run(net, c, cfg, z, state, push, mode):
     if z.requires_grad:
         raise ValueError("accel does not support differentiating with respect to measurements")
     digest = hashlib.sha256()
-    for a in (c.F, c.H, c.Q0, c.R0, c.P_ref):
+    for a in (c.F, c.H, c.Q0, c.R0, c.P_ref_eff):
         digest.update(a.detach().cpu().numpy().tobytes())
     grad = torch.is_grad_enabled() and any(p.requires_grad for p in net.parameters())
     if mode == "graph" and grad and not net.radar:

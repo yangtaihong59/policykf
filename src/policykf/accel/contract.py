@@ -36,7 +36,7 @@ def run_deviation(ref: dict, new: dict) -> dict[str, float]:
     x0, x1 = _t(ref["x"]), _t(new["x"])
     out["x_pos_final"] = float((x0[:, -1, :2] - x1[:, -1, :2]).abs().max())
     out["x_pos_all"] = float((x0[..., :2] - x1[..., :2]).abs().max())
-    for k in ("P", "P_rep", "lam", "alpha", "s"):
+    for k in ("P", "P_rep", "lam_act", "alpha", "s"):
         if k in ref:
             a, b = _t(ref[k]), _t(new[k])
             out[f"{k}_rel"] = float(((a - b).abs() / a.abs().clamp_min(1e-300)).max())
@@ -56,14 +56,14 @@ def assert_run_within_contract(ref: dict, new: dict) -> dict[str, float]:
     for k in ("P_rel", "P_rep_rel"):
         if k in d:
             assert d[k] <= COV_RTOL, (k, d)
-    for k in ("lam_rel", "alpha_rel", "s_rel", "gamma_rel", "b_rel"):
+    for k in ("lam_act_rel", "alpha_rel", "s_rel", "gamma_rel", "b_rel"):
         if k in d:
             assert d[k] <= OUT_RTOL, (k, d)
     return d
 
 def run_fields(run) -> dict[str, torch.Tensor]:
     """Extract comparison fields dict from a PolicyKF run output."""
-    return {k: getattr(run, k) for k in ("x", "P", "P_rep", "lam", "alpha", "b", "s",
+    return {k: getattr(run, k) for k in ("x", "P", "P_rep", "lam_act", "alpha", "b", "s",
                                          "log_gamma")}
 
 def grad_deviation(ref: list, new: list) -> float:

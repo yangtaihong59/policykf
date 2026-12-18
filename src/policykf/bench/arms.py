@@ -40,9 +40,9 @@ def _hat(x: np.ndarray, knots: np.ndarray) -> np.ndarray:
 def intervene(
     out: Any, feat: torch.Tensor, arm: Arm, gates: list[dict], log_min: float, shift_c: float
 ) -> Any:
-    """Follows P5: knockout zeroes the target head; ko_b starts at zero with db_unit=0 so bias never integrates."""
+    """Knockout zeroes the target head; ko_b starts at zero with db_tilde=0 so bias never integrates."""
     action = arm.intervention
-    fields = {"ko_lam": "log_lam", "ko_alpha": "log_alpha", "ko_b": "db_unit", "ko_s": "log_s"}
+    fields = {"ko_lam": "log_lam", "ko_alpha": "log_alpha", "ko_b": "db_tilde", "ko_s": "log_s"}
     if action in fields:
         key = fields[action]
         return replace(out, **{key: torch.zeros_like(getattr(out, key))})

@@ -25,7 +25,7 @@ def test_disabled_and_nontrigger_are_bitwise_equal():
     b = run(net, model, z, x0, RunConfig(influence_cap=None))
     c = run(net, model, z, x0, RunConfig(influence_cap=100))
     for out in (b, c):
-        for key in ("x", "P", "feedback", "lam", "log_lam", "alpha", "b", "s", "feat"):
+        for key in ("x", "P", "feedback", "lam_act", "log_lam", "alpha", "b", "s", "feat"):
             assert torch.equal(getattr(a, key), getattr(out, key))
     assert not c.guard_changed.any()
     assert b.guard_changed is None
@@ -47,7 +47,7 @@ def test_large_residual_cap_and_feedback_below_network_floor(monkeypatch):
     out = run(net, model, z, x0, RunConfig(influence_cap=100))
     assert out.guard_changed[:, 0].tolist() == [[True, False], [False, True]]
     assert float(captures[0].max()) <= 100 * (1 + 1e-14)
-    assert bool((out.lam[out.guard_changed] < LAM_MIN).all())
+    assert bool((out.lam_act[out.guard_changed] < LAM_MIN).all())
     assert torch.equal(out.feedback[..., :2], out.log_lam)
     assert float(out.x.abs().max()) < 200
 

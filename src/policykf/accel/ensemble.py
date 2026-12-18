@@ -74,7 +74,7 @@ class EnsembleNet(nn.Module):
 
         def member(p, b, x, hidden):
             out, nxt = functional_call(self.template, (p, b), (x, hidden), strict=True)
-            return out.log_lam, out.log_alpha, out.db_unit, out.log_s, out.log_gamma, nxt
+            return out.log_lam, out.log_alpha, out.db_tilde, out.log_s, out.log_gamma, nxt
 
         values = vmap(member, in_dims=(0, 0, 0, 0), randomness="error")(
             params, buffers, feat.reshape(self.count, -1, feat.shape[-1]),
