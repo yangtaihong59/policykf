@@ -197,7 +197,7 @@ def calculate(
     for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
         "NUMEXPR_NUM_THREADS",):
         os.environ[key] = "1"
-    jobs, _, _ = prepared_jobs(spec)
+    jobs, _ = prepared_jobs(spec)
     dir_arg = str(baselines_dir) if baselines_dir is not None else None
     items = [
         dict(

@@ -1,4 +1,4 @@
-"""Experiment planning, immutable inputs, and spawned CPU/GPU shard execution."""
+"""Experiment planning, immutable inputs, and spawned CPU shard execution."""
 from __future__ import annotations
 
 import fcntl
@@ -64,16 +64,11 @@ def load_experiment(path: str | Path) -> dict:
         raise ValueError("Invalid experiment schema_version or name")
     resources = spec.setdefault("resources", {})
     if set(resources) - {
-        "workers", "shard_size", "retain_steps", "consistency", "device", "compress", "executor"
+        "workers", "shard_size", "retain_steps", "consistency", "device", "compress"
     }:
         raise ValueError("Unknown resources keys")
-    # Execution contract: default CPU (torch_cpu, core.run). The polynav executor (CUDA) may be used for
-    # new evaluations after passing full-pool stats_judge acceptance (policykf-polynav-accept-20261124);
-    # historical numbers are not recomputed.
-    executor = resources.get("executor", "torch_cpu")
-    model_adapter.check_executor(executor)
-    if resources.get("device", "cpu") != ("cpu" if executor == "torch_cpu" else "cuda"):
-        raise ValueError("device must match executor: torch_cpu -> cpu, polynav -> cuda")
+    if resources.get("device", "cpu") != "cpu":
+        raise ValueError("bench evaluation only supports device='cpu'")
     if not 2 <= resources.get("workers", 16) <= 24 or resources.get("shard_size", 64) < 1:
         raise ValueError("workers must be in 2..24 and shard_size must be positive")
     if not isinstance(resources.get("compress", True), bool):
@@ -112,12 +107,6 @@ def plan(spec: dict) -> list[dict]:
                         stop=min(start + size, pool["n"]), resources={
                             k: spec["resources"].get(k, False)
                             for k in ("retain_steps", "consistency")},)
-                    executor = spec["resources"].get("executor", "torch_cpu")
-                    if executor != "torch_cpu":
-                        # Include executor in identity only when non-default so default shard identity is bit-identical to history.
-                        model_adapter.check_executor(executor, pool["kind"], arm,
-                                                     model.get("kind", "policykf"))
-                        identity["executor"] = executor
                     relative = Path("shards") / model_name / cell / arm / f"{start:05d}.npz"
                     jobs.append(dict(identity=identity, model=model, pool=pool,
                             compress=spec["resources"].get("compress", True),
@@ -207,37 +196,11 @@ def write_json(path: str | Path, value: object) -> None:
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
     tmp.replace(path)
 
-def executor_record(executor: str) -> dict:
-    """Record executor, backend, and host; for polynav also record PolyNav source path and commit hash.
-
-    Falls back to POLYNAV_COMMIT env var if git is unavailable, else 'unknown'.
-    """
-    record = dict(executor=executor, backend="cpu" if executor == "torch_cpu" else "cuda",
-                  host=platform.node())
-    if executor == "polynav":
-        import polynav
-
-        src = Path(polynav.__file__).resolve().parent
-        try:
-            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=src, text=True,
-                                             stderr=subprocess.DEVNULL).strip()
-        except (OSError, subprocess.CalledProcessError):
-            commit = os.environ.get("POLYNAV_COMMIT", "unknown")
-        import torch
-
-        device = os.environ.get("POLICYKF_PN_DEVICE", "cuda:0")
-        gpu = (torch.cuda.get_device_name(torch.device(device)) if torch.cuda.is_available()
-               else "unavailable")  # stats may re-read shards on CPU-only hosts; identity uses commit hash only
-        record.update(polynav_path=str(src), polynav_commit=commit, device=device, gpu=gpu)
-    return record
-
-def code_record(executor: str = "torch_cpu") -> dict:
+def code_record() -> dict:
     """Bind actual execution source bytes; git SHA/diff recorded separately so test/doc commits do not break resume."""
     root = Path(__file__).resolve().parents[1]
     files = list((root / "bench").glob("*.py"))
     files += model_adapter.implementation_sources()
-    if executor == "polynav":
-        files += sorted((root / "accel").glob("pn_*.py"))
     sources = {str(p.relative_to(root)): file_sha256(p) for p in sorted(files)}
 
     git_cwd = root
@@ -317,40 +280,18 @@ def completed(job: dict) -> dict | None:
         raise ValueError(f"Shard incomplete or corrupted: {path}")
     return dict(record, reused=True)
 
-_LAST_TIMING: dict = {}
-
 def calculate_shard(job: dict) -> tuple[dict[str, np.ndarray], dict | list]:
-    """Run one shard and return in-memory arrays and random-stream record without creating dirs or reading outputs.
-
-    Corresponds to: none (pure Python).
-    """
+    """Run one shard and return in-memory arrays and random-stream record without creating dirs or reading outputs."""
     identity, pool = job["identity"], job["pool"]
     net = _model(json.dumps(job["model"], sort_keys=True))
     batch = load_batch(pool, identity["start"], identity["stop"])
-    begin = time.perf_counter()
-    values = _forward(net, batch, job)
-    model_s = time.perf_counter() - begin
-    timing = dict(model_s=model_s, polynav=dict(model_adapter.LAST_POLYNAV))
-    return finish_shard(job, net, batch, values, timing)
+    values = model_adapter.run(net, batch, identity["arm"])
+    return finish_shard(job, net, batch, values)
 
-def _summary(job: dict) -> bool:
-    """Use on-device summary for polynav when not retaining per-step arrays and not on E8/bias_step pools."""
-    i = job["identity"]
-    return (i.get("executor", "torch_cpu") == "polynav" and not i["resources"]["retain_steps"]
-            and job["pool"]["kind"] not in ("e8", "bias_step"))
-
-def _forward(net, batch: dict, job: dict) -> dict:
-    i = job["identity"]
-    if _summary(job):
-        return model_adapter.run_summary(net, batch, i["arm"])
-    return model_adapter.run(net, batch, i["arm"], i.get("executor", "torch_cpu"))
-
-def finish_shard(job: dict, net, batch: dict, values: dict, timing: dict | None = None
+def finish_shard(job: dict, net, batch: dict, values: dict
                  ) -> tuple[dict[str, np.ndarray], dict | list]:
-    """Assemble shard arrays (NEES, E8 recovery, retain_steps) from model outputs, independent of how they were computed."""
+    """Assemble shard arrays (NEES, perturbation recovery, retain_steps) from model outputs."""
     identity, pool = job["identity"], job["pool"]
-    executor = identity.get("executor", "torch_cpu")
-    begin = time.perf_counter()
     saved = {k: values[k] for k in ("err2_pos", "finite", "trigger_steps", "channel_hits")}
     if identity["resources"]["consistency"]:
         saved["nees"] = values["nees"] if "nees" in values else consistency_arrays(
@@ -364,64 +305,39 @@ def finish_shard(job: dict, net, batch: dict, values: dict, timing: dict | None 
         saved["recovery"] = recovery_steps(values["err2_pos"], base["err2_pos"])
     if identity["resources"]["retain_steps"]:
         saved.update(values)
-    if executor != "torch_cpu":  # Diagnostic timings enter only non-default executor sidecars, never identity or arrays.
-        _LAST_TIMING.clear()
-        _LAST_TIMING.update(timing or {}, post_s=time.perf_counter() - begin)
     return saved, batch.get("random_stream", {
         "source": "registered immutable input",
         "trajectory_indices": [identity["start"], identity["stop"]],
         "generated_random_draws": 0,
     })
 
-def work(job: dict, precomputed: tuple | None = None) -> dict:
-    """Execute one work item (checkpoint x pool x arm x contiguous trajectory slice) without consuming shared RNG.
-
-    precomputed=(saved, random_stream, timing) may be supplied by work_group's batched forward pass.
-    """
+def work(job: dict) -> dict:
+    """Execute one work item (checkpoint x pool x arm x contiguous trajectory slice) without consuming shared RNG."""
     previous = completed(job)
     if previous:
         return previous
     begin = time.monotonic()
-    if precomputed is None:
-        saved, random_stream = calculate_shard(job)
-        timing = dict(_LAST_TIMING)
-    else:
-        saved, random_stream, timing = precomputed
-    written = time.monotonic()
+    saved, random_stream = calculate_shard(job)
     path = write_shard(job["path"], saved, compress=job.get("compress", True))
-    extra = {} if "executor_record" not in job else dict(
-        executor_record=job["executor_record"],
-        timing=dict(timing, write_s=time.monotonic() - written))
     record = dict(status="completed", identity=job["identity"], code_sha256=job["code_sha256"],
-        code_commit=job["code_commit"], compress=job.get("compress", True), **extra,
+        code_commit=job["code_commit"], compress=job.get("compress", True),
         path=str(path), sha256=file_sha256(path), random_stream=random_stream,
         pid=os.getpid(), seconds=time.monotonic() - begin,
         rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, utc8=stamp())
     write_json(path.with_suffix(".json"), record)
     return record
 
-def prepared_jobs(spec: dict) -> tuple[list[dict], dict, dict]:
-    """Shared by eval and stats: shard plan + executor-specific source identity and optional executor record.
-
-    PolyNav commit hash enters shard identity so upgrading PolyNav never silently reuses stale shards.
-    Returns (jobs, code, extra); under the default executor, extra is empty and jobs match legacy keys exactly.
-    """
-    executor = spec["resources"].get("executor", "torch_cpu")
-    code = code_record(executor)
+def prepared_jobs(spec: dict) -> tuple[list[dict], dict]:
+    """Shared by eval and stats: shard plan + source identity."""
+    code = code_record()
     jobs = [
         dict(j, code_sha256=code["source_sha256"], code_commit=code["commit"]) for j in plan(spec)]
-    extra = {}
-    if executor != "torch_cpu":
-        extra = dict(executor_record=executor_record(executor))
-        commit = extra["executor_record"].get("polynav_commit", "unknown")
-        jobs = [dict(j, identity=dict(j["identity"], polynav_commit=commit), **extra) for j in jobs]
-    return jobs, code, extra
+    return jobs, code
 
 def evaluate(spec: dict) -> list[dict]:
     """Execute shard plan and record provenance/events; independent shards run in a spawned worker pool."""
     output = check_forbidden(spec["output"])
-    executor = spec["resources"].get("executor", "torch_cpu")
-    jobs, code, extra = prepared_jobs(spec)
+    jobs, code = prepared_jobs(spec)
     output.mkdir(parents=True, exist_ok=True)
     with (output / "eval.lock").open("ab") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -445,16 +361,13 @@ def evaluate(spec: dict) -> list[dict]:
                     torch=torch.__version__, cuda=torch.version.cuda, registry_sha256={
                         name: file_sha256(CONFIGS / (name + ".yaml"))
                         for name in ("models", "pools", "baselines")},
-                    device="cpu" if executor == "torch_cpu" else "cuda", **extra,
+                    device="cpu",
                     utc8=stamp(),),)
         previous = [completed(j) for j in jobs]
         results = [r for r in previous if r]
         pending = [j for j, r in zip(jobs, previous, strict=True) if r is None]
         if not pending:
             return results
-        if executor != "torch_cpu":
-            return sorted(results + _evaluate_gpu(output, spec, pending, len(results)),
-                          key=lambda r: str(r["path"]))
         workers, budget = worker_budget(spec["resources"].get("workers", 16), len(pending))
         for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
             "NUMEXPR_NUM_THREADS",):
@@ -484,158 +397,3 @@ def evaluate(spec: dict) -> list[dict]:
                 output / "events/eval.json", dict(status="failed", error=repr(exc), utc8=stamp()))
             raise
     return sorted(results + new, key=lambda r: str(r["path"]))
-
-
-def gpu_worker_budget(requested: int, pending: int, per_worker_gib: float = 2.5,
-                      reserve_gib: float = 4.0) -> tuple[int, dict]:
-    """GPU worker count bounded by both CPU quota (worker_budget) and free VRAM on the chosen device.
-
-    Each worker is an independent CUDA process (context + PolyNav pool + shard data, ~per_worker_gib),
-    leaving at least reserve_gib free; if only 1 worker fits, runs 1 without raising or falling back to CPU.
-    """
-    import torch
-
-    cpu_workers, budget = worker_budget(requested, max(pending, 2)) if pending > 1 else (1, {})
-    device = torch.device(os.environ.get("POLICYKF_PN_DEVICE", "cuda:0"))
-    free, total = torch.cuda.mem_get_info(device)
-    usable = free - reserve_gib * 1024**3
-    gpu_workers = int(usable // (per_worker_gib * 1024**3))
-    if gpu_workers < 1:
-        raise RuntimeError(
-            f"Insufficient free GPU memory: free={free / 2**30:.1f} GiB, reserve={reserve_gib} GiB")
-    workers = max(1, min(cpu_workers, gpu_workers, pending))
-    return workers, dict(budget, gpu_free_bytes=free, gpu_total_bytes=total,
-                         per_worker_gib=per_worker_gib, reserve_gib=reserve_gib,
-                         cpu_workers=cpu_workers, gpu_workers=gpu_workers)
-
-def _initialize_gpu(limit_bytes: int) -> None:
-    """GPU worker init: single CPU thread + CuPy memory pool cap so all workers stay within VRAM budget."""
-    _initialize()
-    import cupy as cp
-
-    cp.get_default_memory_pool().set_limit(size=limit_bytes)
-
-# Max trajectories * steps per batched forward pass. Larger batches amortize long-sequence step latency,
-# but PolyNav VRAM accumulates across consecutive calls in one process (1.6e6 OOMs under a 4 GiB cap),
-# so we cap at 6e5 with 2.5 GiB per worker.
-GROUP_STEPS_LIMIT = 600_000
-# In device-summary mode (returning only scalar err2/nees history, ~40 B/traj-step), run whole pool at ~1.5 GiB/worker.
-GROUP_STEPS_LIMIT_SUMMARY = 8_000_000
-WORKER_GIB = {"dense": 2.5, "summary": 1.5}
-
-def _slice(values: dict, rows: slice) -> dict:
-    return {k: v[rows] for k, v in values.items()}
-
-def _chunks(jobs: list[dict]) -> list[list[dict]]:
-    """Group start-sorted contiguous shards into batches with trajectories * steps <= mode limit."""
-    limit = GROUP_STEPS_LIMIT_SUMMARY if jobs and _summary(jobs[0]) else GROUP_STEPS_LIMIT
-    chunks, current, steps = [], [], 0
-    for job in jobs:
-        i = job["identity"]
-        cost = (i["stop"] - i["start"]) * job["pool"]["T"]
-        if current and steps + cost > limit:
-            chunks.append(current)
-            current, steps = [], 0
-        current.append(job)
-        steps += cost
-    if current:
-        chunks.append(current)
-    return chunks
-
-def work_group(jobs: list[dict], threads: int = 4) -> list[dict]:
-    """Process contiguous shards for one (model, pool, arm) inside a single worker.
-
-    For polynav: pending shards are merged up to GROUP_STEPS_LIMIT trajectories*steps into one PolyNav
-    forward pass (trajectories are independent, bit-identical to per-shard forward), then split back;
-    NEES/compression/disk writes run in a thread pool with identical shard identities and contents.
-    """
-    from concurrent.futures import ThreadPoolExecutor
-
-    jobs = sorted(jobs, key=lambda j: j["identity"]["start"])
-    pending = [j for j in jobs if completed(j) is None]
-    done = [completed(j) for j in jobs if completed(j) is not None]
-    if not pending or pending[0]["identity"].get("executor", "torch_cpu") == "torch_cpu":
-        return done + [work(j) for j in pending]
-    chunks = _chunks(pending)
-    out = list(done)
-    with ThreadPoolExecutor(threads) as pool:
-        for chunk in chunks:
-            first = chunk[0]
-            net = _model(json.dumps(first["model"], sort_keys=True))
-            batches = [load_batch(j["pool"], j["identity"]["start"], j["identity"]["stop"])
-                       for j in chunk]
-            merged = dict(batches[0], z=np.concatenate([b["z"] for b in batches]),
-                          x0=np.concatenate([b["x0"] for b in batches]),
-                          truth=np.concatenate([b["truth"] for b in batches]))
-            if "P0_filter" in batches[0]:
-                merged["P0_filter"] = np.concatenate([b["P0_filter"] for b in batches])
-            begin = time.perf_counter()
-            values = _forward(net, merged, first)
-            timing = dict(model_s=time.perf_counter() - begin, chunk_shards=len(chunk),
-                          chunk_rows=len(merged["z"]), polynav=dict(model_adapter.LAST_POLYNAV))
-
-            start, futures = 0, []
-            for job, batch in zip(chunk, batches, strict=True):
-                rows = slice(start, start + len(batch["z"]))
-                start += len(batch["z"])
-                futures.append(pool.submit(_finish_chunk_shard, job, net, batch,
-                                           _slice(values, rows), timing))
-            out.extend(f.result() for f in futures)
-            del values
-            import cupy as cp
-
-            cp.get_default_memory_pool().free_all_blocks()  # Release VRAM between chunks to avoid fragmentation.
-    return out
-
-def _finish_chunk_shard(job: dict, net, batch: dict, values: dict, timing: dict) -> dict:
-    """In worker thread: finalize and write one shard; pass timing explicitly to avoid module-level race conditions."""
-    begin = time.perf_counter()
-    saved, stream = finish_shard(job, net, batch, values)
-    return work(job, (saved, stream, dict(timing, post_s=time.perf_counter() - begin)))
-
-def _evaluate_gpu(output: Path, spec: dict, pending: list[dict], reused: int) -> list[dict]:
-    """GPU executor: multiple spawned workers share one GPU for PolyNav forward passes and CPU post-processing.
-
-    One worker's CPU post-processing (and PolyNav host init) overlaps naturally with another worker's GPU pass;
-    shard identities, metric definitions, and fixed denominators match serial per-shard execution identically.
-    """
-    groups: dict[tuple, list[dict]] = {}
-    for job in pending:
-        i = job["identity"]
-        groups.setdefault((i["model"], i["cell"], i["arm"]), []).append(job)
-    # Work unit = one (model, pool, arm) group (internally batched); schedule largest groups first (LPT).
-    # Do not split a group across workers: PolyNav pays per-(process, cfg) startup pairing overhead on first call
-    # (measured on YH21: splitting into single-shard work items increased wall time from 80 s to 344 s).
-    items = sorted(groups.values(), key=lambda g: -sum(
-        (j["identity"]["stop"] - j["identity"]["start"]) * j["pool"]["T"] for j in g))
-    mode = "summary" if _summary(pending[0]) else "dense"
-    workers, budget = gpu_worker_budget(spec["resources"].get("workers", 16), len(items),
-                                        per_worker_gib=WORKER_GIB[mode])
-    budget["record_mode"] = mode
-    limit = int((budget["per_worker_gib"] - 0.3) * 1024**3)  # Reserve headroom for CUDA context.
-    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-        "NUMEXPR_NUM_THREADS",):
-        os.environ[key] = "1"
-    begin, new = time.monotonic(), []
-    try:
-        with ProcessPoolExecutor(workers, mp_context=get_context("spawn"),
-                                 initializer=_initialize_gpu, initargs=(limit,)) as executor:
-            futures = [executor.submit(work_group, g) for g in items]
-            for future in as_completed(futures):
-                new.extend(future.result())
-                elapsed = time.monotonic() - begin
-                progress = dict(status="running", done=len(new), total=len(pending), reused=reused,
-                    workers=workers, budget=budget, pids=sorted({r["pid"] for r in new}),
-                    elapsed_s=elapsed, items_per_s=len(new) / elapsed,
-                    eta_s=elapsed * (len(pending) - len(new)) / len(new), utc8=stamp(),
-                    executor=pending[0].get("executor_record"))
-                write_json(output / "events/progress.json", progress)
-                print(json.dumps(progress), flush=True)
-        if len(items) > 1 and workers > 1 and len({r["pid"] for r in new}) < 2:
-            raise RuntimeError("Fewer than 2 worker processes observed; check concurrency configuration")
-        write_json(output / "events/eval.json", dict(progress, status="completed"))
-    except BaseException as exc:
-        write_json(output / "events/eval.json",
-                   dict(status="failed", error=repr(exc), utc8=stamp()))
-        raise
-    return new

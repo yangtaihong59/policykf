@@ -131,7 +131,7 @@ python -m policykf datagen --bench B5 --split confirm --check
 ```bash
 pip install -e ".[dev,tune,bayes]"
 
-# 全量测试（含 CUDA 用例；无 GPU、缺 PolyNav/Octave 或外部资产时自动跳过对应项）
+# 全量测试（含 CUDA 用例；无 GPU、缺 Octave 或外部资产时自动跳过对应项）
 pytest -q
 # 仅运行 CPU 子集
 pytest -m "not cuda" -q

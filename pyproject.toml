@@ -55,7 +55,6 @@ testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 xfail_strict = true
 markers = [
-    "polynav: forward parity against PolyNav (skipped automatically if PolyNav is unavailable)",
     "cuda: requires a CUDA GPU (skipped automatically when torch.cuda.is_available() is False)",
 ]
 

@@ -131,7 +131,7 @@ Run all suites from the repository root:
 ```bash
 pip install -e ".[dev,tune,bayes]"
 
-# Full test suite including CUDA tests (skips CUDA automatically on CPU-only hosts, plus PolyNav/Octave/missing assets)
+# Full test suite including CUDA tests (skips CUDA automatically on CPU-only hosts, plus Octave/missing assets)
 pytest -q
 # CPU-only subset
 pytest -m "not cuda" -q

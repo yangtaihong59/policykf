@@ -84,8 +84,7 @@ def acquire(lock_root: Path, card: str, uuid: str, *, min_free_mib: int | None =
     lease = Lease()
     lock_root.mkdir(parents=True, exist_ok=True)
     try:
-        levels = [("polynav-window.lock", fcntl.LOCK_SH), ("gpu-exclusive.lock", fcntl.LOCK_SH),
-            (f"gpu{card}.lock", fcntl.LOCK_EX),]
+        levels = [("gpu-exclusive.lock", fcntl.LOCK_SH), (f"gpu{card}.lock", fcntl.LOCK_EX)]
         for filename, mode in levels:
             h = (lock_root / filename).open("a+b")
             lease.handles.append(h)

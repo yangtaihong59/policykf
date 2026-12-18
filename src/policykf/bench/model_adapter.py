@@ -78,92 +78,12 @@ class _Policy:
         out = intervene(out, feat, self.arm, self.gates, math.log(1e-3), 5.0)
         return out, h2
 
-EXECUTORS = ("torch_cpu", "polynav")
-
-
-def check_executor(executor: str, pool_kind: str | None = None, arm: str | Arm | None = None,
-                   kind: str = "policykf") -> None:
-    """polynav only covers active PolicyKF on unperturbed pools with non-intervening arms; raise instead of falling back."""
-    if executor not in EXECUTORS:
-        raise ValueError(f"Unknown executor {executor!r}; valid choices are {EXECUTORS}")
-    if executor == "torch_cpu":
-        return
-    if kind != "policykf":
-        raise ValueError("polynav executor only supports PolicyKF checkpoints; use torch_cpu for learned baselines")
-    if pool_kind in ("e8", "bias_step"):
-        raise ValueError(f"Pool kind {pool_kind!r} includes push/step interventions unsupported by polynav; use torch_cpu")
-    if arm is not None:
-        a = get_arm(arm) if isinstance(arm, str) else arm
-        if a.intervention or not a.call_network:
-            raise ValueError(f"Arm {a.name!r} uses action intervention unsupported by polynav; use torch_cpu")
-
-
-LAST_POLYNAV: dict = {}  # Diagnostic timings (init/build/kernel/d2h...) from most recent polynav forward pass
-
-
-def _run_polynav(net, batch: dict, arm: Arm) -> dict[str, np.ndarray]:
-    """PolyNav CUDA full forward pass (policykf.accel.pn_step); produces same keys as core.run then runs _metrics."""
-    import os
-
-    from policykf.accel import pn_step
-
-    if batch.get("shift") is not None:
-        raise ValueError("Batch contains EvalPush, unsupported by polynav; use torch_cpu")
-    rec, res = pn_step.run([net], batch["model"], batch["z"], batch["x0"],
-                           P0=batch.get("P0_filter"), influence_cap=arm.influence_cap,
-                           backend="cuda", device=os.environ.get("POLICYKF_PN_DEVICE", "cuda:0"),
-                           fields=("x", "P", "P_rep", "lam", "alpha", "b", "s", "feedback",
-                                   "log_gamma", "guard_changed"))
-    LAST_POLYNAV.clear()
-    LAST_POLYNAV.update({k: v for k, v in res.execution.items()
-                         if k.endswith("_s") and isinstance(v, (int, float))})
-    result = {key: rec[field] for key, field in dict(x="x", P="P", P_rep="P_rep", lambda_act="lam",
-              alpha="alpha", b="b", s="s", feedback="feedback").items()}
-    result["gamma"] = np.exp(rec["log_gamma"])
-    result["guard_trigger"] = np.asarray(rec["guard_changed"], dtype=bool)
-    return _metrics(result, batch)
-
-
-def run_summary(model: Any, batch: dict, arm: str | Arm) -> dict[str, np.ndarray]:
-    """polynav summary forward pass: computes err2/NEES and reduces guardrail/non-finite counts on device, returning shard arrays only.
-
-    Returns the same shard keys as _metrics (err2_pos/finite/trigger_steps/channel_hits) plus
-    nees [n, T, 4], matching _metrics and metrics.consistency_arrays.
-    """
-    import os
-
-    from policykf.accel import pn_step
-
-    arm = get_arm(arm) if isinstance(arm, str) else arm
-    check_executor("polynav", arm=arm,
-                   kind="baseline" if isinstance(model, _LearnedModel) else "policykf")
-    if batch.get("shift") is not None:
-        raise ValueError("Batch contains EvalPush, unsupported by polynav; use torch_cpu")
-    values, res = pn_step.run_summary([model], batch["model"], batch["z"], batch["x0"],
-                                      batch["truth"], P0=batch.get("P0_filter"),
-                                      influence_cap=arm.influence_cap,
-                                      device=os.environ.get("POLICYKF_PN_DEVICE", "cuda:0"))
-    LAST_POLYNAV.clear()
-    LAST_POLYNAV.update({k: v for k, v in res.execution.items()
-                         if k.endswith("_s") and isinstance(v, (int, float))})
-    return values
-
-
-def run(model: Any, batch: dict, arm: str | Arm, executor: str = "torch_cpu"
-        ) -> dict[str, np.ndarray]:
-    """Return per-step x/P/P_rep, effective lam/alpha/b/s/gamma, feedback, and triggers without writing artifacts.
-
-    executor="torch_cpu" (default) uses core.run; "polynav" uses PolyNav CUDA forward pass, restricted to
-    active PolicyKF on unperturbed pools with plain/c100_fb arms (all other combinations raise).
-    """
+def run(model: Any, batch: dict, arm: str | Arm) -> dict[str, np.ndarray]:
+    """Return per-step x/P/P_rep, effective lam/alpha/b/s/gamma, feedback, and triggers without writing artifacts."""
     from policykf.core.run import EvalPush, RunConfig
     from policykf.core.run import run as core_run
 
     arm = get_arm(arm) if isinstance(arm, str) else arm
-    check_executor(executor, arm=arm,
-                   kind="baseline" if isinstance(model, _LearnedModel) else "policykf")
-    if executor == "polynav":
-        return _run_polynav(model, batch, arm)
     if isinstance(model, _LearnedModel):
         if arm.name != "plain":
             raise ValueError("Learned baselines only support the 'plain' arm; PolicyKF guardrails/actions do not apply")

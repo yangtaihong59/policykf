@@ -21,7 +21,7 @@ def test_gpu_gate_threshold_and_compute_process(fake_plan, monkeypatch):
     monkeypatch.setenv("PATH", p["controller_env"]["PATH"])
     root = Path(p["connection"]["lock_root"])
     held = lease.acquire(root, "0", "GPU-fake-0")
-    assert held is not None and len(held.fds) == 3
+    assert held is not None and len(held.fds) == 2
     assert held.observation["memory_mib"] == 1024
     held.close()
     for state in [dict(memory=1025), dict(memory=0, busy=[0])]:
@@ -89,7 +89,7 @@ def test_authorized_local_external_memory_gate_preserves_lock_and_floor(fake_pla
         load(path)
 
 
-@pytest.mark.parametrize("filename", ["polynav-window.lock", "gpu-exclusive.lock", "gpu0.lock"])
+@pytest.mark.parametrize("filename", ["gpu-exclusive.lock", "gpu0.lock"])
 def test_each_lock_layer_busy_without_probe(tmp_path, filename, monkeypatch):
     def forbidden(*_):
         raise AssertionError("busy flock must not probe GPU")

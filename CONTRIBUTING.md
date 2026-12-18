@@ -19,7 +19,7 @@ Run all checks from the repository root before opening a pull request:
 # Lint and formatting
 ruff check .
 
-# CPU test suite (skips CUDA, PolyNav, and missing release assets automatically)
+# CPU test suite (skips CUDA and missing release assets automatically)
 pytest -m "not cuda" -q
 
 # Standalone C99 library build and parity suite
