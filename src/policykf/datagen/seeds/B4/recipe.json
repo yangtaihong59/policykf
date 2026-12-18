@@ -1,0 +1,128 @@
+{
+ "schema": "policykf.datagen.recipe.v1",
+ "bench": "B4",
+ "internal_id": "YH09",
+ "kind": "octave_script",
+ "generator_file": "generator.m",
+ "generator_sha256": "1d5963dfc940e23c26c0ae1893d393b3695223ba4683c36000ac330f1fd62b0f",
+ "reference_engine": "Octave 10.3.0",
+ "author_files": {
+  "entry": {
+   "name": "main.m",
+   "sha256": "0084f05de79b8782be297507e98f8aa9d53c72c2fb297056c4431e051674f26b",
+   "encoding": "utf-8-sig",
+   "source_hint": "RSTKF Matlab Code/main.m"
+  }
+ },
+ "author_dir_helpers": [
+  {
+   "name": "apivbkf.m",
+   "sha256": "a0d15e9e24e21c23bfd5043dacc082961f3781e7b9fd67a3c93ae0276e9eed95"
+  },
+  {
+   "name": "ivbkf.m",
+   "sha256": "67630e1376e17ef8a60fe21ade8a6b3dfa2a57008d6cb6392f6d90fb068fd470"
+  },
+  {
+   "name": "kf.m",
+   "sha256": "9d32e0a3bc604f6858ce3661f60658948bb9e42e91fe86474879c19ae9bbb622"
+  },
+  {
+   "name": "main.m",
+   "sha256": "0084f05de79b8782be297507e98f8aa9d53c72c2fb297056c4431e051674f26b"
+  },
+  {
+   "name": "utchol.m",
+   "sha256": "1003aebe27f501c9c5054b9ecdf5039ab0d2036179504a2c5b635cbb1f5d6941"
+  }
+ ],
+ "ops": [
+  [
+   "author",
+   "entry",
+   8,
+   32
+  ],
+  [
+   "author",
+   "entry",
+   39,
+   44
+  ],
+  [
+   "text",
+   "lh_F=F; lh_H=H; lh_P0=P; lh_x0=x; lh_x0_hat=xf;"
+  ],
+  [
+   "text",
+   "lh_Q0=Q0;"
+  ],
+  [
+   "text",
+   "lh_R0=R0; lh_truth=zeros(4,ts+1); lh_truth(:,1)=x; lh_z=zeros(2,ts);"
+  ],
+  [
+   "text",
+   "for t=1:ts"
+  ],
+  [
+   "author",
+   "entry",
+   63,
+   85
+  ],
+  [
+   "text",
+   "lh_truth(:,t+1)=x; lh_z(:,t)=z;"
+  ],
+  [
+   "text",
+   "end"
+  ],
+  [
+   "text",
+   ""
+  ]
+ ],
+ "statistics": {
+  "package": "statistics",
+  "version": "1.7.7",
+  "subdir": "inst/dist_fun"
+ },
+ "splits": {
+  "dev": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 314159000,
+    "home_no": 9,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  },
+  "confirm": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 814238000,
+    "home_no": 9,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  }
+ },
+ "asset": {
+  "dev": "pool-B4-native",
+  "confirm": "pool-confirm-B4-native"
+ }
+}

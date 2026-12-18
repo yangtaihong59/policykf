@@ -1,0 +1,36 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Node / web build staging
+node_modules/
+_site/
+
+# Local run outputs, data, and checkpoints
+outputs/
+*.pt
+*.pkl
+c/build/
+
+# MCU local device configs (serial numbers / UIDs / ports) and build/capture outputs
+firmware/**/device.json
+firmware/**/results/
+firmware/**/backups/
+firmware/**/mac-kit*/
+firmware/**/*.tar.gz
+firmware/**/*.bin
+firmware/**/*.hex
+firmware/**/*.elf
+c/bench/pc_timing/results/
+
+# Keep static web-demo weight binaries tracked
+!web/weights/*.bin

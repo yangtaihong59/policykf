@@ -1,0 +1,21 @@
+schema_version: 1
+name: cost-speed-nuvoikf-b4
+spaces: experiments/tuning/full-speed.yaml
+methods:
+- NUV-OIKF@B4
+pools:
+  tuning:
+    registry: B4
+  evaluation:
+    registry: B4
+tune:
+  mode: grid
+  seed: 2026111900
+  bootstrap_seed: 2026111901
+  max_trials: 1
+  fidelities:
+  - 8
+  workers: 8
+  batch: 1
+  candidates:
+  - I: 9

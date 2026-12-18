@@ -1,0 +1,19 @@
+# Configuration Registries and Experiments
+
+All commands are run from the repository root and reference paths under `configs/`.
+
+| Path | Role |
+|---|---|
+| `models.yaml` | Checkpoint registry (paths resolve under `$POLICYKF_ASSETS`) |
+| `pools.yaml` | Data pool summary registry and forbidden-path guard rules |
+| `baselines.yaml` | Baseline reference registry (summaries and stored error arrays) |
+| `pool54.yaml` | Frozen hyperparameter specification for the 54 classic/VB/model-based baselines, B1–B8 home comparators, and temporal/OOF-A grids (`policykf baselines`) |
+| `manifests/baselines.manifest.json` | Detailed per-baseline digests and asset paths |
+| `l96-pools.sha256` | SHA-256 reference digests for Lorenz-96 40D pools |
+| `recipes/*.yaml` | Training and fine-tuning recipes (`policykf train --recipe ...`) |
+| `experiments/paper/*.yaml` | Paper evaluation and regression experiment specs |
+| `experiments/tuning/*.yaml` | Baseline tuning search spaces and experiment specs |
+| `hosts.example.yaml` | Template for remote execution hosts |
+
+The full per-file pool manifest (`pools.manifest.json`, ~39 MB) is distributed as
+a release asset (`python tools/fetch_assets.py --dest $POLICYKF_ASSETS --groups manifests`).

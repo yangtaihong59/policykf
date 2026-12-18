@@ -1,0 +1,753 @@
+{
+  "format": "policykf-web-weights-v1",
+  "note": "Original PyTorch checkpoint weights are stored in float32; saved as little-endian float32 and losslessly promoted to Float64Array in the browser",
+  "models": {
+    "w16": {
+      "id": "w16",
+      "label": "W16-L2 push03",
+      "note": "6400 updates; seed 2026311101",
+      "file": "w16.bin",
+      "dtype": "float32",
+      "endian": "little",
+      "bytes": 20584,
+      "sha256": "bf470bd4121df7155b9dcbde0517739d0b5adfb40965e09303ce33f605c40cff",
+      "n_params": 5146,
+      "checkpoint_sha256": "f34462435c36651256e4aa2787085e798986d21a2396f96934c0d296c5953beb",
+      "state_dict_sha256": "a7ce28acac4a95b41c3b5a6439126e2696a2c3876f0b18d7433be1e7b35c01c0",
+      "r_train": 100.0,
+      "ev_threshold": 9.21034037197618,
+      "config": {
+        "d_feat": 23,
+        "nz": 2,
+        "n_alpha": 2,
+        "lam_min": 0.001,
+        "alpha_max": 1000.0,
+        "shift_c": 5.0,
+        "heads": [
+          "lam",
+          "alpha",
+          "db",
+          "s",
+          "cal"
+        ],
+        "evidence": true,
+        "alpha_floor_one": true,
+        "dz_mode": "compensated",
+        "hidden": 16,
+        "cal_hidden": 32,
+        "feature_p_ref_diag": [
+          10000.0,
+          10000.0,
+          100.0,
+          100.0
+        ],
+        "loss_mse_reference": 100.0,
+        "bias_clip": 50.0,
+        "gru_layers": 2,
+        "gru_residual_ln": true
+      },
+      "tensors": [
+        {
+          "name": "gru.weight_ih",
+          "shape": [
+            48,
+            23
+          ],
+          "offset": 0,
+          "size": 1104
+        },
+        {
+          "name": "gru.weight_hh",
+          "shape": [
+            48,
+            16
+          ],
+          "offset": 1104,
+          "size": 768
+        },
+        {
+          "name": "gru.bias_ih",
+          "shape": [
+            48
+          ],
+          "offset": 1872,
+          "size": 48
+        },
+        {
+          "name": "gru.bias_hh",
+          "shape": [
+            48
+          ],
+          "offset": 1920,
+          "size": 48
+        },
+        {
+          "name": "gru_stack.0.weight_ih",
+          "shape": [
+            48,
+            16
+          ],
+          "offset": 1968,
+          "size": 768
+        },
+        {
+          "name": "gru_stack.0.weight_hh",
+          "shape": [
+            48,
+            16
+          ],
+          "offset": 2736,
+          "size": 768
+        },
+        {
+          "name": "gru_stack.0.bias_ih",
+          "shape": [
+            48
+          ],
+          "offset": 3504,
+          "size": 48
+        },
+        {
+          "name": "gru_stack.0.bias_hh",
+          "shape": [
+            48
+          ],
+          "offset": 3552,
+          "size": 48
+        },
+        {
+          "name": "gru_stack_ln.0.weight",
+          "shape": [
+            16
+          ],
+          "offset": 3600,
+          "size": 16
+        },
+        {
+          "name": "gru_stack_ln.0.bias",
+          "shape": [
+            16
+          ],
+          "offset": 3616,
+          "size": 16
+        },
+        {
+          "name": "gru_out_ln.weight",
+          "shape": [
+            16
+          ],
+          "offset": 3632,
+          "size": 16
+        },
+        {
+          "name": "gru_out_ln.bias",
+          "shape": [
+            16
+          ],
+          "offset": 3648,
+          "size": 16
+        },
+        {
+          "name": "head_lam.weight",
+          "shape": [
+            2,
+            16
+          ],
+          "offset": 3664,
+          "size": 32
+        },
+        {
+          "name": "head_lam.bias",
+          "shape": [
+            2
+          ],
+          "offset": 3696,
+          "size": 2
+        },
+        {
+          "name": "head_alpha.weight",
+          "shape": [
+            2,
+            16
+          ],
+          "offset": 3698,
+          "size": 32
+        },
+        {
+          "name": "head_alpha.bias",
+          "shape": [
+            2
+          ],
+          "offset": 3730,
+          "size": 2
+        },
+        {
+          "name": "head_db.weight",
+          "shape": [
+            2,
+            16
+          ],
+          "offset": 3732,
+          "size": 32
+        },
+        {
+          "name": "head_db.bias",
+          "shape": [
+            2
+          ],
+          "offset": 3764,
+          "size": 2
+        },
+        {
+          "name": "head_s.weight",
+          "shape": [
+            2,
+            16
+          ],
+          "offset": 3766,
+          "size": 32
+        },
+        {
+          "name": "head_s.bias",
+          "shape": [
+            2
+          ],
+          "offset": 3798,
+          "size": 2
+        },
+        {
+          "name": "cal_mlp.0.weight",
+          "shape": [
+            32,
+            39
+          ],
+          "offset": 3800,
+          "size": 1248
+        },
+        {
+          "name": "cal_mlp.0.bias",
+          "shape": [
+            32
+          ],
+          "offset": 5048,
+          "size": 32
+        },
+        {
+          "name": "head_cal.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 5080,
+          "size": 64
+        },
+        {
+          "name": "head_cal.bias",
+          "shape": [
+            2
+          ],
+          "offset": 5144,
+          "size": 2
+        }
+      ]
+    },
+    "w32": {
+      "id": "w32",
+      "label": "W32-L2 push03",
+      "note": "6400 updates; seed 2026311101",
+      "file": "w32.bin",
+      "dtype": "float32",
+      "endian": "little",
+      "bytes": 56232,
+      "sha256": "1aca4723686a407535670898c2e5a1f7813e37bf17f344c59e2ab67b51ba5616",
+      "n_params": 14058,
+      "checkpoint_sha256": "9319d0b9ce3b5945f2f2a4bb2e22108f1c691bcfc5a55cb78386591f04f4aad7",
+      "state_dict_sha256": "f7dd182794b8bae7d7c59e3858a32874fd16dd2f995151a0e710b7267d5cc30b",
+      "r_train": 100.0,
+      "ev_threshold": 9.21034037197618,
+      "config": {
+        "d_feat": 23,
+        "nz": 2,
+        "n_alpha": 2,
+        "lam_min": 0.001,
+        "alpha_max": 1000.0,
+        "shift_c": 5.0,
+        "heads": [
+          "lam",
+          "alpha",
+          "db",
+          "s",
+          "cal"
+        ],
+        "evidence": true,
+        "alpha_floor_one": true,
+        "dz_mode": "compensated",
+        "hidden": 32,
+        "cal_hidden": 32,
+        "feature_p_ref_diag": [
+          10000.0,
+          10000.0,
+          100.0,
+          100.0
+        ],
+        "loss_mse_reference": 100.0,
+        "bias_clip": 50.0,
+        "gru_layers": 2,
+        "gru_residual_ln": true
+      },
+      "tensors": [
+        {
+          "name": "gru.weight_ih",
+          "shape": [
+            96,
+            23
+          ],
+          "offset": 0,
+          "size": 2208
+        },
+        {
+          "name": "gru.weight_hh",
+          "shape": [
+            96,
+            32
+          ],
+          "offset": 2208,
+          "size": 3072
+        },
+        {
+          "name": "gru.bias_ih",
+          "shape": [
+            96
+          ],
+          "offset": 5280,
+          "size": 96
+        },
+        {
+          "name": "gru.bias_hh",
+          "shape": [
+            96
+          ],
+          "offset": 5376,
+          "size": 96
+        },
+        {
+          "name": "gru_stack.0.weight_ih",
+          "shape": [
+            96,
+            32
+          ],
+          "offset": 5472,
+          "size": 3072
+        },
+        {
+          "name": "gru_stack.0.weight_hh",
+          "shape": [
+            96,
+            32
+          ],
+          "offset": 8544,
+          "size": 3072
+        },
+        {
+          "name": "gru_stack.0.bias_ih",
+          "shape": [
+            96
+          ],
+          "offset": 11616,
+          "size": 96
+        },
+        {
+          "name": "gru_stack.0.bias_hh",
+          "shape": [
+            96
+          ],
+          "offset": 11712,
+          "size": 96
+        },
+        {
+          "name": "gru_stack_ln.0.weight",
+          "shape": [
+            32
+          ],
+          "offset": 11808,
+          "size": 32
+        },
+        {
+          "name": "gru_stack_ln.0.bias",
+          "shape": [
+            32
+          ],
+          "offset": 11840,
+          "size": 32
+        },
+        {
+          "name": "gru_out_ln.weight",
+          "shape": [
+            32
+          ],
+          "offset": 11872,
+          "size": 32
+        },
+        {
+          "name": "gru_out_ln.bias",
+          "shape": [
+            32
+          ],
+          "offset": 11904,
+          "size": 32
+        },
+        {
+          "name": "head_lam.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 11936,
+          "size": 64
+        },
+        {
+          "name": "head_lam.bias",
+          "shape": [
+            2
+          ],
+          "offset": 12000,
+          "size": 2
+        },
+        {
+          "name": "head_alpha.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 12002,
+          "size": 64
+        },
+        {
+          "name": "head_alpha.bias",
+          "shape": [
+            2
+          ],
+          "offset": 12066,
+          "size": 2
+        },
+        {
+          "name": "head_db.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 12068,
+          "size": 64
+        },
+        {
+          "name": "head_db.bias",
+          "shape": [
+            2
+          ],
+          "offset": 12132,
+          "size": 2
+        },
+        {
+          "name": "head_s.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 12134,
+          "size": 64
+        },
+        {
+          "name": "head_s.bias",
+          "shape": [
+            2
+          ],
+          "offset": 12198,
+          "size": 2
+        },
+        {
+          "name": "cal_mlp.0.weight",
+          "shape": [
+            32,
+            55
+          ],
+          "offset": 12200,
+          "size": 1760
+        },
+        {
+          "name": "cal_mlp.0.bias",
+          "shape": [
+            32
+          ],
+          "offset": 13960,
+          "size": 32
+        },
+        {
+          "name": "head_cal.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 13992,
+          "size": 64
+        },
+        {
+          "name": "head_cal.bias",
+          "shape": [
+            2
+          ],
+          "offset": 14056,
+          "size": 2
+        }
+      ]
+    },
+    "w64": {
+      "id": "w64",
+      "label": "W64-L2 push03",
+      "note": "6400 updates; seed 2026311101",
+      "file": "w64.bin",
+      "dtype": "float32",
+      "endian": "little",
+      "bytes": 182824,
+      "sha256": "f184c29a9a9e298dc4ddefa2a90457042b2addb7ba3594b4aa9e0e3266b047a4",
+      "n_params": 45706,
+      "checkpoint_sha256": "0662d8c810f140bd8e69a2980b4d6857b70ce6a6bc0550117fdc535ba64ec871",
+      "state_dict_sha256": "e0fac9e432c30f546f0823bd74ecc96ca8c759fb9d8bc60a5db702f76098238a",
+      "r_train": 100.0,
+      "ev_threshold": 9.21034037197618,
+      "config": {
+        "d_feat": 23,
+        "nz": 2,
+        "n_alpha": 2,
+        "lam_min": 0.001,
+        "alpha_max": 1000.0,
+        "shift_c": 5.0,
+        "heads": [
+          "lam",
+          "alpha",
+          "db",
+          "s",
+          "cal"
+        ],
+        "evidence": true,
+        "alpha_floor_one": true,
+        "dz_mode": "compensated",
+        "hidden": 64,
+        "cal_hidden": 32,
+        "feature_p_ref_diag": [
+          10000.0,
+          10000.0,
+          100.0,
+          100.0
+        ],
+        "loss_mse_reference": 100.0,
+        "bias_clip": 50.0,
+        "gru_layers": 2,
+        "gru_residual_ln": true
+      },
+      "tensors": [
+        {
+          "name": "gru.weight_ih",
+          "shape": [
+            192,
+            23
+          ],
+          "offset": 0,
+          "size": 4416
+        },
+        {
+          "name": "gru.weight_hh",
+          "shape": [
+            192,
+            64
+          ],
+          "offset": 4416,
+          "size": 12288
+        },
+        {
+          "name": "gru.bias_ih",
+          "shape": [
+            192
+          ],
+          "offset": 16704,
+          "size": 192
+        },
+        {
+          "name": "gru.bias_hh",
+          "shape": [
+            192
+          ],
+          "offset": 16896,
+          "size": 192
+        },
+        {
+          "name": "gru_stack.0.weight_ih",
+          "shape": [
+            192,
+            64
+          ],
+          "offset": 17088,
+          "size": 12288
+        },
+        {
+          "name": "gru_stack.0.weight_hh",
+          "shape": [
+            192,
+            64
+          ],
+          "offset": 29376,
+          "size": 12288
+        },
+        {
+          "name": "gru_stack.0.bias_ih",
+          "shape": [
+            192
+          ],
+          "offset": 41664,
+          "size": 192
+        },
+        {
+          "name": "gru_stack.0.bias_hh",
+          "shape": [
+            192
+          ],
+          "offset": 41856,
+          "size": 192
+        },
+        {
+          "name": "gru_stack_ln.0.weight",
+          "shape": [
+            64
+          ],
+          "offset": 42048,
+          "size": 64
+        },
+        {
+          "name": "gru_stack_ln.0.bias",
+          "shape": [
+            64
+          ],
+          "offset": 42112,
+          "size": 64
+        },
+        {
+          "name": "gru_out_ln.weight",
+          "shape": [
+            64
+          ],
+          "offset": 42176,
+          "size": 64
+        },
+        {
+          "name": "gru_out_ln.bias",
+          "shape": [
+            64
+          ],
+          "offset": 42240,
+          "size": 64
+        },
+        {
+          "name": "head_lam.weight",
+          "shape": [
+            2,
+            64
+          ],
+          "offset": 42304,
+          "size": 128
+        },
+        {
+          "name": "head_lam.bias",
+          "shape": [
+            2
+          ],
+          "offset": 42432,
+          "size": 2
+        },
+        {
+          "name": "head_alpha.weight",
+          "shape": [
+            2,
+            64
+          ],
+          "offset": 42434,
+          "size": 128
+        },
+        {
+          "name": "head_alpha.bias",
+          "shape": [
+            2
+          ],
+          "offset": 42562,
+          "size": 2
+        },
+        {
+          "name": "head_db.weight",
+          "shape": [
+            2,
+            64
+          ],
+          "offset": 42564,
+          "size": 128
+        },
+        {
+          "name": "head_db.bias",
+          "shape": [
+            2
+          ],
+          "offset": 42692,
+          "size": 2
+        },
+        {
+          "name": "head_s.weight",
+          "shape": [
+            2,
+            64
+          ],
+          "offset": 42694,
+          "size": 128
+        },
+        {
+          "name": "head_s.bias",
+          "shape": [
+            2
+          ],
+          "offset": 42822,
+          "size": 2
+        },
+        {
+          "name": "cal_mlp.0.weight",
+          "shape": [
+            32,
+            87
+          ],
+          "offset": 42824,
+          "size": 2784
+        },
+        {
+          "name": "cal_mlp.0.bias",
+          "shape": [
+            32
+          ],
+          "offset": 45608,
+          "size": 32
+        },
+        {
+          "name": "head_cal.weight",
+          "shape": [
+            2,
+            32
+          ],
+          "offset": 45640,
+          "size": 64
+        },
+        {
+          "name": "head_cal.bias",
+          "shape": [
+            2
+          ],
+          "offset": 45704,
+          "size": 2
+        }
+      ]
+    }
+  }
+}

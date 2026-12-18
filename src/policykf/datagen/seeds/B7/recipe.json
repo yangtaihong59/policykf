@@ -1,0 +1,132 @@
+{
+ "schema": "policykf.datagen.recipe.v1",
+ "bench": "B7",
+ "internal_id": "YH12",
+ "kind": "octave_script",
+ "generator_file": "generator.m",
+ "generator_sha256": "ad36b4a775cecd9b61fe689a55dca71460d39573423a4f33e4ed792e8f36be6b",
+ "reference_engine": "Octave 10.3.0",
+ "author_files": {
+  "entry": {
+   "name": "main2.m",
+   "sha256": "661d311b40184e5e5c223eefac3ce0314d47340a811434cd8c3fd8ff1925b70a",
+   "encoding": "utf-8-sig",
+   "source_hint": "Demo code for the paper ''A Novel Heavy-Tailed Mixture Distribution Based Robust Kalman Filter for Cooperative Localization''/main2.m"
+  }
+ },
+ "author_dir_helpers": [
+  {
+   "name": "apivbstf.m",
+   "sha256": "160e9958b34f1a4ac9520d5f54f83626c346285d7fad67a6bb2628911aab49a8"
+  },
+  {
+   "name": "aprwvivbkf.m",
+   "sha256": "2d3893447a217217da794d76d2c26636e8ded3e316cb1bb8a0fc8b2a4995cc91"
+  },
+  {
+   "name": "ivbkf.m",
+   "sha256": "67630e1376e17ef8a60fe21ade8a6b3dfa2a57008d6cb6392f6d90fb068fd470"
+  },
+  {
+   "name": "kf.m",
+   "sha256": "bb07f4aa95191f2f2453c99dbbff3c1db3f2d0d0ab55a572a0c3057360023ecb"
+  },
+  {
+   "name": "main2.m",
+   "sha256": "661d311b40184e5e5c223eefac3ce0314d47340a811434cd8c3fd8ff1925b70a"
+  },
+  {
+   "name": "utchol.m",
+   "sha256": "1003aebe27f501c9c5054b9ecdf5039ab0d2036179504a2c5b635cbb1f5d6941"
+  }
+ ],
+ "ops": [
+  [
+   "author",
+   "entry",
+   17,
+   49
+  ],
+  [
+   "author",
+   "entry",
+   56,
+   61
+  ],
+  [
+   "text",
+   "lh_F=F; lh_H=H; lh_P0=P; lh_x0=x; lh_x0_hat=xf;"
+  ],
+  [
+   "text",
+   "lh_Q0=Q1;"
+  ],
+  [
+   "text",
+   "lh_R0=R1; lh_truth=zeros(4,ts+1); lh_truth(:,1)=x; lh_z=zeros(2,ts);"
+  ],
+  [
+   "text",
+   "for t=1:ts"
+  ],
+  [
+   "author",
+   "entry",
+   92,
+   129
+  ],
+  [
+   "text",
+   "lh_truth(:,t+1)=x; lh_z(:,t)=z;"
+  ],
+  [
+   "text",
+   "end"
+  ],
+  [
+   "text",
+   ""
+  ]
+ ],
+ "statistics": {
+  "package": "statistics",
+  "version": "1.7.7",
+  "subdir": "inst/dist_fun"
+ },
+ "splits": {
+  "dev": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 314159000,
+    "home_no": 12,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  },
+  "confirm": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 814238000,
+    "home_no": 12,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  }
+ },
+ "asset": {
+  "dev": "pool-B7-native",
+  "confirm": "pool-confirm-B7-native"
+ }
+}

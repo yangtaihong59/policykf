@@ -1,0 +1,59 @@
+# Pool fine-tuning recipe on B1-tune1000 (same network/loss as push03).
+schema: policykf.recipe.v1
+name: finetune-pool
+compile: fused-kf
+model:
+  q: 0.5
+  r: 100.0
+  T: 1.0
+device: auto
+init:
+  checkpoint: null
+  sha256: null
+output:
+  holdout_errors: summary
+net:
+  hidden: 64
+  layers: 2
+  cal_hidden: 32
+  bias_clip: 50.0
+  feature_p_ref_diag:
+  - 10000.0
+  - 10000.0
+  - 100.0
+  - 100.0
+  loss_mse_reference: 100.0
+  symgate: false
+  actuator_mask: null
+data:
+  source: pool
+  pool: B1-tune1000
+  split_seed: 2026111901
+  train_count: 800
+  holdout_count: 200
+  T: pool
+  batch: 200
+  steps_per_epoch: 4
+  push_prob: 0.0
+  bias_step_prob: 0.0
+optim:
+  epochs: 500
+  lr: 0.0003
+  weight_decay: 0.01
+  clip: 1.0
+  truncate: 100
+  microbatch: 0
+early_stop:
+  metric: armse_m
+  arm: c100_fb
+  patience: 20
+  min_delta: 0.0
+loss:
+  nll: robust
+  w_mse: 1.0
+  w_label: 0.5
+  w_reg: 0.1
+  w_scale: 0.5
+  w_cal: 1.0
+  push_label_mask: 20
+  cal_exclude_families: []

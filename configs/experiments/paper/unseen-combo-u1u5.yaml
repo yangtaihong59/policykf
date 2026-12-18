@@ -1,0 +1,43 @@
+schema_version: 1
+name: oofu-push03
+models:
+- W16-L2-resln-push03-2026311101
+- W16-L2-resln-push03-2026311201
+- W16-L2-resln-push03-2026311301
+- W16-L2-resln-push03-2026311401
+- W16-L2-resln-push03-2026311501
+- W32-L2-resln-push03-2026311101
+- W32-L2-resln-push03-2026311201
+- W32-L2-resln-push03-2026311301
+- W32-L2-resln-push03-2026311401
+- W32-L2-resln-push03-2026311501
+- W64-L2-resln-push03-2026311101
+- W64-L2-resln-push03-2026311201
+- W64-L2-resln-push03-2026311301
+- W64-L2-resln-push03-2026311401
+- W64-L2-resln-push03-2026311501
+pools:
+- OOFU-U1_seq_t_corr_turn_T200
+- OOFU-U1_seq_t_corr_turn_T1000
+- OOFU-U2_seq_f13_range_t_T200
+- OOFU-U2_seq_f13_range_t_T1000
+- OOFU-U3_sim_turn_f6_T200
+- OOFU-U3_sim_turn_f6_T1000
+- OOFU-U4_sim_corr_range_T200
+- OOFU-U4_sim_corr_range_T1000
+- OOFU-U5_sim_f13_f7_T200
+- OOFU-U5_sim_f13_f7_T1000
+arms:
+- c100_fb
+compare: {}
+stats:
+  bootstrap: false
+criteria:
+  reference: paired_same_seed
+resources:
+  workers: 24
+  shard_size: 64
+  device: cpu
+  retain_steps: false
+  consistency: true
+output_root: ${POLICYKF_U18_ROOT}/derived/preview

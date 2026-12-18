@@ -1,0 +1,1212 @@
+schema_version: 1
+forbidden:
+- label: OOF-B
+  pattern: (?:oof[-_]b|/data_b(?:/|$)|/results_b(?:/|$))
+- label: test64
+  pattern: test64
+- label: confirmation-pool
+  pattern: /(?:confirm|confirm_sealed|confirmation)(?:/|$)
+- label: temporal-non-dev
+  pattern: /temporal_confirm_[^/]+(?:/(?!dev(?:/|$))|$)
+provenance:
+  description: Static pool summary registry; full per-file SHA-256 records live in the release manifest asset.
+  manifest_asset: pools.manifest.json
+  manifest_sha256: 9f4638b3822bbf0caa39be712be34c34b4ecdd296f77c7ddaa3c6d779a233cbc
+manifest: manifests/pools.manifest.json
+pools:
+  B1-tune-reserve-B:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-B
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-C:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-C
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-D:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-D
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-E:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-E
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-F:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-F
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-G:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-G
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-H:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-H
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-I:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-I
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune-reserve-J:
+    kind: tune-reserve
+    format: native
+    cell: B1-tune-reserve-J
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1-tune1000:
+    kind: tune
+    format: native
+    cell: B1-tune1000
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B1:
+    kind: native
+    cell: B1
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B2:
+    kind: native
+    cell: B2
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3:
+    kind: native
+    cell: B3
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B4:
+    kind: native
+    cell: B4
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B5:
+    kind: native
+    cell: B5
+    n: 1000
+    T: 5000
+    P0:
+      source: P0
+  B6:
+    kind: native
+    cell: B6
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B7:
+    kind: native
+    cell: B7
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B8:
+    kind: native
+    cell: B8
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  F1-T10000:
+    kind: long
+    cell: F1-T10000
+    n: 64
+    T: 10000
+    P0:
+      source: P0
+  F1-T100000:
+    kind: long
+    cell: F1-T100000
+    n: 64
+    T: 100000
+    P0:
+      source: P0
+  F2-T10000:
+    kind: long
+    cell: F2-T10000
+    n: 64
+    T: 10000
+    P0:
+      source: P0
+  F2-T100000:
+    kind: long
+    cell: F2-T100000
+    n: 64
+    T: 100000
+    P0:
+      source: P0
+  F11-T10000:
+    kind: long
+    cell: F11-T10000
+    n: 64
+    T: 10000
+    P0:
+      source: P0
+  F11-T100000:
+    kind: long
+    cell: F11-T100000
+    n: 64
+    T: 100000
+    P0:
+      source: P0
+  F13-T10000:
+    kind: long
+    cell: F13-T10000
+    n: 64
+    T: 10000
+    P0:
+      source: P0
+  F13-T100000:
+    kind: long
+    cell: F13-T100000
+    n: 64
+    T: 100000
+    P0:
+      source: P0
+  temporal-C1a_meas_d20_k1000_T200:
+    kind: temporal_dev
+    cell: temporal-C1a_meas_d20_k1000_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C1a_meas_d20_k1000_T1000:
+    kind: temporal_dev
+    cell: temporal-C1a_meas_d20_k1000_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C1b_meas_d5_k100_T200:
+    kind: temporal_dev
+    cell: temporal-C1b_meas_d5_k100_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C1b_meas_d5_k100_T1000:
+    kind: temporal_dev
+    cell: temporal-C1b_meas_d5_k100_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C1c_proc_d20_k1000_T200:
+    kind: temporal_dev
+    cell: temporal-C1c_proc_d20_k1000_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C1c_proc_d20_k1000_T1000:
+    kind: temporal_dev
+    cell: temporal-C1c_proc_d20_k1000_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C1d_both_d5_k1000_T200:
+    kind: temporal_dev
+    cell: temporal-C1d_both_d5_k1000_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C1d_both_d5_k1000_T1000:
+    kind: temporal_dev
+    cell: temporal-C1d_both_d5_k1000_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C2a_ar05_T200:
+    kind: temporal_dev
+    cell: temporal-C2a_ar05_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C2a_ar05_T1000:
+    kind: temporal_dev
+    cell: temporal-C2a_ar05_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C2b_ar08_T200:
+    kind: temporal_dev
+    cell: temporal-C2b_ar08_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C2b_ar08_T1000:
+    kind: temporal_dev
+    cell: temporal-C2b_ar08_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C2c_ar05_out_T200:
+    kind: temporal_dev
+    cell: temporal-C2c_ar05_out_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C2c_ar05_out_T1000:
+    kind: temporal_dev
+    cell: temporal-C2c_ar05_out_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C3a_cos_T200:
+    kind: temporal_dev
+    cell: temporal-C3a_cos_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C3a_cos_T1000:
+    kind: temporal_dev
+    cell: temporal-C3a_cos_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C3b_async_step_T200:
+    kind: temporal_dev
+    cell: temporal-C3b_async_step_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C3b_async_step_T1000:
+    kind: temporal_dev
+    cell: temporal-C3b_async_step_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  temporal-C3c_wide_cos_T200:
+    kind: temporal_dev
+    cell: temporal-C3c_wide_cos_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  temporal-C3c_wide_cos_T1000:
+    kind: temporal_dev
+    cell: temporal-C3c_wide_cos_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O1a_t_meas_nu3_T1000:
+    kind: oof_a
+    cell: OOFA-O1a_t_meas_nu3_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O1a_t_meas_nu3_T200:
+    kind: oof_a
+    cell: OOFA-O1a_t_meas_nu3_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O1b_t_nu15_proc_t3_T1000:
+    kind: oof_a
+    cell: OOFA-O1b_t_nu15_proc_t3_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O1b_t_nu15_proc_t3_T200:
+    kind: oof_a
+    cell: OOFA-O1b_t_nu15_proc_t3_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O2a_corr07_T1000:
+    kind: oof_a
+    cell: OOFA-O2a_corr07_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O2a_corr07_T200:
+    kind: oof_a
+    cell: OOFA-O2a_corr07_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O2b_corr095_T1000:
+    kind: oof_a
+    cell: OOFA-O2b_corr095_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O2b_corr095_T200:
+    kind: oof_a
+    cell: OOFA-O2b_corr095_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O3a_turn_mild_T1000:
+    kind: oof_a
+    cell: OOFA-O3a_turn_mild_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O3a_turn_mild_T200:
+    kind: oof_a
+    cell: OOFA-O3a_turn_mild_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O3b_turn_hard_T1000:
+    kind: oof_a
+    cell: OOFA-O3b_turn_hard_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O3b_turn_hard_T200:
+    kind: oof_a
+    cell: OOFA-O3b_turn_hard_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O4a_range_R_mild_T1000:
+    kind: oof_a
+    cell: OOFA-O4a_range_R_mild_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O4a_range_R_mild_T200:
+    kind: oof_a
+    cell: OOFA-O4a_range_R_mild_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O4b_range_R_strong_T1000:
+    kind: oof_a
+    cell: OOFA-O4b_range_R_strong_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O4b_range_R_strong_T200:
+    kind: oof_a
+    cell: OOFA-O4b_range_R_strong_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O5a_ghost_mild_T1000:
+    kind: oof_a
+    cell: OOFA-O5a_ghost_mild_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O5a_ghost_mild_T200:
+    kind: oof_a
+    cell: OOFA-O5a_ghost_mild_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O5b_ghost_strong_T1000:
+    kind: oof_a
+    cell: OOFA-O5b_ghost_strong_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O5b_ghost_strong_T200:
+    kind: oof_a
+    cell: OOFA-O5b_ghost_strong_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O6a_combo2_T1000:
+    kind: oof_a
+    cell: OOFA-O6a_combo2_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O6a_combo2_T200:
+    kind: oof_a
+    cell: OOFA-O6a_combo2_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  OOFA-O6b_combo3_T1000:
+    kind: oof_a
+    cell: OOFA-O6b_combo3_T1000
+    n: 256
+    T: 1000
+    P0:
+      source: model_P0
+  OOFA-O6b_combo3_T200:
+    kind: oof_a
+    cell: OOFA-O6b_combo3_T200
+    n: 256
+    T: 200
+    P0:
+      source: model_P0
+  prior-F1:
+    kind: prior
+    cell: prior-F1
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F2:
+    kind: prior
+    cell: prior-F2
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F3:
+    kind: prior
+    cell: prior-F3
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F4:
+    kind: prior
+    cell: prior-F4
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F5:
+    kind: prior
+    cell: prior-F5
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F6:
+    kind: prior
+    cell: prior-F6
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F7:
+    kind: prior
+    cell: prior-F7
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F8:
+    kind: prior
+    cell: prior-F8
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F9:
+    kind: prior
+    cell: prior-F9
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F10:
+    kind: prior
+    cell: prior-F10
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F11:
+    kind: prior
+    cell: prior-F11
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F12:
+    kind: prior
+    cell: prior-F12
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F13:
+    kind: prior
+    cell: prior-F13
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F14:
+    kind: prior
+    cell: prior-F14
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  prior-F10m:
+    kind: prior
+    cell: prior-F10m
+    n: 1024
+    T: 400
+    P0:
+      source: P0_filter [n,4,4] (per-trajectory prior inside file, never nominal P0)
+  P0/P1a:
+    kind: e8
+    cell: P0/P1a
+    n: 256
+    T: 200
+    background: P0
+    intervention: P1a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P0/P1b:
+    kind: e8
+    cell: P0/P1b
+    n: 256
+    T: 200
+    background: P0
+    intervention: P1b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P0/P2a:
+    kind: e8
+    cell: P0/P2a
+    n: 256
+    T: 200
+    background: P0
+    intervention: P2a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P0/P2b:
+    kind: e8
+    cell: P0/P2b
+    n: 256
+    T: 200
+    background: P0
+    intervention: P2b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P0/P3:
+    kind: e8
+    cell: P0/P3
+    n: 256
+    T: 200
+    background: P0
+    intervention: P3
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P1/P1a:
+    kind: e8
+    cell: P1/P1a
+    n: 256
+    T: 200
+    background: P1
+    intervention: P1a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P1/P1b:
+    kind: e8
+    cell: P1/P1b
+    n: 256
+    T: 200
+    background: P1
+    intervention: P1b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P1/P2a:
+    kind: e8
+    cell: P1/P2a
+    n: 256
+    T: 200
+    background: P1
+    intervention: P2a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P1/P2b:
+    kind: e8
+    cell: P1/P2b
+    n: 256
+    T: 200
+    background: P1
+    intervention: P2b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P1/P3:
+    kind: e8
+    cell: P1/P3
+    n: 256
+    T: 200
+    background: P1
+    intervention: P3
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P2/P1a:
+    kind: e8
+    cell: P2/P1a
+    n: 256
+    T: 200
+    background: P2
+    intervention: P1a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P2/P1b:
+    kind: e8
+    cell: P2/P1b
+    n: 256
+    T: 200
+    background: P2
+    intervention: P1b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P2/P2a:
+    kind: e8
+    cell: P2/P2a
+    n: 256
+    T: 200
+    background: P2
+    intervention: P2a
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P2/P2b:
+    kind: e8
+    cell: P2/P2b
+    n: 256
+    T: 200
+    background: P2
+    intervention: P2b
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  P2/P3:
+    kind: e8
+    cell: P2/P3
+    n: 256
+    T: 200
+    background: P2
+    intervention: P3
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  bias-step-50:
+    kind: bias_step
+    cell: bias-step-50
+    n: 256
+    T: 200
+    background: P0
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  bias-step-200:
+    kind: bias_step
+    cell: bias-step-200
+    n: 256
+    T: 200
+    background: P0
+    P0:
+      source: policykf.datagen.model.trackset() (push/perturbation evaluation contract)
+  B2-tune1000:
+    kind: tune
+    format: native
+    cell: B2-tune1000
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-02
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-03
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-04
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-05
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-06:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-06
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-07:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-07
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-08:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-08
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-09:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-09
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B2-tune-reserve-10:
+    kind: tune-reserve
+    format: native
+    cell: B2-tune-reserve-10
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune1000:
+    kind: tune
+    format: native
+    cell: B3-tune1000
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-02
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-03
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-04
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-05
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-06:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-06
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-07:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-07
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-08:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-08
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-09:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-09
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B3-tune-reserve-10:
+    kind: tune-reserve
+    format: native
+    cell: B3-tune-reserve-10
+    n: 1000
+    T: 200
+    P0:
+      source: P0
+  B6-tune1000:
+    kind: tune
+    format: native
+    cell: B6-tune1000
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B6-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B6-tune-reserve-02
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B6-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B6-tune-reserve-03
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B6-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B6-tune-reserve-04
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B6-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B6-tune-reserve-05
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B8-tune1000:
+    kind: tune
+    format: native
+    cell: B8-tune1000
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-02
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-03
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-04
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-05
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-06:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-06
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-07:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-07
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-08:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-08
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-09:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-09
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B8-tune-reserve-10:
+    kind: tune-reserve
+    format: native
+    cell: B8-tune-reserve-10
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune1000:
+    kind: tune
+    format: native
+    cell: B4-tune1000
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-02
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-03
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-04
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-05
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-06:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-06
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-07:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-07
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-08:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-08
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-09:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-09
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B4-tune-reserve-10:
+    kind: tune-reserve
+    format: native
+    cell: B4-tune-reserve-10
+    n: 1000
+    T: 100
+    P0:
+      source: P0
+  B7-tune1000:
+    kind: tune
+    format: native
+    cell: B7-tune1000
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B7-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B7-tune-reserve-02
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B7-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B7-tune-reserve-03
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B7-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B7-tune-reserve-04
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B7-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B7-tune-reserve-05
+    n: 1000
+    T: 1000
+    P0:
+      source: P0
+  B5-tune1000:
+    kind: tune
+    format: native
+    cell: B5-tune1000
+    n: 1000
+    T: 5000
+    P0:
+      source: P0
+  B5-tune-reserve-02:
+    kind: tune-reserve
+    format: native
+    cell: B5-tune-reserve-02
+    n: 1000
+    T: 5000
+    P0:
+      source: P0
+  B5-tune-reserve-03:
+    kind: tune-reserve
+    format: native
+    cell: B5-tune-reserve-03
+    n: 1000
+    T: 5000
+    P0:
+      source: P0
+  B5-tune-reserve-04:
+    kind: tune-reserve
+    format: native
+    cell: B5-tune-reserve-04
+    n: 1000
+    T: 5000
+    P0:
+      source: P0
+  B5-tune-reserve-05:
+    kind: tune-reserve
+    format: native
+    cell: B5-tune-reserve-05
+    n: 1000
+    T: 5000
+    P0:
+      source: P0

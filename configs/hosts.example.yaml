@@ -1,0 +1,13 @@
+# Example remote host registry. Copy to a local hosts.yaml and adjust for your
+# machines. Credentials should be referenced via key files, never stored inline.
+hosts:
+  gpu-remote:
+    target: user@gpu-remote.example
+    python: /usr/bin/python3
+    root: /data/policykf
+    lock_root: /tmp
+  local:
+    target: local
+    python: /usr/bin/python3
+    root: /data/policykf
+    lock_root: /tmp

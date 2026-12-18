@@ -1,0 +1,52 @@
+# Training recipe push03-ct7 (CT7 turn-rate variant).
+schema: policykf.recipe.v1
+name: push03-ct7
+compile: graph
+model:
+  q: 0.2
+  r: 2500.0
+  T: 2.0
+  radar:
+    omega_deg: 3.0
+    diffusion_deg: 0.007
+    angle_deg: 0.1
+device: auto
+net:
+  hidden: 32
+  layers: 2
+  cal_hidden: 32
+  bias_clip: 50.0
+  feature_p_ref_diag: []
+  loss_mse_reference: 100.0
+  symgate: false
+  actuator_mask: null
+  radar: true
+data:
+  mix: balanced_persistence_f10m_v1
+  p0_profile: random_p0_v1
+  T: 105
+  batch: 2048
+  steps_per_epoch: 32
+  push_prob: 0.03
+  bias_step_prob: 0.0
+val:
+  seed: 2026121312
+  per_family: 64
+optim:
+  epochs: 200
+  lr: 0.001
+  weight_decay: 0.01
+  clip: 1.0
+  truncate: 100
+  microbatch: 1024
+loss:
+  nll: robust
+  w_mse: 1.0
+  w_label: 0.5
+  w_reg: 0.1
+  w_scale: 0.5
+  w_cal: 1.0
+  push_label_mask: 20
+  cal_exclude_families:
+  - F5
+  - H3

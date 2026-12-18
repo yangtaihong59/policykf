@@ -1,0 +1,65 @@
+schema_version: 1
+recipe: push03
+compare: {}
+stats:
+  bootstrap: false
+criteria:
+  reference: bitwise
+resources:
+  workers: 16
+  shard_size: 64
+  device: cpu
+  consistency: false
+name: regress-seeds5
+models:
+- W16-L2-resln-push03-2026311101
+- W16-L2-resln-push03-2026311201
+- W32-L2-resln-push03-2026311101
+- W32-L2-resln-push03-2026311201
+- W64-L2-resln-push03-2026311101
+- W64-L2-resln-push03-2026311201
+pools:
+- B1
+- B2
+- B3
+- B4
+- B5
+- B6
+- B7
+- B8
+- prior-F1
+- prior-F2
+- prior-F3
+- prior-F4
+- prior-F5
+- prior-F6
+- prior-F7
+- prior-F8
+- prior-F9
+- prior-F10
+- prior-F11
+- prior-F12
+- prior-F13
+- prior-F14
+- prior-F10m
+- P0/P1a
+- P0/P1b
+- P0/P2a
+- P0/P2b
+- P0/P3
+- P1/P1a
+- P1/P1b
+- P1/P2a
+- P1/P2b
+- P1/P3
+- P2/P1a
+- P2/P1b
+- P2/P2a
+- P2/P2b
+- P2/P3
+- OOFA-O1b_t_nu15_proc_t3_T200
+- OOFA-O1a_t_meas_nu3_T200
+- OOFA-O1b_t_nu15_proc_t3_T1000
+- OOFA-O1a_t_meas_nu3_T1000
+arms:
+- c100_fb

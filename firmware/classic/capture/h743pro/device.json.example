@@ -1,0 +1,4 @@
+{
+  "dfu_serial": "YOUR_H743_DFU_SERIAL_HEX",
+  "exclude_stlink_sn": []
+}

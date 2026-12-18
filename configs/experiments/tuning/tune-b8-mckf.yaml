@@ -1,0 +1,27 @@
+schema_version: 1
+name: tune-b8-mckf
+spaces: experiments/tuning/full-speed.yaml
+methods:
+- MCKF@B8
+pools:
+  tuning:
+    registry: B8-tune1000
+  evaluation:
+    registry: B8
+    home: B8
+    alpha: 0
+tune:
+  mode: tpe
+  scheduler: cohort_v2
+  seed: 202611190708
+  bootstrap_seed: 202611195708
+  max_trials: 600
+  fidelities:
+  - 100
+  - 1000
+  workers: 40
+  batch: 1
+  stop_window: 100
+  epsilon: 0.005
+  top_k: 5
+  scratch: $POLICYKF_DATA/tune-scratch/tune-b8-mckf

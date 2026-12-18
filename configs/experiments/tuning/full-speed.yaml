@@ -1,0 +1,208 @@
+NUV-OIKF@B8:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B8:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 200.0
+NUV-OIKF@B4:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B4:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 15.393339588134019
+NUV-OIKF@B1:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B1:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 42.05400586527203
+NUV-OIKF@B7:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B7:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 62.16582170837841
+NUV-OIKF@B6:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B6:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 23.15226161692077
+NUV-OIKF@B3:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B3:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 52.98472722205871
+NUV-OIKF@B5:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 1
+MCKF@B5:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 18.91483218006352
+NUV-OIKF@B2:
+  method:
+    adapter: python_baseline
+    name: NUV-OIKF
+  params:
+    I:
+      type: int
+      scale: log
+      low: 1
+      high: 1280
+      default: 9
+  warm_start:
+  - I: 2
+MCKF@B2:
+  method:
+    adapter: python_baseline
+    name: MCKF
+  params:
+    sigma:
+      type: float
+      scale: log
+      low: 0.02
+      high: 1000.0
+      default: 2.0
+  warm_start:
+  - sigma: 27.269244770578545

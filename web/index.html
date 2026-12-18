@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolicyKF Interactive Demo</title>
+<link rel="stylesheet" href="./vendor/uPlot.min.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brandrow">
+    <h1><span data-i18n="brandTitle">PolicyKF Interactive Demo</span> <small data-i18n="brandSubtitle">Learning to Control a Kalman Filter · Client-side Float64</small></h1>
+    <div class="brandactions">
+      <button id="checkBadge" class="badge pending" data-i18n="badgeLoading" data-i18n-title="badgeTitle">Engine: loading weights…</button>
+      <div id="langSwitch" class="langswitch" role="group" data-i18n-aria="langSwitchAria">
+        <button type="button" data-lang="en" class="on">EN</button>
+        <button type="button" data-lang="zh">中文</button>
+      </div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="num">①</span><b data-i18n="tbTrack">Track</b>
+      <button id="tbExample" data-i18n="tbExample">Example Track</button><button id="tbRandom" data-i18n="tbRandom">Random CV Track</button><button id="tbClear" data-i18n="tbClear">Clear</button></div>
+    <div class="step"><span class="num">②</span><b data-i18n="tbNoise">Noise</b>
+      <select id="tbShortcut" data-i18n-title="tbShortcutTitle"></select></div>
+    <div class="step"><span id="scenChip" class="chip wait" data-i18n="scenNone">Scenario: —</span><button id="tbGen" data-i18n="tbGen">Generate</button></div>
+    <div class="step"><span class="num">③</span><b data-i18n="tbRuns">Runs N</b>
+      <select id="tbN"></select>
+      <button id="tbRun" class="primary" data-i18n="tbRun">Run</button><button id="tbCancel" class="danger hidden" data-i18n="tbCancel">Cancel</button>
+      <span id="tbProg" class="prog"></span><a href="#results" id="tbResults" data-i18n="tbResults">Results ↓</a></div>
+  </div>
+  <div class="comporow" id="tbCompo"></div>
+</header>
+<div id="checkBanner" class="banner hidden"></div>
+
+<main>
+<aside id="controls">
+  <section>
+    <h2 data-i18n="secTrack">① Track</h2>
+    <div class="row">
+      <label><input type="radio" name="mode" value="drawn" checked> <span data-i18n="modeDrawn">Hand-drawn</span></label>
+      <label><input type="radio" name="mode" value="random_cv"> <span data-i18n="modeRandom">Random CV</span></label>
+    </div>
+    <div id="drawnBox">
+      <div class="row"><label><span data-i18n="speedLabel">Speed</span> <input id="speed" type="number" min="0.5" max="200" step="0.5" value="15"> m/s</label>
+        <button id="btnUndo" data-i18n="btnUndo">Undo waypoint</button></div>
+      <label class="small"><input id="procNominal" type="checkbox"> <span data-i18n="procNominalLabel">Add nominal process noise q to truth (random walk off the drawn path)</span></label>
+      <p class="hint" data-i18n="drawnHint">Canvas: click to add waypoint, drag waypoint to move, right-click waypoint to delete; drag blank space to pan, scroll to zoom.</p>
+    </div>
+    <div id="randomBox" class="hidden">
+      <div class="row"><label><span data-i18n="stepsLabel">Steps T</span> <input id="randT" type="number" min="10" max="3000" step="10" value="400"></label>
+        <label><span data-i18n="trajSeedLabel">Track seed</span> <input id="trajSeed" type="number" min="0" step="1"></label></div>
+      <p class="hint" data-i18n="randomHint">2D constant-velocity (CV) model: x₀=[0, 0, 10, 10], nominal process noise q=0.5.</p>
+    </div>
+    <p class="warn" id="ood" data-i18n="oodWarn">Note: turns on a hand-drawn track are out-of-distribution maneuvers (training uses a q=0.5 constant-velocity model), so all filters exhibit turn lag.</p>
+    <div id="scenInfo" class="small mono"></div>
+  </section>
+
+  <section>
+    <h2><span data-i18n="secNoise">② Noise Composition</span> <small data-i18n="secNoiseSub">multi-select cards; click to toggle and edit parameters</small></h2>
+    <div class="row"><select id="shortcut2" data-i18n-title="tbShortcutTitle"></select></div>
+    <div id="noiseTiles" class="tiles"></div>
+    <div id="compoText" class="small compotext"></div>
+    <details class="rules"><summary data-i18n="rulesSummary">Composition rules (fixed order)</summary><ol id="rules"></ol></details>
+    <div id="noiseParams"></div>
+    <div class="row">
+      <label><span data-i18n="noiseSeedLabel">Noise seed</span> <input id="noiseSeed" type="number" min="0" step="1"></label><button id="btnReseed" data-i18n="btnReseed">Reseed</button>
+    </div>
+    <div class="row">
+      <label><span data-i18n="x0SeedLabel">Init seed</span> <input id="x0Seed" type="number" min="0" step="1"></label><button id="btnReseedX0" data-i18n="btnReseed">Reseed</button>
+    </div>
+  </section>
+
+  <section class="faultsec">
+    <h2><span data-i18n="secFault">Filter Faults</span> <small data-i18n="secFaultSub">perturb the filter only; truth and measurements are unchanged</small></h2>
+    <div id="faultTiles" class="tiles"></div>
+    <div id="faultParams"></div>
+    <p class="hint" data-i18n="faultHint"></p>
+  </section>
+
+  <section>
+    <h2><span data-i18n="secInject">③ Manual Injection</span> <small data-i18n="secInjectSub">applied last</small></h2>
+    <div class="row seg" id="injectModes">
+      <button data-mode="none" class="on" data-i18n="injNone">Off</button>
+      <button data-mode="outlier" data-i18n="injOutlier">Measurement outlier</button>
+      <button data-mode="bias" data-i18n="injBias">Bias window</button>
+      <button data-mode="shock" data-i18n="injShock">Process shock</button>
+    </div>
+    <div class="params" id="injectParams">
+      <div data-for="outlier"><label><span data-i18n="injAmp">Amplitude</span> <input id="outSigma" type="number" step="1" value="30"> ×σ_R</label>
+        <label><span data-i18n="injDir">Angle</span> <input id="outAngle" type="number" step="15" data-i18n-placeholder="injRandomPlaceholder" placeholder="random"> °</label></div>
+      <div data-for="bias"><label>b_x <input id="biasX" type="number" step="0.5" value="3"> ×σ_R</label>
+        <label>b_y <input id="biasY" type="number" step="0.5" value="3"> ×σ_R</label></div>
+      <div data-for="shock"><label>Δv <input id="shockDv" type="number" step="1" value="10"> m/s</label>
+        <label><span data-i18n="injDir">Angle</span> <input id="shockAngle" type="number" step="15" value="90"> °</label></div>
+    </div>
+    <p class="hint" data-i18n="injHint">Choose a mode: click on the track or timeline for outliers/shocks; drag on the timeline for a bias window.</p>
+    <ul id="injectList" class="injlist"></ul>
+  </section>
+
+  <section>
+    <h2 data-i18n="secMethods">④ Methods</h2>
+    <div id="methodList"></div>
+    <label class="small guard-row" data-i18n-title="guardTitle">
+      <input id="guardCap" type="checkbox" checked> <span data-i18n="guardLabel">Enable PolicyKF inference guardrail (c = 100)</span>
+    </label>
+    <div class="rprior-note" data-i18n-html="rpriorNoteHtml"></div>
+    <div class="row">
+      <button id="btnRun" class="primary" data-i18n="btnRunAll">Run</button>
+      <button id="btnAll" data-i18n="btnAll">Select All</button>
+      <button id="btnOurs" data-i18n="btnOurs">PolicyKF Only</button>
+    </div>
+    <div id="runStatus" class="small"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="secIO">⑤ Scenario & Export</h2>
+    <div class="row">
+      <button id="btnExportJson" data-i18n="btnExportJson">Export Scenario JSON</button>
+      <label class="filebtn"><span data-i18n="btnImportJson">Import Scenario JSON</span><input id="fileImport" type="file" accept=".json,application/json"></label>
+    </div>
+    <div class="row"><button id="btnExportPng" data-i18n="btnExportPng">Export Results PNG</button></div>
+    <div id="ioStatus" class="small"></div>
+  </section>
+</aside>
+
+<div id="content">
+  <section class="card" id="canvasCard">
+    <div class="cardhead">
+      <h2><span data-i18n="canvasTitle">Trajectory Canvas</span> <small data-i18n="canvasSub">units in m (east x, north y), adaptive grid</small></h2>
+      <div class="toolbar">
+        <button id="btnFit" data-i18n="btnFit">Fit View</button>
+        <label><input type="checkbox" id="showBase" checked> <span data-i18n="chkBase">Drawn path</span></label>
+        <label><input type="checkbox" id="showTruth" checked> <span data-i18n="chkTruth">Truth</span></label>
+        <label><input type="checkbox" id="showZ" checked> <span data-i18n="chkZ">Measurements</span></label>
+        <label><input type="checkbox" id="showEll" checked> <span data-i18n="chkEll">95% covariance ellipse</span></label>
+      </div>
+    </div>
+    <div class="canvaswrap"><canvas id="world"></canvas><div id="worldMsg" class="overlay"></div></div>
+    <div id="legend" class="legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2><span data-i18n="timelineTitle">Timeline</span> <small id="stepLabel"></small></h2>
+      <div class="toolbar small">
+        <span class="key red"></span><span data-i18n="tlKeyOutlier">Measurement outlier</span>
+        <span class="key purple"></span><span data-i18n="tlKeyGhost">Ghost offset</span>
+        <span class="key orange"></span><span data-i18n="tlKeyBias">Bias</span>
+        <span class="key blue"></span><span data-i18n="tlKeyShock">Process shock</span>
+        <span class="key fault"></span><span data-i18n="tlKeyFault">Filter fault</span>
+        <span class="tri"></span><span data-i18n="tlKeyManual">Manual injection</span>
+      </div>
+    </div>
+    <canvas id="timeline"></canvas>
+    <input id="slider" type="range" min="0" max="0" value="0">
+  </section>
+
+  <section class="card" id="results">
+    <div class="cardhead"><h2><span data-i18n="resultsTitle">Results Table</span> <small id="resultsNote"></small></h2></div>
+    <div id="resultsTable"></div>
+    <div id="recoveryBox"></div>
+  </section>
+
+  <section class="card" id="statsCard">
+    <div class="cardhead">
+      <h2><span data-i18n="statsTitle">Statistics</span> <small id="statsNote"></small></h2>
+      <div class="toolbar"><label><input type="checkbox" id="logStats" checked> <span data-i18n="statsLogY">Log Y-axis</span></label></div>
+    </div>
+    <div class="statgrid">
+      <div class="stat"><h3 id="boxTitle" data-i18n="boxTitleDefault">RMSE Distribution</h3><canvas id="boxChart" class="cchart"></canvas></div>
+      <div class="stat"><h3><span data-i18n="ecdfTitle">Per-Step Position Error ECDF</span> <small data-i18n="ecdfSub">P95 and P99 marked</small></h3><div id="ecdfChart"></div></div>
+      <div class="stat"><h3 id="timeTitle" data-i18n="timeTitleDefault">Position Error Over Time</h3><div id="timeChart"></div></div>
+      <div class="stat pstat"><h3><span data-i18n="paretoTitle">Accuracy vs. Runtime (Pareto)</span> <small id="paretoHint" data-i18n="paretoHintDefault">Lower-left is more accurate &amp; faster; drag to zoom, double-click to reset</small></h3>
+        <canvas id="paretoChart" class="cchart"></canvas><div id="paretoTip" class="ptip hidden"></div>
+        <div id="paretoLegend" class="plegend"></div>
+        <p class="pnote" data-i18n="paretoNote"></p></div>
+    </div>
+  </section>
+
+  <section class="card" id="actionsCard">
+    <div class="cardhead">
+      <h2><span data-i18n="actionsTitle">What PolicyKF Is Doing</span> <small data-i18n="actionsSub">Per-step bounded actions output by the policy network (single run)</small></h2>
+      <div class="toolbar"><label><span data-i18n="actionModelLabel">Model</span> <select id="actionModel"></select></label></div>
+    </div>
+    <div class="explain" data-i18n-html="actionsExplainHtml"></div>
+    <div id="actionCharts"></div>
+  </section>
+
+  <section class="card" id="checkCard">
+    <div class="cardhead"><h2><span data-i18n="checkTitle">Weight Verification & Engine</span> <small id="checkSummary"></small></h2></div>
+    <div id="checkTable"></div>
+  </section>
+
+  <section class="card notes">
+    <h2 data-i18n="notesTitle">Scales & Conventions</h2>
+    <ul id="notes"></ul>
+  </section>
+</div>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="./vendor/uPlot.iife.min.js"></script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

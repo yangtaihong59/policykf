@@ -1,0 +1,20 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: "^web/vendor/"
+      - id: end-of-file-fixer
+        exclude: "^web/vendor/"
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+        exclude: "^(tests/fixtures/reference_v1\\.npz|tests/matlab_compare/fixtures/reference_EVAL_P_MULTI\\.mat)$"
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.2
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]

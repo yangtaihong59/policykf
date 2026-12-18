@@ -1,0 +1,25 @@
+schema_version: 1
+name: tune-b3-mckf
+spaces: experiments/tuning/full-speed.yaml
+methods:
+- MCKF@B3
+pools:
+  tuning:
+    registry: B3-tune1000
+  evaluation:
+    registry: B3
+tune:
+  mode: tpe
+  scheduler: cohort_v2
+  seed: 202611191602
+  bootstrap_seed: 202611196602
+  max_trials: 600
+  fidelities:
+  - 100
+  - 1000
+  workers: 40
+  batch: 1
+  stop_window: 100
+  epsilon: 0.005
+  top_k: 5
+  scratch: $POLICYKF_DATA/tune-scratch/tune-b3-mckf

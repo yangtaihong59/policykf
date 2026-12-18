@@ -1,0 +1,117 @@
+schema_version: 1
+name: knob-w32-paired
+models:
+- W32-L2-resln-push03-2026311101
+- W32-L2-resln-push03-2026311201
+- W32-L2-resln-push03-2026311301
+- W32-L2-lam-only-push03-2026311101
+- W32-L2-lam-only-push03-2026311201
+- W32-L2-lam-only-push03-2026311301
+- W32-L2-s-only-push03-2026311101
+- W32-L2-s-only-push03-2026311201
+- W32-L2-s-only-push03-2026311301
+pools:
+- B1
+- B2
+- B3
+- B4
+- B5
+- B6
+- B7
+- B8
+- prior-F1
+- prior-F2
+- prior-F3
+- prior-F4
+- prior-F5
+- prior-F6
+- prior-F7
+- prior-F8
+- prior-F9
+- prior-F10
+- prior-F11
+- prior-F12
+- prior-F13
+- prior-F14
+- prior-F10m
+- temporal-C1a_meas_d20_k1000_T200
+- temporal-C1a_meas_d20_k1000_T1000
+- temporal-C1b_meas_d5_k100_T200
+- temporal-C1b_meas_d5_k100_T1000
+- temporal-C1c_proc_d20_k1000_T200
+- temporal-C1c_proc_d20_k1000_T1000
+- temporal-C1d_both_d5_k1000_T200
+- temporal-C1d_both_d5_k1000_T1000
+- temporal-C2a_ar05_T200
+- temporal-C2a_ar05_T1000
+- temporal-C2b_ar08_T200
+- temporal-C2b_ar08_T1000
+- temporal-C2c_ar05_out_T200
+- temporal-C2c_ar05_out_T1000
+- temporal-C3a_cos_T200
+- temporal-C3a_cos_T1000
+- temporal-C3b_async_step_T200
+- temporal-C3b_async_step_T1000
+- temporal-C3c_wide_cos_T200
+- temporal-C3c_wide_cos_T1000
+- OOFA-O1a_t_meas_nu3_T1000
+- OOFA-O1a_t_meas_nu3_T200
+- OOFA-O1b_t_nu15_proc_t3_T1000
+- OOFA-O1b_t_nu15_proc_t3_T200
+- OOFA-O2a_corr07_T1000
+- OOFA-O2a_corr07_T200
+- OOFA-O2b_corr095_T1000
+- OOFA-O2b_corr095_T200
+- OOFA-O3a_turn_mild_T1000
+- OOFA-O3a_turn_mild_T200
+- OOFA-O3b_turn_hard_T1000
+- OOFA-O3b_turn_hard_T200
+- OOFA-O4a_range_R_mild_T1000
+- OOFA-O4a_range_R_mild_T200
+- OOFA-O4b_range_R_strong_T1000
+- OOFA-O4b_range_R_strong_T200
+- OOFA-O5a_ghost_mild_T1000
+- OOFA-O5a_ghost_mild_T200
+- OOFA-O5b_ghost_strong_T1000
+- OOFA-O5b_ghost_strong_T200
+- OOFA-O6a_combo2_T1000
+- OOFA-O6a_combo2_T200
+- OOFA-O6b_combo3_T1000
+- OOFA-O6b_combo3_T200
+- P0/P1a
+- P0/P1b
+- P0/P2a
+- P0/P2b
+- P0/P3
+- P1/P1a
+- P1/P1b
+- P1/P2a
+- P1/P2b
+- P1/P3
+- P2/P1a
+- P2/P1b
+- P2/P2a
+- P2/P2b
+- P2/P3
+- F1-T10000
+- F1-T100000
+- F2-T10000
+- F2-T100000
+- F11-T10000
+- F11-T100000
+- F13-T10000
+- F13-T100000
+arms:
+- plain
+- c100_fb
+compare: {}
+stats:
+  bootstrap: false
+criteria:
+  reference: paired_same_seed
+resources:
+  workers: 8
+  shard_size: 64
+  device: cpu
+  retain_steps: false
+  consistency: false

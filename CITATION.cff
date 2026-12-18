@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying paper."
+title: "PolicyKF: Learning to Control a Kalman Filter"
+type: software
+version: "0.1.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/yangtaihong59/policykf"
+url: "https://yangtaihong59.github.io/policykf/"
+authors:
+  - family-names: Yang
+    given-names: Taihong
+keywords:
+  - kalman filter
+  - robust filtering
+  - state estimation
+  - neural control
+  - sensor fusion
+preferred-citation:
+  type: article
+  title: "PolicyKF: Learning to Control a Kalman Filter"
+  authors:
+    - family-names: Yang
+      given-names: Taihong
+  journal: "IEEE Transactions on Neural Networks and Learning Systems"
+  notes: "Under review"

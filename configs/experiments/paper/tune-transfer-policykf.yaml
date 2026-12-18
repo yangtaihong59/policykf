@@ -1,0 +1,29 @@
+schema_version: 1
+name: tune-transfer-policykf
+models:
+- W16-L2-resln-push03-2026311101
+- W16-L2-resln-push03-2026311201
+- W16-L2-resln-push03-2026311301
+- W16-L2-resln-push03-2026311401
+- W16-L2-resln-push03-2026311501
+- W32-L2-resln-push03-2026311101
+- W32-L2-resln-push03-2026311201
+- W32-L2-resln-push03-2026311301
+- W32-L2-resln-push03-2026311401
+- W32-L2-resln-push03-2026311501
+- W64-L2-resln-push03-2026311101
+- W64-L2-resln-push03-2026311201
+- W64-L2-resln-push03-2026311301
+- W64-L2-resln-push03-2026311401
+- W64-L2-resln-push03-2026311501
+pools:
+- temporal-C2a_ar05_T200
+- OOFA-O1a_t_meas_nu3_T200
+arms:
+- c100_fb
+resources:
+  workers: 12
+  shard_size: 64
+  device: cpu
+  retain_steps: false
+  consistency: false

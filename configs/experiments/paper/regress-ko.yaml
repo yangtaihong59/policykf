@@ -1,0 +1,23 @@
+schema_version: 1
+recipe: push03
+compare: {}
+stats:
+  bootstrap: false
+criteria:
+  reference: bitwise
+resources:
+  workers: 16
+  shard_size: 64
+  device: cpu
+  consistency: false
+name: regress-ko
+models:
+- W16-L2-resln-push03-2026311101
+- W64-L2-resln-push03-2026311101
+pools:
+- B1
+- prior-F1
+- P0/P2a
+arms:
+- ko_b
+- ko_alpha

@@ -1,0 +1,152 @@
+{
+ "schema": "policykf.datagen.recipe.v1",
+ "bench": "B8",
+ "internal_id": "YH07",
+ "kind": "octave_script",
+ "generator_file": "generator.m",
+ "generator_sha256": "5d01761f66836f81ccc5ac9c1c3d4b382065e4624ff6ab67969b843390a3dfdc",
+ "reference_engine": "Octave 10.3.0",
+ "author_files": {
+  "entry": {
+   "name": "main.m",
+   "sha256": "1a3d34afa6907c438a68896e887293a3cb837c9af5fe68f4c1727e61dd27c9ab",
+   "encoding": "utf-8-sig",
+   "source_hint": "Matlab codes for the paper ``09-Robust Kalman Filters Based on Gaussian Scale Mixture Distributions With Application to Target Tracking''/main.m"
+  }
+ },
+ "author_dir_helpers": [
+  {
+   "name": "apivbkf.m",
+   "sha256": "1eee54f4063ece662af87e4977587da0df782c66821232062dd8031407151288"
+  },
+  {
+   "name": "ikf_sl_ghsst.m",
+   "sha256": "27e4e74475938ad0cae7f84336d190d0b20ef860577d7832a2cb6d85dbc089e4"
+  },
+  {
+   "name": "ikf_sl_ghvg.m",
+   "sha256": "a87e98227cf3fb27366380ae9cc0ba36459570d375e07174884bfabc57dce939"
+  },
+  {
+   "name": "ikf_st_ghsst.m",
+   "sha256": "ec33afaadba39a0677894c96d75044f0557146b96aeef4a1410b659f4235a035"
+  },
+  {
+   "name": "ikf_st_ghvg.m",
+   "sha256": "d7a730691234135a2a552eb2e744ab2eeb96dec883296d849dc59101ce701e0a"
+  },
+  {
+   "name": "ikf_vg_ghsst.m",
+   "sha256": "5e02982cbd50e848d5bd86ce4b10112599cc9afa0e3481845c6aa8c340614104"
+  },
+  {
+   "name": "ikf_vg_ghvg.m",
+   "sha256": "8e829a978bf1a9409db6a11126fb1d90298552895cff2df892b777383b82e27a"
+  },
+  {
+   "name": "kf.m",
+   "sha256": "090c049e931f4d098b764cc654d790756372ef9692d32807889cde443bac04c0"
+  },
+  {
+   "name": "main.m",
+   "sha256": "1a3d34afa6907c438a68896e887293a3cb837c9af5fe68f4c1727e61dd27c9ab"
+  },
+  {
+   "name": "skew_noise.m",
+   "sha256": "6fb64023187bdbadd499363d636fdf08266b2633fbc3475a407500ee0592a0e0"
+  },
+  {
+   "name": "utchol.m",
+   "sha256": "1003aebe27f501c9c5054b9ecdf5039ab0d2036179504a2c5b635cbb1f5d6941"
+  }
+ ],
+ "ops": [
+  [
+   "author",
+   "entry",
+   8,
+   29
+  ],
+  [
+   "author",
+   "entry",
+   36,
+   41
+  ],
+  [
+   "text",
+   "lh_F=F; lh_H=H; lh_P0=P; lh_x0=x; lh_x0_hat=xi;"
+  ],
+  [
+   "text",
+   "lh_Q0=Q0;"
+  ],
+  [
+   "text",
+   "lh_R0=R0; lh_truth=zeros(4,ts+1); lh_truth(:,1)=x; lh_z=zeros(2,ts);"
+  ],
+  [
+   "text",
+   "for t=1:ts"
+  ],
+  [
+   "author",
+   "entry",
+   104,
+   117
+  ],
+  [
+   "text",
+   "lh_truth(:,t+1)=x; lh_z(:,t)=z;"
+  ],
+  [
+   "text",
+   "end"
+  ],
+  [
+   "text",
+   ""
+  ]
+ ],
+ "statistics": {
+  "package": "statistics",
+  "version": "1.7.7",
+  "subdir": "inst/dist_fun"
+ },
+ "splits": {
+  "dev": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 314159000,
+    "home_no": 7,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  },
+  "confirm": {
+   "record_name": "{idx:04d}/input.npz",
+   "seed_formula": {
+    "root": 814238000,
+    "home_no": 7,
+    "stride": 5,
+    "streams": [
+     "rand",
+     "randn",
+     "randg",
+     "rande",
+     "randp"
+    ]
+   }
+  }
+ },
+ "asset": {
+  "dev": "pool-B8-native",
+  "confirm": "pool-confirm-B8-native"
+ }
+}

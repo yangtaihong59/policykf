@@ -1,0 +1,2656 @@
+{
+ "schema": "policykf-release-assets/1",
+ "note": "Index of the GitHub Release assets (six .tar.zst volumes, each below 2 GiB). All volume, archive, and per-file SHA-256 values are final. Data pools are not release assets: generate them with `python -m policykf pools` (see README, 'Release Assets and Data Pools').",
+ "volumes": [
+  {
+   "name": "policykf-assets-vol01-models+results.tar.zst",
+   "paper_groups": [
+    "models",
+    "results"
+   ],
+   "n_assets": 265,
+   "size_bytes_uncompressed": 364345985,
+   "sha256": "5fad753c84fc73ee06c6e603d0e468c66a46c838103692d337ac30efa57e0d3e"
+  },
+  {
+   "name": "policykf-assets-vol02-p3-tables+p3-gpb2-YH.tar.zst",
+   "paper_groups": [
+    "p3-tables",
+    "p3-gpb2-YH"
+   ],
+   "n_assets": 4,
+   "size_bytes_uncompressed": 1560731966,
+   "sha256": "eb4b955175d2cdbf02e55969edb5ccc345426eb5e061029d977cb3e259569382"
+  },
+  {
+   "name": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "paper_groups": [
+    "p3-gpb2-temporal",
+    "p3-gpb2-OOFC",
+    "rprior",
+    "kn-v2",
+    "l96"
+   ],
+   "n_assets": 31,
+   "size_bytes_uncompressed": 758195322,
+   "sha256": "b2ed87f6d94264113b599631320b397fb4c5ad57f8b881624e560e4aef9e83a4"
+  },
+  {
+   "name": "policykf-assets-vol04-manifests.tar.zst",
+   "paper_groups": [
+    "manifests"
+   ],
+   "n_assets": 1,
+   "size_bytes_uncompressed": 39382079,
+   "sha256": "42334a621c754811a74b3b7f8e42d5c971f617fb6b25dd2a6628cb173bf6196b"
+  },
+  {
+   "name": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "paper_groups": [
+    "results",
+    "prior54"
+   ],
+   "n_assets": 8,
+   "size_bytes_uncompressed": 1338177047,
+   "sha256": "8bf2dc288d5108d1db8315d3ae5f5bbaa30b46781463cef7a1a715927be3873c"
+  },
+  {
+   "name": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "paper_groups": [
+    "results",
+    "prior54"
+   ],
+   "n_assets": 7,
+   "size_bytes_uncompressed": 1170846939,
+   "sha256": "241d3afdea3f02154cad08e6224a21a6676097b72fc1b34ee4bb8d2c76bf1e2a"
+  }
+ ],
+ "assets": [
+  {
+   "name": "model-W64-L2-resln-push03-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582851,
+   "sha256": "0662d8c810f140bd8e69a2980b4d6857b70ce6a6bc0550117fdc535ba64ec871",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "d9c471d24925ffb029100e445514298eca5c8a7b9ea7fdc4e39cb0776eb8849f",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311101.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "32c17cf8179ae3f67f68f8dddb8fbe22a218c96b504485901c4d584273020a3f",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582851,
+   "sha256": "048457196255b1ebe027ae30c16284bc5615c69400f0079807b8a6684ebaecf2",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "460edd6b8d10131c3c3a2bf8ae60b6427535cfb03306fca7e292c18e419152fc",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311201.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "54c965dfce861594c3dc2b0ec4c4c1d4281e9ccaed9e30a3bc6eacf5a5df5fc0",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203075,
+   "sha256": "9319d0b9ce3b5945f2f2a4bb2e22108f1c691bcfc5a55cb78386591f04f4aad7",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "04045a3670ec634e91c6c8bda2dc21ae18387a34e56c98fda714fec93d97469a",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311101.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "0a17f4c259d22e503d208d793b159aa17ac2fc2697f475ee24f40905ffd05895",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203075,
+   "sha256": "8abb0ac9d657192a0b40929276508fa2edc8cad384df322ac4a4a09b6cebca5a",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "58bad75391642b7155d6745f437675bd2b1aab7486badccb358fd83fab7a5086",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311201.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "12f67622f303cec75ebf6dc0539ce4291525031540615e0111aa7c85eeddf36d",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96131,
+   "sha256": "f34462435c36651256e4aa2787085e798986d21a2396f96934c0d296c5953beb",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "ce0ccfc640f105e8c694631321a6ef30bad220fff42a69fc5d766190b8a94d21",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311101.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "6abbf318fbbe49e31e753dcfd3da3fe1b27afa8ff72362e90ce876d7c7ad5e92",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96131,
+   "sha256": "92c043931129e6859b3da3de33a7e45962ca8f398ceda066ff3c9e3433eb09bd",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5252,
+   "sha256": "2110f43a97df8154df067c9dde581d08640cc4e88c9a028700e89e2f3ad15984",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311201.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "c42cec5c3a4be7af64f7225dd59c174a909026a9dc6bde746e9ba1f85f5070ab",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582915,
+   "sha256": "464c3b174d5dc81151dbec06e99d30052f7dc0a4c76da58b5db6f626f1989b01",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "2bc3c95f50100dfa39eccd902e6b9b51a09ae05be83651b2586d5153b7df08bb",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311301.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "00656bda669c4e7f1bb1b6b19a29fc45391b598149698eb0b47f1df565e0fb1d",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582915,
+   "sha256": "120337c06b65d75132d761887c9bed4af702882a947ab754c89cdc879351d883",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "b2489299efc5e9d72046a146fb68f0717934c0bf283762bf76a0909387be246a",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311401.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "471f1a69d09617a969211c99fc4a3129912d813a34afa621000dd08c3d8bec3f",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582915,
+   "sha256": "5fd04151d37de6ecf78641c3cad73dc83451a928541ee1ed854aff7eab0d244d",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "c01989fb21c4a1f4a5e5743de96a1615b5d9ed9dc455524f1b605cc4ca48d7eb",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W64-L2-resln-push03-2026311501.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "90f00187dac98be5f98ba7106dec40cf0dd45ce81ad0141f45bce851ecd31699",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W64-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203139,
+   "sha256": "e161f86414ae6bdbac199b6ccacf66d0d25e512d7673164bb3f4a0bad35a0871",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "35a11f81e2f280355b5f0a520c350cea7ef7debda024e2e4301b3b6c2b825bdb",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311301.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "980c9e39e851f8eb43b43f2ec9de6d1db00aa32ca871bb52ac83e39060fa0e62",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203139,
+   "sha256": "82aefd486205d59a92b5e1200b8e8c6c47accf1b45528b144356be3060787895",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "6710a85aac7fbde715e5d5b79e509b1052bd6995cc1008fc25870b2edfc7800d",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311401.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "7ebdc27544a7a1231ebb918264318e4d89ac6bad7a8d544835b5ce2eb38524bb",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203139,
+   "sha256": "d250987f7574eb74deff6458f969a7660ac314906c51d6be785bf045aaf60b18",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "1e42a49017dd7d40677b51f2a0850066352fd2cd2c3294d1f5dbdcff87312084",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-push03-2026311501.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "7a151430cc6599d351b9cf8dab0bcd718c619ec4fd323e51690a508268e22505",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W32-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96195,
+   "sha256": "1cbb27a8055aaa85fe01dc05e3e3e346c5889072a813ebb75f3276dc04ec47e2",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "270e39ba0eb15028d60546ad0d370fb6f6743028769ea0e075e9e159d4c29d73",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311301.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "b4e36fffa2a34f71a0e1774c249fc1f39090cd6f9cbcf164733005ac2e934451",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96195,
+   "sha256": "189016220812078d2430ba8fd316a9631b2cced9ec73328e3056747d4ac855ac",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "c25dcddad6f61c132c6e328f38892cd66bc25b132b673913b15c1a00207088f8",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311401.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "d3a064f0a231fbbb1173ce8b66089e43c9a11c9901a67afc6b5522a4240a216a",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96195,
+   "sha256": "cc356aa5fca6903ec52ba13fefefb930c9d0d6bb32a86c7274fb0e3e94cc3760",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5270,
+   "sha256": "b023ac9ac09737d10bb94a553227d056adbcb15666dd305fb99a49cf7dd12b65",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W16-L2-resln-push03-2026311501.gate.pkl",
+   "kind": "model-gate",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1584,
+   "sha256": "1ed47fafa69069add679263d4a0e34ea52f1da669436a535def725e229e07897",
+   "paper_set": "main-results (B1-B8, 15 families, temporal, OOF-A; W16-L2 push03 five seeds)"
+  },
+  {
+   "name": "model-W32-L2-resln-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203075,
+   "sha256": "344ca62b59090c1196fc9433b4c8af7db4d7f60963889a86d76be15310154c16",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W32-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W32-L2-resln-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5248,
+   "sha256": "243ee3cf3750a9175f90c7178c25e2910b9642acb63ef14e1c46b809d7966856",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W32-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W32-L2-resln-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203075,
+   "sha256": "4cda66c400030678abe90eabe31bc5f3f034084190514840bcc35b3e03c1cf12",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W32-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W32-L2-resln-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5248,
+   "sha256": "eb50c43346f79947d416b117a4ce4ff974241792d25bf419d3a73067ce985538",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W32-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W64-L2-resln-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582851,
+   "sha256": "5b79dd03003ac92d688d85d50768f2708674de1be2ee59f6acb6e5ad3090894e",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W64-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W64-L2-resln-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5256,
+   "sha256": "29d91ac56629d6eb97b6f3e7c156e69a85e2fb309ef438a1d2ea6e5ed3feb025",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W64-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W64-L2-resln-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 582851,
+   "sha256": "777ad0816eb1aa2f33715716c8a35cc78f911c097311e7a4330629a5b8e4c201",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W64-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W64-L2-resln-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5256,
+   "sha256": "489fcfd64b8e68b9b2cf780bced18838507cb2ffac31a044e21edb9765b0cbb3",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W64-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W16-L2-resln-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96131,
+   "sha256": "d8b60f2195c93e670df0bceae7d10a309d131372ae72f784ef06c1a2e43c3377",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W16-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W16-L2-resln-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5260,
+   "sha256": "5d231ead49fe2bf59393e26e5b90a8b7199f2a35bdc1fb8b6f17afdc3c438560",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W16-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W16-L2-resln-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 96131,
+   "sha256": "8444d4a2fdbae185b47be2f50a80888372752db056d0dc1260fad15be78ba872",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W16-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W16-L2-resln-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 5260,
+   "sha256": "0b96a14c22b27fc4ed3971f2ff7841f5bb95143cbd0b67e1cef091e31727c7ff",
+   "paper_set": "no-push reference, trained without push samples, two seeds (W16-L2; ablation table, supplementary push table, ladder figure)"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 644163,
+   "sha256": "beef37fba83521714c96bfe363eb0c8e81b38220a7275c868d4ec6701892ec39",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090232,
+   "sha256": "146afd259863f3056243a3a3389a3f3f24760b01452e0a2212e75a095611f9f1",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 644419,
+   "sha256": "dbcf58cb19544f0a3ec6fa120fdf5a7024c331c1bf2012095eee6634bdb5ba71",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090232,
+   "sha256": "09f7222387cd33b7e454299ab9b37022d95c6a2a062216bcfddf718d6af200fd",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 644163,
+   "sha256": "bbaa69a7e6e3c43e65b552610f6340d2e58c67cf3346cb5cfac98f8b45a43cb2",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090296,
+   "sha256": "fa29d9e7b9d7ddf384adea444824aad4b1ef2832a10097b77576f3d87bc1177b",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 644547,
+   "sha256": "4fea59f832f3c351c5e51433677b2f435cc3c7d7dcbdd9fa9825540d1f7adc4e",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090296,
+   "sha256": "bc132e2090ee4a49c419a5f43ca2b1a9a2aec160f0775130dd72cd3bdb6709d8",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 644675,
+   "sha256": "29c156b4d295991c53d967dcf427a65fd627c47f1d966d38c38f972ce85c7843",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W16-L2-poolft-YH10-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090296,
+   "sha256": "5815f40b5014e8dc4ac63787cf4bed681fe77bad24cb98eb8895756282e24e0a",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 751363,
+   "sha256": "a5454ddd990c52f6455a41022fe46db250b9b63e68986f0aeee69d2bc5419b08",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090232,
+   "sha256": "552a8d186146abdcc3ede5395d6c283324248acb09cca413153bb6efa4cce3f6",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 751235,
+   "sha256": "83634c87c984f8cc4135df2245bc04b7873d12f6f3bbbff32508835f90c5ec45",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090232,
+   "sha256": "5051851f61ff32f1715de6315a11500cf366d53dc08d824535e85d4229819040",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 751363,
+   "sha256": "2065339081ea4a9b2cacdc875ffe975333cc434fdeedf2cb94f0503186d4c70a",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090429,
+   "sha256": "84ccda56883a01e24df25bfbd15e5aa5273137baec4cfa588a332b853caaa198",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 751235,
+   "sha256": "e9d59412617af85d4ee11f8e92a0dbb13026ecd9d2ddb366818a01e4673e5e5f",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090429,
+   "sha256": "1c6704d23fd7c06bcead3fa83371ebdd47eb0745f7b76844ef68057b23073b73",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 751235,
+   "sha256": "895714aa59a94887a8c40515a4c6abcb43c227a6715035698c071cf8be15bae1",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-poolft-YH10-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090429,
+   "sha256": "78535a940e7fc938509993669cfa090b5ec2eb760015de0b717b100da2607bdf",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1131651,
+   "sha256": "178a5ef3310a7e18647d0c6b68d0b7cba4f2cdc8b9e1f6c91c43ff7ffa1aadcd",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090366,
+   "sha256": "4823381b45a9a2946fc0d432216986a68cdf9744652bb1181e46f9b63932b173",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1131011,
+   "sha256": "328fc67ef6e7fb471016c2c8844743a989ea33eef82d6090a871938b26399aed",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090365,
+   "sha256": "d2340c93a21b593376eb0b9a1e8f0fa1174f3aec7de187772610ee4a0fa8a360",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1131203,
+   "sha256": "7ca7f6af255f1b30acb021dc55ae36dc7cb5402f74b2e80a94c0bdbb229dddb2",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090430,
+   "sha256": "fc63ea9d5c425d6b717dfddbcc0f71e0d9aa0a1e7e42d8ce9278ebbfbc1ce2aa",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311401.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1131267,
+   "sha256": "11efa5234d98e55966fc5d66a47ee1a1efb9136c37a48c13637d32904e8d1c1a",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311401.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090430,
+   "sha256": "e250fe6795a9f65a25474939a984ddb900efd3d83856c4b5994c43b905dcd12e",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311501.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1130947,
+   "sha256": "57b9c48412c3a689f31d2a362e2700dd2f9c6d2116945426c055fb3fa5bb8ea4",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W64-L2-poolft-YH10-2026311501.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1090429,
+   "sha256": "767d09c3015cf46ee48ca9a3a08e949251388b9ea8a6264043b76e5b17646571",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "ffd0a87cb730aba561fa7dd1771d71b76f0b906ec70dc4887fad9135982359d0",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4804,
+   "sha256": "4f6b9784b0ab62dd16aec3455fda6eb23c52ac4b34f221aaaa3fe648b6c0b1a5",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "356637b322737a1cf3b8e7ed24ddb238cf943f4366037b84bb11b244747e85e9",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4804,
+   "sha256": "1f5ad1ec8e5c73c3db59e8d49924db5f40e341160ca3937467bda865fc3ff8c2",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "345d8104716581f8a26664fe03b7ed542b053a72c1be15f9de79ae1df6424e2a",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-lam-only-push03-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4804,
+   "sha256": "12cb1e54708142cc80c372b58aeff5ae3db650b336bec6d17f86ecb6c76e75fe",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311101.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "45b556c82db9fcee3d9208bb1822f5d8b9ba4fdcafdb333d5cbee6126b31343b",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311101.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4798,
+   "sha256": "e778157304fcc5c9192ddfe24a979befacaa377b1a3f73277a844cbfb3eaf330",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311201.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "e433471b1a0e09d12428fab6fea13527900b3f58c6befa9ad6e66e9b1485adb0",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311201.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4798,
+   "sha256": "a517cd9d361270741e928c7b01a1f883cc59f0d5fa26f189a966f472cd3143d6",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311301.pt",
+   "kind": "model",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 203331,
+   "sha256": "b38c66c7ae6ff5abe1add7e6df706c66ef3d258d3cab0abb203f21d953205e8f",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-W32-L2-s-only-push03-2026311301.config.json",
+   "kind": "model-config",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 4798,
+   "sha256": "f637ba0eff0cf63383d612904d6eda588353b8f4b32da303cf8b594cd2724426",
+   "paper_set": "supplementary, not cited in the paper: knob ablation (lambda-only / s-only, W32-L2, three seeds)"
+  },
+  {
+   "name": "model-specialist-ft-selection.json",
+   "kind": "model-selection",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 82052,
+   "sha256": "8748d434060fea161bf6ed43faf5ffb5c1d82e0dfd6248a492d0312403ed960b",
+   "paper_set": "specialist fine-tune on B1 (YH10) tuning pool"
+  },
+  {
+   "name": "result-baseline-YH10-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "066681c14e65811109b07d6565e0df9201a42907287278450717f0ca923eb43f",
+   "paper_set": "B1 (YH10)"
+  },
+  {
+   "name": "result-baseline-YH10-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "30b3a1a67f1bdb179d9ad6a349b4bce68a2badce7d2bd4c8ec368d6eb21da00f",
+   "paper_set": "B1 (YH10)"
+  },
+  {
+   "name": "result-baseline-YH10-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "dc94d872104f538988b48a2c3a85c3da30f8a6bd36a035867bed3221228ee0a9",
+   "paper_set": "B1 (YH10)"
+  },
+  {
+   "name": "result-baseline-YH10-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "40930c5aaee176bca4f102d79608f218e190239dfd00e6c10fe4bba251c3917e",
+   "paper_set": "B1 (YH10)"
+  },
+  {
+   "name": "result-baseline-YH22-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "9d22c61e45717e7a10a966c8d66cab1920142be7093a2fe6f323e3b5d8edcf7c",
+   "paper_set": "B2 (YH22)"
+  },
+  {
+   "name": "result-baseline-YH22-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "5659348a576325deb1bba940f542c52e7ef6bc29ffa7fee7d8f476abbde883b6",
+   "paper_set": "B2 (YH22)"
+  },
+  {
+   "name": "result-baseline-YH22-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "f3af5d09483d643d727eaafd7bf9863577dac8bee7ddad398b01b426c7ee43d6",
+   "paper_set": "B2 (YH22)"
+  },
+  {
+   "name": "result-baseline-YH22-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "c0dde8a2cc03f80d09e65d3e08207e8f08a5aec5b05c18e06b59907818ae3fc3",
+   "paper_set": "B2 (YH22)"
+  },
+  {
+   "name": "result-baseline-YH16-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "c1484bcb3885729b71173bafd9e9828d6c3397672b768239dfff00447a93cd48",
+   "paper_set": "B3 (YH16)"
+  },
+  {
+   "name": "result-baseline-YH16-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "e7310a27fc45cda73bc2dc9f4a0e4bc80ef0d75699697c0f0eb9e9949382e359",
+   "paper_set": "B3 (YH16)"
+  },
+  {
+   "name": "result-baseline-YH16-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "44066d10a78630c3b2b185cda62bcb0c22978df6f692d7ba82f1fc8f5cc4e6b7",
+   "paper_set": "B3 (YH16)"
+  },
+  {
+   "name": "result-baseline-YH16-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1600128,
+   "sha256": "8939665ec7b8203cfbac20df86139d8653968ba1accdbb1c074e2db64e8f78d6",
+   "paper_set": "B3 (YH16)"
+  },
+  {
+   "name": "result-baseline-YH09-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "214002c6b562d0f3ce5f88eadfd645fad1f65d9e20f4990043a584d7966ab774",
+   "paper_set": "B4 (YH09)"
+  },
+  {
+   "name": "result-baseline-YH09-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "a116a35a61b89bf721a921e071f9a71af95b3b7260d4f1904ea2ca6db9be5a36",
+   "paper_set": "B4 (YH09)"
+  },
+  {
+   "name": "result-baseline-YH09-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "a1e19079c84925f05c7d2cd29710b257f68c27e617334426e495ece2c5453c17",
+   "paper_set": "B4 (YH09)"
+  },
+  {
+   "name": "result-baseline-YH09-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "a1e19079c84925f05c7d2cd29710b257f68c27e617334426e495ece2c5453c17",
+   "paper_set": "B4 (YH09)"
+  },
+  {
+   "name": "result-baseline-YH21-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 40000128,
+   "sha256": "ca48213f130da5ed865b5e4b565415156a8abb660d8f73115da3444e9eff39b2",
+   "paper_set": "B5 (YH21)"
+  },
+  {
+   "name": "result-baseline-YH21-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 40000128,
+   "sha256": "d3309c53366f47b87f1a4d8ce1b34096ab857d127df8a5af2c91328e967f95b6",
+   "paper_set": "B5 (YH21)"
+  },
+  {
+   "name": "result-baseline-YH21-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 40000128,
+   "sha256": "70c942158e59576f9ec93bde14c19aef8be36931f3e63f52202d41d763af9a96",
+   "paper_set": "B5 (YH21)"
+  },
+  {
+   "name": "result-baseline-YH21-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 40000128,
+   "sha256": "d53e9faf685ec24464f568135d915712cbf9e1ee96721ba06469361b2a9020a5",
+   "paper_set": "B5 (YH21)"
+  },
+  {
+   "name": "result-baseline-YH13-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "42d549946ef72379ee7f932984ca79f5001dcd9dbf00a26d0b5dcea5a07edef9",
+   "paper_set": "B6 (YH13)"
+  },
+  {
+   "name": "result-baseline-YH13-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "4a1e1719d4466101d7c098eea755f8f18cee7e30bf7b7f564c1a865f46bcb342",
+   "paper_set": "B6 (YH13)"
+  },
+  {
+   "name": "result-baseline-YH13-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "655c46b5cf1e08a0e36ad213c3ea4606847d10daa6aa0c4731bf93edc6759de3",
+   "paper_set": "B6 (YH13)"
+  },
+  {
+   "name": "result-baseline-YH13-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "655c46b5cf1e08a0e36ad213c3ea4606847d10daa6aa0c4731bf93edc6759de3",
+   "paper_set": "B6 (YH13)"
+  },
+  {
+   "name": "result-baseline-YH12-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "22e69acb8d1a62719775b67594610347d01a263e49ba6915057e174b150961c0",
+   "paper_set": "B7 (YH12)"
+  },
+  {
+   "name": "result-baseline-YH12-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "b29adf0fd60a928eb4d408b926b8811743ac750c1a919c1550d6170fc81876c7",
+   "paper_set": "B7 (YH12)"
+  },
+  {
+   "name": "result-baseline-YH12-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "ac9ed19e865640c34cb79fc3616a8cd05a22d4a56bd59f0a22b9f6149609fa03",
+   "paper_set": "B7 (YH12)"
+  },
+  {
+   "name": "result-baseline-YH12-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 8000128,
+   "sha256": "bb9a69d47080db44ab440a8cf92a9ecda1279f1a7cab1164e61b141da3f2bdf1",
+   "paper_set": "B7 (YH12)"
+  },
+  {
+   "name": "result-baseline-YH07-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "02cce6044d106066ff0f9e6fdff698f08575c3708840e908dbb7dcd0fb2369e4",
+   "paper_set": "B8 (YH07)"
+  },
+  {
+   "name": "result-baseline-YH07-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "a8ed4701628cd9998dabb425b51e8b3083d0e0701e13f0d1d109d0eb2b729e4e",
+   "paper_set": "B8 (YH07)"
+  },
+  {
+   "name": "result-baseline-YH07-VB_default.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "b9cdc23ff602a6f5cf00b1daf0956fa5d5bdda34c69a9c63c745c269f7cfa82b",
+   "paper_set": "B8 (YH07)"
+  },
+  {
+   "name": "result-baseline-YH07-VB_tuned.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 800128,
+   "sha256": "9a0ee8cd8ae4857ab8eb6b97a1e4c0b4a6f309a56a45fbcf84743825385cb3a7",
+   "paper_set": "B8 (YH07)"
+  },
+  {
+   "name": "result-bayes-reference-selection-summary.json",
+   "kind": "result-summary",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 194544,
+   "sha256": "d02bfcb0d4c0ed5f317b1e68cb8e49d0a98b1002395b6fd736e1c6b50b710c38",
+   "paper_set": "B1-B8 reference rows (R-gen/R-prior)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "8517b014e75e099133cce3b232d108edce0b43355d6ef93ed774dbfbabaa03ab",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "6109f912e49e4c71af56f6d7687a77587677335d59fc900eff7455e9acefd60e",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d38a43505feef451e39d6b00cfcb105d5a0ed0ce2e62f67941ca78b7886a45f8",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "a91d778d15f9f2b8951707cad0d3dd2283c45ae65384a88a25c34d0186c87a64",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "8fd823f7504cd75776374f1446072f293df9fefc3a44fcd077fad7971b9ae8cc",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1a_meas_d20_k1000_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "5df8d62cd77582ea885bb4ec8c02cc0df8713ba7b3a1b75d47d2d6daed4b952d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "4120a0246d27664121124d6a826f9f5beea533b3f2b46c7aa2f7e8189a703a6a",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "5ca0df6be40d8f701023eed2bc82e8c56a84a5d23b204619cc33cab35ba9c90e",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "0b442c8255d15b38afd6fc92408040ad79fe0f03752db578dce9e125436439fd",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "d53cfee4a1ca197a4ff8d5770dcd2864568001df3ec44a911af6512b80105512",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "52ca20b7dda99469fee45abb3016ee2f3788ccb8647a1562b9b8f8616a67f8f0",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1b_meas_d5_k100_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "b6dcb7b4c7893ebfdcacd02c3e64ee96e15b84fcfce815f66e34df5ca6c89cfb",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "eecb9fbb5fe93769513597c9c57dc9467c75b3cb4719074e611865ad0bbf3fe6",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "9e8a046be1f4b7f621cf9604ce64dfdd3b14acd4d0fc836a599fbb7bab29d2a8",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "712e780273be1ab2a8ed2bd8e8782431ef5844bf98d6b6507cbcf1e2566c3e3a",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "3fa1577e6bbbee25e4ef0a94904c15d955cdd1653c437acab9a65fae4617fb6d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "fd72a17e345f50e2096a1f0e0f64cad416844df165c5d4b7c62e456552cce631",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1c_proc_d20_k1000_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "2120ff5c2f2b00532b5d8a7234d9614f8b79eeff3872bd2e6a2c278f1342f32a",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "33b242573b512799d916957dc9cae7f006553a3630cd84489a5d266a49b52c8d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "20237ec3e19f4b044c830f131c786d43c340bafaccebc8937ae89fc641b57270",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ec792096264df9b880fca5bb6adac7905a249ea8b4e1ddefab65f52320aaab6b",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "f314a60325c23d77639db25c62815d85a97ac1aef6555c3a1d9117aa2e3929c3",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "2be671509d5196b92d6a99bb64f35eaafebd7ce0f6bf91dd4543ebc6aeac1dce",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C1d_both_d5_k1000_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "fde76803ec1e667beb19f4817079b276c2c5e4381433d9e6d6931e244f4ee9d5",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ee050b30552e6f3ffa41bb4e90322d2de7ea42c2752b8a9297d13d4153718d97",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ba9705181d361683ba08e12f8d863e3c733de33387ce0c549643e6ae1cc6a74d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "f9cfd65e542e50827b687f3ce8cacac9c8217b96ae683f64b9a9d4aa82467aa1",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "f64c3e7627433e6ef386ce812706a98f407641c97c400c3de0f74c31a2348a5b",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "16572af94fa32a23558e55a5a9bfa42c82c5dab744519490a00e0745ecc29702",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2a_ar05_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "e258e2c54a5017251ef2bdf40d184fa3213182255516e90913908646ecf8a2b8",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "4ba97e6d94898488b2658f77a2d04f43c3cf82885e75cbbdff31c9fed46e2093",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "f1df98c905284f9a3e0ced9c6f78f7fbee9a3557e4691781c09fd670bdd73c00",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "cde3a4c598d96d761c91fc041506bec36252eef7051d7c87ad9df3fb70859c45",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "1abefa3b55ba76f81c79a355a3685494fe46f4d5be859fac4bab54e7b07b2cb6",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "f96bbe03e7b9d48ef8f3d81328d98d98fa0b0484b1e36e7e7b7912b3a2e5d351",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2b_ar08_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "20d3afdf2f9461bdbaf7e85ccdb36cf78a297c006b502153fcf9bff3f31d360d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "896bb1ee02350b67e676cd021bcb8a9f085f6a1e5934c275cfc3c29ffc85ad1e",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "9f01684c056a3c5433496769ad3c8d33b67510872716c08b91a6ae5ad0892f9e",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "0a1386e431d400d58c30b8c781fccc92fdc897435ccfe3bd1e12b38a38f85b6f",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "5afedad0834c3873dd580b883893b4f1ae9d052231917c10cf84f8aa17f9be6f",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "43aaae2d9ddd0ef8bde0077587f42bf99f8c6da83408467c2d9e5e0b506b4d4b",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C2c_ar05_out_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "a48d6ed39709aac3454b973e1ab9482aa15bf0a35de8c4c51e923305dc71c9cc",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "e68fd4354ee504da4d6d1953d92bf98ed63da0da3d1d84479f3d6cf7e0fe7c20",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "da21ed29245ec95811b39a32fec3d6115d7d8e7a653af322e1ed0c959dac4a5e",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "4395f16a44cdd67fc4ff9c7decb194eb71b31a144acd9f494074bce54e7fbefe",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "afbc630d0b7c9bc19f4468b04a6a20c30561160049f5aeae9474e8c32761fec7",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "80b46ef54ffc6907f67beac338ff5a6c48374f4482e63d41b33a6565f28396db",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3a_cos_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "5ad01dd9e518542bc313ee4be2ba606d0bad0b7e6c9bb81f894fd206143d1a81",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "7c13e8b8006cc0425bcb05eb4cecae0777b40d84137ef0a825fdd1083da72ac2",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d606637f8a8b64c78b36d271682bdaf2fe0f550fc8773ace6b4294d3636f1d07",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "98be56e74ef83e80f5e23562728d4847c70b069b9cdc4fedca0ae9cc367e6848",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "5782ee0ff634884acb7adbd51ebbbdf15e57f8c5f4e99cd5a3147f359c2ae5ae",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "9ebed3eae42422990051628046886284fd099a65a31deb05a18c6a359428e82a",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3b_async_step_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "890b12ccbc2a531a30f8ee9f9a3ea141c2f41c430699989b48d56b9f25fa9712",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "798b86fc895e89a06cfd2316a43b26e19c0830bd331e95693965c0e659037c1d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "e814669f384e1ed37eee459c3c3896105b63ce98cc4f0c1ef6c97ded046718ad",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "754e3c7d58b56a1726c9f22591e934dc65d86b485ab301c7d6aada32c139a6dd",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "2bc8b8e620fed3b924a8ca39e004e5497ade1b3e327ef2daa81788604b3d22d5",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "a322b87eb0e54fe3e7b1102f51e90e7065f7ba56a35c3c9a8f736df19f1f80c7",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-temporal-C3c_wide_cos_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "d5f77715407482937b4433d69c83ea287e8ee7e2549aeb2f759350638ff44b3d",
+   "paper_set": "temporal (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d539af4e92845d6044f36091905e85305bcb3c46f6d6035bf377e8ac40a4645b",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "89a45ff281b6cf96f353c9e9ef16307bc2a54dc82579221f2021c598922e4cab",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "2ff0c87a895ac52918f9f945e696dbcd4e6a830d74262b4d39628457e9c48d61",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7d435c6336a6cfde01f7dae9bf725dfe4140a46f4a088254e908e3b5afdf8559",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "d2ddfe86288733afd0831d4ea7934425cf66e472f3c5f792116292e8311e9b0e",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1a_t_meas_nu3_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "ee83f6aa2423e9e379843b7f2074a2a126aa13243048b5de59210c77ba4c8084",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ea7e5c051acb6c38c3cfcaa34713ad1529bffcb42e1acb5c28c6fb6279dec46b",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d8a2174cb01973dbec25370ba11ea0d254cc13cc3e9e097a6f61fb572b52a686",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "b95a20be86dc36dbcbdf5a157962ce75bdd3f588fc7255983a9e3bbe8de3f91e",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "56e59687e879a6365547c138d1b636c0d1a7d43336ef4ef9931925cbbb4f9f2b",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "146f732eca4386b604d54ab3f02730109bbac3f2d2be714020074dc7dd9a89bb",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O1b_t_nu15_proc_t3_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "14cd827f75fea448673ee1a3d085b8ebecac3c3588f891f96ec7138a63c873cc",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ee328e1d9f5f2066560dd61679b0392728bbd6c7904285711eb06c0a2a781591",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "c9fb0afb2435584419fcc18a78bb7762cd2ab2ce42189e2d6285b1164e8632a0",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "f09b28c970f4096d4e4cd384b91f84e0b669d27c37296a4d5f6221d399542f5f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "dfc6e0e04ce9d457992a03d148481926635587c4cd20a7516631da9941e7c10c",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "ac870a5e50ccb96223622585d91230398cb87760cfdae42366b67969d0f69ce6",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2a_corr07_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "bea92d793453a0f7af6a4279ab9792ed5a3d1bae9f8644548169da916266cc8f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "3749eaca1b657becf75b388809c6326294567a2280688ec9e41c95ea395faef1",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "1b54cb32f2733620497768fce8eba08f6eb3ab5f4101559b13482d879aefe46c",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "6f78327370ed065a471639604deccf01635c0ec360838f45332ac976f4988858",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "eb38bb4bf49c0d9e5bc8b315592b385d2686628fbeb248fdcfabf6ae706532f3",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7007ff1610fa4d58d2d95eabbf1e31b67665cd2263640617342d6b2b0dab9b75",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O2b_corr095_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "1ce5ace3c0013102c7a9613b323dc4d40891b2cb1bfba58a3de1b031c7f74284",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d18fad0e4f5c143896aaa0e6ccf8c6527f2cf74b2aff17b3fa029c47f7dae4e7",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "15b6239b5a81222ddf8ca38afc3697a7e1aea4e5bddac85e41e789aaf1d8c0d1",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "285961700a693fb1c3d2cdd59554f0d0a3d8e2b8d2e64d2dcc0dbc6b4b4c1785",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7fad953eaf03b9751140f26b4dadbc185479c9d773f0452e4d61ae179db241da",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "29904463d55a145224cbefbee9193ec84dadb96493daf90840f544d82e6c1737",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3a_turn_mild_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "ee15794667a64f87c0600406d0597203e084d0752f2617ecaca424e3e6dfe41e",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "52e4ecdc8d1464d4bde1bc13dc0e478e6fa792a828e33ab11b7a45e267e20686",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "91ece3b77431a03f023d2a998519bcf98f9ddb7706c072876d32886470a5a731",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "33fbfd0eecc68adf9075c19b72e94653be44a2049c27d98e8f43f981ca1db8f7",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "3da5f47da7af596658cb7a572f152c69bbc51818103e9477e51f5571b7a5cdab",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "8f5081b3d9b1276392731dfc9f1c74eb44b1f97262a1bae782314f6475242f34",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O3b_turn_hard_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "3e47ef58e90ecfde87a151da7c4c60dd6f7de5b0a86552542f69aee3ce73518f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "c971924e74d951f8547ec19c5b280b4ceb5830a39773d9ff4289455340490794",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "cfcd1b6b21885732308871d7672a6153b2b4551c7edc19b7a3c51731aa728b34",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "a5df3886f79fd5cffed79834f4d8f7f4e84ae8dcf0ef5f946e9d49bd682194ce",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "8b88f171532b02c64e2d388a2e35a15f83903a066c1740916e39fe5bd37e8fcb",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "9c59cf6fa2c1f53f1935428888f7c4ac5d0f84276983af532eac198ebf74cc14",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4a_range_R_mild_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "6da9ecb8f0bec4a21ea276ec54c099332807f08393c246b3756653971d3834be",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "3a25674001d3ea7c58d2f9debef330de13b8106418b9fe502828829e00607170",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "b9dc5a8ceb45ed8e2138392b5928bf10e7c90bd595e131ffd1ad01b893a5149b",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "03877d5615dc91a08a1e82d4b3b723cccdede2b60896f01d8e05414a1a82584e",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "3d56eb81ded98ce0b7be5353018324730abe92abbe732ad352261948c4eb166d",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "0edb6e49c86a1f4b41abd83dcb2e9d975e320839066be35575ccc9dc06b0729f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O4b_range_R_strong_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "69113422aa3370966ed3a131d2fd97efded8da61219fcc58844e1d44ec99183f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "2a78d2a2bc6f0ddf2b63a2b2744841f7521fe2627616642832c667fc59966ee9",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ea03f9b3666453abdc0638fe3c9465a683f6e890c16b0cd9193a421e2724938a",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "170fecb784609426b92c7126c4a83180338e50340f71c9f892ea58f4c9fb3c6b",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7c89a500e2f347c9981d8ffa48c11b220de460bcd88be581ad9e370b4554cb7f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "8392b51279cba627e29ea2f09940c9ae5e7086b5eaa8222d5b6281f4732520e4",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5a_ghost_mild_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "a1b1f30a9d88edecc7034a3dfb5ba07e1d56499ad33e2952d769074dc7b78935",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "5ed00de3ace7a0120b786c3bb0339dd003005d116d76eb9146615a1a293d16e9",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "213a06b916015c79dd2c89f95cf951e76da2f5363570ccb69b99f4a6af2716d3",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "ecf2f070c5700b5ee9cc4b37336289be6b86497081ee79879195f84e4f228c90",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "0a349cce35311e64e0f9dd798ad72c1f2a751188f791adbb681251b986c20d30",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "d12b22a1dfcb7ca6af48c0b68f55b29076ae48c6fba9bb148fa5592810e94317",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O5b_ghost_strong_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "e99c9094a73b30b5cb4d167009981c7ed7ba1424dd3a66607f7ee27fe917139d",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "d65dfdfc3eba6967509bbfe75ed0fd53f717bf4f40254d001b1dace2d9997293",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "aa659163f6bb3c0e9b41adc707a01589941ab83cc162258a0a0081e18b442995",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "7bc5f471a100a296d6e80eed7db6e09100fa42162aec5582a0f59c751065c5dc",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7da6fd5a8a33f57789910fe32fd024a7e404943ea931d6f1d31ee55db7ca4530",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "ee31cbc4cc72cc22054b81e98c73898a86984a2cdecf29f7f8beff062de01095",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6a_combo2_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "9527a7693bf8b822842251ac973e53f09c8968cc2bc38904cf1a347e1057dc08",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T1000-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "1107ff57b5b2433849c9fdcc35cc05407ea8b5a9bce611e9ef1573a31e968fa3",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T1000-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "5d19283e69c5948d3ebc74c57aa6524aadfee2dc32d04dae2c44e71897644dc7",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T1000-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 1024128,
+   "sha256": "8d72c86222e582b02666f729864ac625a56fb24a7f233dbef5acca574a88ee8e",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T200-best_VB.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "44fe15cb9f94252d1807b3a00b7d9a73d98a2c1667468ec41d347f7bbcaced5a",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T200-GPB1.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "7ebf5f675841378a4f16ac3fa065e70b850a90fdf7efed68b35ab865880ccf3f",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-baseline-OOFA-O6b_combo3_T200-KF.npy",
+   "kind": "result",
+   "volume": "policykf-assets-vol01-models+results.tar.zst",
+   "size_bytes": 204928,
+   "sha256": "a55019a37b909bf1470c80688a524dec92f4cc3c17a6b664f004264a4b4b87fd",
+   "paper_set": "out-of-family OOF-A (dev pool)"
+  },
+  {
+   "name": "result-prior54-F1.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167521500,
+   "sha256": "00213117b0432f37a4bdd55a8b523af0a257a9e5a4d101bda2c86fd1be0a7a61",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "f7fd92650bbc68c4b77a3cc43c2664346cf840293cf4f235032fc07d9d259395"
+  },
+  {
+   "name": "result-prior54-F2.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167333468,
+   "sha256": "291110d3e4c5b76c42a5446044649c01865478b853eb8eb64f66306486624e16",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "31d29324001af7ae64bc32abfb67bdca9c4a23703f1d9dc2d975f6eeb6ae936c"
+  },
+  {
+   "name": "result-prior54-F3.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167351169,
+   "sha256": "801126d19fc04734181c6ecd06a12844db38b77afca3e0cab02af03ca028b413",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "b1386264b5147fce8338fd4a8043a141006ececc2c848200862a90e5dac472c1"
+  },
+  {
+   "name": "result-prior54-F4.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 166892096,
+   "sha256": "aea230a68b328cccb7719136e58222327688219ab980c4bcd9e9978faf227ffd",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "d509fc901e9f917447691a546781a7f712ff0bcda4d9ae3b39700992bfec6c56"
+  },
+  {
+   "name": "result-prior54-F5.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167350773,
+   "sha256": "4ef5a4bae16ea59627cc54ebc4c7a68ec80f685773d73da0367bcb884665c3da",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "af796ba6d535166dcd88797ab3b7ec4ccaf448847c92df68e22ad9261c4ab8c8"
+  },
+  {
+   "name": "result-prior54-F6.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 166923760,
+   "sha256": "a8f0e4b74eaff6da70bfbdd946308a44f21f3522739e9365f334b35d28fba894",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "0e9017fab54ab06df1a8bb42011e80c15854173f4297dc087d3d101fe1debdf8"
+  },
+  {
+   "name": "result-prior54-F7.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167347329,
+   "sha256": "bd004a8b0666e749f6ee3897afb8e29fc95a4f94c19388c2ee381ec4b36ac98f",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "88ecb27047ad8b24c1a29e3180522bf85cada8f9fde31125c90e9cc81b13b76b"
+  },
+  {
+   "name": "result-prior54-F8.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol05-prior54-F1-F8.tar.zst",
+   "size_bytes": 167456952,
+   "sha256": "29fc3333d89d083f8ab119234cfb02334de24542de234674cd5227b29973069e",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "563b63b5c360623e0dbd3052764e5f185b5d3ab6062369af76d0ea8653bc4280"
+  },
+  {
+   "name": "result-prior54-F9.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167429950,
+   "sha256": "b22f9494b8023c7e7d502a80defee4db14428faef09bd266e54da3c5cb80cb5f",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "026660576cc7b15aa8f37d66baf79624b5f0d2048983491c9ccf76cef129e069"
+  },
+  {
+   "name": "result-prior54-F10.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167092879,
+   "sha256": "21407f05f2a0cc084548cc87669350f2af866dd6fb147da69fb097d59411985d",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "7b0e98df56c683db7a5edaf22b28ffa6ab1a9622b1e676dd978592d3766267ce"
+  },
+  {
+   "name": "result-prior54-F11.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167510335,
+   "sha256": "5be3777bd1de895afc48c6b76086aaddb9985d239065e09f1c48be113fa750ad",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "dfe88675ab75754319d13073d49d628eb1400fd3fa51fcad9bde4ab4bb093adb"
+  },
+  {
+   "name": "result-prior54-F12.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167145017,
+   "sha256": "9ac1489f15dd479c4f9e786bf6f8fea8edfddbe7a3bab29ccf10ca801dbfd52d",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "c3ae657190c0c4a7d9ac6e5a72f0871a2c34fdb5b5d45498e025845ad8ccae2e"
+  },
+  {
+   "name": "result-prior54-F13.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167491369,
+   "sha256": "fa21df29ad5b8f02f42a1b03e0dd1ff3836cbda9ee5ae2486cd8ed9f35bfb5bb",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "3ae76705687c2ba4bff801e3dc43a20772a25a68025dc9d3d12ae492004c91b2"
+  },
+  {
+   "name": "result-prior54-F14.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 166917590,
+   "sha256": "ec925ee6fcd2083fb3f9d8186670b8899dafa789e1e1b6a6e4dd363bd3b8ed87",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "d521bba0e5e52752c44ebb754c1447d976525daabc3b2214617553674c06c1e8"
+  },
+  {
+   "name": "result-prior54-F10m.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol06-prior54-F9-F14-F10m.tar.zst",
+   "size_bytes": 167259799,
+   "sha256": "cca1c9703c8cb4f80138a8270f0da22c334a75bdc26c02e3d13cc49cc6bc4d19",
+   "paper_set": "15 families (sealed pool, seed 2026121601)",
+   "n_members": 54,
+   "members_list_sha256": "cb75c5adb113672b551420df7b28864e96beb5693e1cd0438d47cf90487d5907"
+  },
+  {
+   "name": "result-p3-tables.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol02-p3-tables+p3-gpb2-YH.tar.zst",
+   "size_bytes": 6025591,
+   "sha256": "ca10bfa405b071048fda7c6e8d47d09bebefa70d771f6839d9a750b2d53f1cb5",
+   "paper_set": "tab-main GPB2 column (tables/tab_main.csv); tab-opensource r08 (cells-long.csv)",
+   "n_members": 21,
+   "members_list_sha256": "859027f5cd75fe742cd6d494eb0e6443b8af6774065c75ad5770019ab5656276"
+  },
+  {
+   "name": "result-p3b-csv.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol02-p3-tables+p3-gpb2-YH.tar.zst",
+   "size_bytes": 503696,
+   "sha256": "181a826272205dd8d057400f56798654ae6dbc3ef9d31356b45d79318a4ba913",
+   "paper_set": "supplementary GPB2 tables (fine-tune, structure, OOD comparators, B1) and tab-opensource",
+   "n_members": 14,
+   "members_list_sha256": "1e1b073751a47a140b47ca3f506717052eeef820d0632abd314257ddf35c2f77"
+  },
+  {
+   "name": "result-p3b-derived.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol02-p3-tables+p3-gpb2-YH.tar.zst",
+   "size_bytes": 13903675,
+   "sha256": "dc5014a93475199ca8549bc4a1b1cdb01d15a10fe316ca29ba4b7745f325a7f6",
+   "paper_set": "supplementary GPB2 tables (derived arrays)",
+   "n_members": 16,
+   "members_list_sha256": "90cba1829c4710f839481ccfcffe18a49def2f47e45f505a3ee920c1b4e93405"
+  },
+  {
+   "name": "result-p3-gpb2-confirm-YH.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol02-p3-tables+p3-gpb2-YH.tar.zst",
+   "size_bytes": 1540299004,
+   "sha256": "3f1fd9b77df35e75a11b8ffd136bcf396e259ba0fd3e2c33e257133e8b60500d",
+   "paper_set": "tab-main GPB2 per-trajectory results on the eight scenario confirmation pools (B1-B8)",
+   "n_members": 3542,
+   "members_list_sha256": "c6a6ba2b39d9b0cec193b462b8d7940c3364184fe88b8f90920af6fe89acd732"
+  },
+  {
+   "name": "result-p3-gpb2-temporal.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 275010743,
+   "sha256": "018e70930f9c0958e3d5e9c74c07b181fd42ee45ee3f902cb839956a3a9b67f3",
+   "paper_set": "supplementary GPB2 results on temporal confirmation pools",
+   "n_members": 800,
+   "members_list_sha256": "5dfdf9b02e5e7184ddcfe29441e85634270ce3ea50c8095b139a3de668428ab1"
+  },
+  {
+   "name": "result-p3-gpb2-OOFC.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 330274662,
+   "sha256": "1576d60503ec2d1e765f669aab709c6e1fce521b3c40b9169b90b81364e5fcb7",
+   "paper_set": "supplementary GPB2 results on OOF-C pools",
+   "n_members": 960,
+   "members_list_sha256": "19b95a8e06c0b1bdf53f8fcdee5363190dbe7f6ff8397125f2b6fa73962e8165"
+  },
+  {
+   "name": "result-rprior-f10m.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 108881774,
+   "sha256": "5a6bdbadc998b095a847a9e36edadc3a2ea899fa20d9fc9212d311544c0b30e1",
+   "paper_set": "supplementary baselines section: GPB2 class weights (R-prior, f10m)",
+   "n_members": 623,
+   "members_list_sha256": "d7dc24eb4ac82285254b16c5bb78f7cd9f6bcc17e0d5326be967312c64e7a05b"
+  },
+  {
+   "name": "kn-v2-A-kalmannet-s2026311101-u00828.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389848,
+   "sha256": "872a9650d63ab150e63929becf30e9201bc8bb9b245923ed1e4ad60d2d4f3d90",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A (pooled training)"
+  },
+  {
+   "name": "kn-v2-A-kalmannet-s2026311201-u00948.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389912,
+   "sha256": "b3bba6d38f0f83108e66b69fc07047f280bc08609727efa19dfae1df74549167",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A (pooled training)"
+  },
+  {
+   "name": "kn-v2-A-recursive-s2026311101-u00908.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3676189,
+   "sha256": "56414c459f9b4ea2ea6d7affc76e1b27fe7223eaac2579c7316c19aefd1f86f5",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A (pooled training)"
+  },
+  {
+   "name": "kn-v2-A-adaptive-s2026311101-u00767.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 66999,
+   "sha256": "643fbd8b4a78c5505c6e4ff8f50e612bf996f0f6910f18243e37f1602fc02a79",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A (pooled training)"
+  },
+  {
+   "name": "kn-v2-A-adaptive-s2026311201-u00807.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 66743,
+   "sha256": "1c7a0e66391706263d08f5a9637a2323ac3fee21996cce3a839ce0c9531e4a90",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A (pooled training)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH07-u00200.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675805,
+   "sha256": "0f86c0805debdf2b239ea158e102d62ed6b6cf55414ff0f3d1b5cfa1840eb988",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH07)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH09-u00200.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675805,
+   "sha256": "23d83ac93626e333a76eba157639e2654ebc95dc1a77b2a3c75a0b2125ef9658",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH09)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH10-u00240.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675869,
+   "sha256": "f810139483124144ff9f9934ebd8af47cf6088d310546d533f5e48de3b633fac",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH10)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH12-u00240.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675869,
+   "sha256": "ee37cd0ac28651d13d6c0c43f738a454a1a0adc98297c378cb0f0960e345974c",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH12)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH13-u00280.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675933,
+   "sha256": "f13da68771f8feabefb171e6a012fbcf811ca9d5e20d3c3fe6c5ae512f7511b3",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH13)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH16-u00280.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675933,
+   "sha256": "40435a3a164d029faa7e5eaed98aff3ca1d3325c3413c294e910137462b6a2bc",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH16)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH21-u00240.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675869,
+   "sha256": "b6001ab8870d75874b03c0e35f32cb26e7b8103cce7b24b70df4f7f1ee315819",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH21)"
+  },
+  {
+   "name": "kn-v2-B-recursive-YH22-u00240.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3675869,
+   "sha256": "4c0235194658b4b2afd211b09a49155187f9079b02e8b785a4fe75fa5b911fdb",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH22)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH07-u00200.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389528,
+   "sha256": "e553a9a2a92cdc77c274de213842f93437cd319bbe111a72984d20fc76ce5f19",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH07)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH09-u00320.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389784,
+   "sha256": "ba9e37648d0b4e0a48882d9151899f026a120b316833bc852fe16a48ed37eb20",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH09)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH10-u00640.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 390552,
+   "sha256": "0635c8c9ec4b427ae9d364401e1d80ebeca52677b9e6a40a8ffdc2d4fd10fd09",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH10)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH12-u00280.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389720,
+   "sha256": "fb29668b65afea1487a15129137abbf29ba5c75693ba1bf0d7998c5e837d256b",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH12)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH13-u00320.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389784,
+   "sha256": "8f9c939a869b8148af166b181bbc47f3a6d669e2a5c86a0fb7358c7feb849b47",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH13)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH16-u00680.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 390616,
+   "sha256": "d7330c23b8d87b8864ed36a2c20d9cac5725fa2f1c4ee62117e765613d46d03d",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH16)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH21-u00400.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 389976,
+   "sha256": "a446f34256d198af051a7f628dd322b446b58f3b0ea905bccf2b5d1c48e7f588",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH21)"
+  },
+  {
+   "name": "kn-v2-B-kalmannet-YH22-u00600.pt",
+   "kind": "baseline-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 390424,
+   "sha256": "d5a1b7f3c5350a3fd303a6d718ce5be2ded51530e105df76452e379477369b99",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting B (scenario specialist, YH22)"
+  },
+  {
+   "name": "result-kn-v2-all-A-metrics.json",
+   "kind": "result",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 701163,
+   "sha256": "a585739f5994b2b2b94eb2e966e33b5c69a4dd61020d4d5009bbcb7cbb7e357b",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A, metrics"
+  },
+  {
+   "name": "result-kn-v2-all-A-metrics.csv",
+   "kind": "result",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 330062,
+   "sha256": "b41660f80d424318d6757bd5274516c0a948e1678fa4527fc4c14d499358a4d2",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A, metrics"
+  },
+  {
+   "name": "result-kn-v2-wins.json",
+   "kind": "result",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 6521,
+   "sha256": "a79bdcde27029989eeb58f6f8f9b155b1b2766b0a697d6a096faebf11bae62b3",
+   "paper_set": "tab-opensource (KalmanNet / RKN / Adaptive KalmanNet), setting A/B, win counts"
+  },
+  {
+   "name": "model-l96-40-policykf-u1440.pt",
+   "kind": "l96-model",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 189569,
+   "sha256": "7c92bc3c1e849e0a14088092da2fc49fda18928fc36c44a3f91eae6b41effccc",
+   "paper_set": "tab:l96 (Lorenz-96 results)"
+  },
+  {
+   "name": "result-l96-40c.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 1731069,
+   "sha256": "c1bdc6da310d64e762d19cca4952c3c313c9db1da861d59c8c6a9a7ee91623b5",
+   "paper_set": "tab:l96 (Lorenz-96 results)",
+   "n_members": 22,
+   "members_list_sha256": "06c7321868125302d89a49d38a69b5a255fa5c206c5f1cb01fbaaafdc4c0b16f"
+  },
+  {
+   "name": "result-l96-40d.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 3914306,
+   "sha256": "18df8159bd2cfb3b91b4bedac2f946e87d2532cb044b3f3f87b9202db417177d",
+   "paper_set": "tab:l96 (Lorenz-96 results)",
+   "n_members": 196,
+   "members_list_sha256": "4a9390333b825588c3d0b1ea448555491abc45bde8349d1fdd63936f2bde7841"
+  },
+  {
+   "name": "result-l96-trainsplit.tar.zst",
+   "kind": "result-archive",
+   "volume": "policykf-assets-vol03-p3-gpb2-temporal+p3-gpb2-OOFC+rprior+kn-v2+l96.tar.zst",
+   "size_bytes": 38426,
+   "sha256": "448dffc541a3466fe2e6d57e9c30cad7f21708910b2fa6680f95905533c7dc3b",
+   "paper_set": "tab:l96 / tab:cost training and inference timing (L96 4-d and 40-d)",
+   "n_members": 5,
+   "members_list_sha256": "d0cb63f15b84a90526951a43bd956f6fdbf3662fb852392245be7cde5faaafa9"
+  },
+  {
+   "name": "pools.manifest.json",
+   "kind": "manifest",
+   "volume": "policykf-assets-vol04-manifests.tar.zst",
+   "size_bytes": 39382079,
+   "sha256": "2cbe56f06dfbc78aa5527d6826343c5b3eeddceeead189243c9b067917b91928",
+   "paper_set": "pool registry manifest (per-file SHA-256 digests for all generated data pools)"
+  }
+ ],
+ "model_groups": {
+  "note": "The 42 released checkpoints group by paper use as below (each has a .pt and a .config.json; main-results models also have a .gate.pkl). configs/models.yaml lists 50 entries: these 42 plus 8 experimental variants that are not released.",
+  "main-results (push03, W16/W32/W64-L2 x 5 seeds)": 15,
+  "no-push reference (W16/W32/W64-L2 x 2 seeds)": 6,
+  "specialist fine-tune on B1 (W16/W32/W64-L2 x 5 seeds)": 15,
+  "supplementary, not cited in the paper: knob ablation (W32-L2 lambda-only / s-only x 3 seeds)": 6,
+  "not released: experimental symgate / bconstraint variants (8, listed in configs/models.yaml with status experimental)": 0
+ }
+}

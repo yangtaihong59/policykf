@@ -1,0 +1,796 @@
+schema_version: 1
+description: Frozen hyperparameter specification for the 54 classic/VB/model-based
+  baseline configurations (pool54), B1-B8 benchmark home comparators, and temporal/OOF-A
+  best_VB candidate grids. Used by `python -m policykf baselines`.
+gpb1:
+  kind: gpb_rprior
+  Kp: 3
+  Kk: 3
+  L: 1
+temporal_vb_candidates:
+- SWRKF-temporal
+- SWVAKF-temporal
+- VBAKF-PR-temporal
+oofa_vb_default_candidates:
+- huang_AORKF_default
+- huang_AORKF_tuned_c38
+- huang_ASTF_default
+- huang_ASTF_tuned_c13
+- huang_IVBKF_default
+- huang_MORKF_default
+- huang_RSTKF_default
+- huang_RSTKF_tuned_c32
+- huang_SSMKF-S_default
+- huang_SSMKF-S_tuned_c19
+- huang_SSMKF_default
+- huang_SSMKF_tuned_c28
+- huang_SWRKF_default
+- huang_SWRKF_tuned_c23
+- huang_SWVAKF_default
+- huang_VBAKF-PR_default
+bench_homes:
+  B1:
+    home: YH10
+    VB_default: ASTF@YH10:default
+    VB_tuned: ASTF@YH10:new
+    VB_tuned_legacy: ASTF@YH10:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior:
+      kind: gpb_rprior
+      Kp: 5
+      Kk: 5
+      L: 4
+  B2:
+    home: YH22
+    VB_default: SSMKF-S@YH22:default
+    VB_tuned: SSMKF-S@YH22:new
+    VB_tuned_legacy: SSMKF-S@YH22:old
+    OM: MB:AM:p02
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior:
+      kind: gpb_rprior
+      Kp: 5
+      Kk: 5
+      L: 4
+  B3:
+    home: YH16
+    VB_default: AORKF@YH16:default
+    VB_tuned: AORKF@YH16:new
+    VB_tuned_legacy: AORKF@YH16:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior:
+      kind: gpb_rprior
+      Kp: 5
+      Kk: 5
+      L: 4
+  B4:
+    home: YH09
+    VB_default: RSTKF_adaptive@YH09:default
+    VB_tuned: RSTKF_adaptive@YH09:new
+    VB_tuned_legacy: RSTKF_adaptive@YH09:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior:
+      kind: gpb_rprior
+      Kp: 5
+      Kk: 5
+      L: 4
+  B5:
+    home: YH21
+    VB_default: SWRKF@YH21:default
+    VB_tuned: SWRKF@YH21:new
+    VB_tuned_legacy: SWRKF@YH21:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior:
+      kind: gpb_rprior
+      Kp: 5
+      Kk: 5
+      L: 3
+  B6:
+    home: YH13
+    VB_default: MORKF@YH13:default
+    VB_tuned: MORKF@YH13:new
+    VB_tuned_legacy: MORKF@YH13:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 3
+    R_prior: null
+  B7:
+    home: YH12
+    VB_default: mixture_STKF@YH12:default
+    VB_tuned: mixture_STKF@YH12:new
+    VB_tuned_legacy: mixture_STKF@YH12:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      L: 6
+    R_prior: null
+  B8:
+    home: YH07
+    VB_default: st_ghsst@YH07:default
+    VB_tuned: sl_ghvg@YH07:new
+    VB_tuned_legacy: st_ghsst@YH07:old
+    OM: MB:AM:p01
+    R_gen:
+      kind: gpb_rgen
+      G: 8
+      L: 2
+    R_prior: null
+named_candidates:
+  KF: KF-nominal:default
+  SWRKF-temporal: SWRKF@YH21:default
+  SWVAKF-temporal: SWVAKF:default
+  VBAKF-PR-temporal: VBAKF-PR:default
+  huang_AORKF_default: AORKF@YH16:default
+  huang_AORKF_tuned_c38: AORKF@YH16:old
+  huang_ASTF_default: ASTF@YH10:default
+  huang_ASTF_tuned_c13: ASTF@YH10:old
+  huang_IVBKF_default: IVBKF:default
+  huang_MORKF_default: MORKF@YH13:default
+  huang_RSTKF_default: RSTKF@YH10:default
+  huang_RSTKF_tuned_c32: RSTKF@YH10:old
+  huang_SSMKF-S_default: SSMKF-S@YH22:default
+  huang_SSMKF-S_tuned_c19: SSMKF-S@YH22:old
+  huang_SSMKF_default: SSMKF@YH22:default
+  huang_SSMKF_tuned_c28: SSMKF@YH22:old
+  huang_SWRKF_default: SWRKF@YH21:default
+  huang_SWRKF_tuned_c23: SWRKF@YH21:old
+  huang_SWVAKF_default: SWVAKF:default
+  huang_VBAKF-PR_default: VBAKF-PR:default
+legacy_configs:
+  ASTF@YH10:old:
+    algorithm: ASTF
+    home: YH10
+    params:
+      v: 3
+      N: 2
+      tau: 0.6
+      lambda_: 0.15
+  SSMKF-S@YH22:old:
+    algorithm: SSMKF-S
+    home: YH22
+    params:
+      sigma: 1
+      v: 20
+      N: 20
+      flag: 2
+  SSMKF@YH22:old:
+    algorithm: SSMKF
+    home: YH22
+    params:
+      sigma: 2
+      v: 50
+      N: 100
+      flag: 2
+  AORKF@YH16:old:
+    algorithm: AORKF
+    home: YH16
+    params:
+      sigma: 30
+      v: 0.5
+      tao_P: 50
+      tao_R: 10
+      N: 2
+      epsilon: 1.0e-05
+      flag: 1
+  RSTKF@YH10:old:
+    algorithm: RSTKF@YH10
+    home: YH10
+    params:
+      N: 20
+      v1: 100
+      v2: 10
+      tao: 10
+  RSTKF_adaptive@YH09:old:
+    algorithm: RSTKF_adaptive
+    home: YH09
+    params:
+      N: 10
+      v1: 5.0
+      v2: 5.0
+      tao: 5.0
+  SWRKF@YH21:old:
+    algorithm: SWRKF
+    home: YH21
+    params:
+      N: 5
+      L: 40
+      rou: 0.95
+      omega: 50
+      nu: 5
+      tao_Q: 0.5
+      tao_R: 50
+      epsilon: 1.0e-12
+  MORKF@YH13:old:
+    algorithm: MORKF
+    home: YH13
+    params:
+      sigma: 15.0
+      v: 5.0
+      N: 50
+      flag: 3
+  mixture_STKF@YH12:old:
+    algorithm: mixture_STKF
+    home: YH12
+    params:
+      N: 20
+      v1: 100
+      v2: 5.0
+      pik: 5.0
+      rou: 0.9932620530009145
+      u0: 7.0
+      alpha0: 1.0
+  st_ghsst@YH07:old:
+    algorithm: st_ghsst
+    home: YH07
+    params:
+      N: 10
+      w: 5.0
+      v: 5.0
+      tao1: 100
+      tao2: 5.0
+      beta2: 2.0
+      sigma2: 0.01
+pool54:
+- id: AORKF@YH16:new
+  slug: AORKF-YH16_new
+  algorithm: AORKF
+  group: VBt
+  home: YH16
+  params:
+    sigma: 1.939668551379712
+    v: 11.133865365592431
+    tao_P: 0.010489107618799147
+    tao_R: 34.279555647725104
+    N: 3
+    epsilon: 1.7338138838644126e-05
+    flag: 1
+- id: AORKF@YH16:default
+  slug: AORKF-YH16_default
+  algorithm: AORKF
+  group: VBd
+  home: YH16
+  params:
+    sigma: 5.0
+    v: 5.0
+    tao_P: 2.0
+    tao_R: 2.0
+    N: 50
+    epsilon: 1.0e-08
+    flag: 3
+- id: ASTF@YH10:new
+  slug: ASTF-YH10_new
+  algorithm: ASTF
+  group: VBt
+  home: YH10
+  params:
+    v: 14.654769397042744
+    N: 5
+    tau: 0.48868751807453553
+    lambda_: 0.09777501240251528
+- id: ASTF@YH10:default
+  slug: ASTF-YH10_default
+  algorithm: ASTF
+  group: VBd
+  home: YH10
+  params:
+    v: 5.0
+    N: 50
+    tau: 0.15
+    lambda_: 0.15
+- id: MORKF@YH13:new
+  slug: MORKF-YH13_new
+  algorithm: MORKF
+  group: VBt
+  home: YH13
+  params:
+    sigma: 0.14747297901252335
+    v: 3.1681705282967787
+    N: 43
+    flag: 3
+- id: MORKF@YH13:default
+  slug: MORKF-YH13_default
+  algorithm: MORKF
+  group: VBd
+  home: YH13
+  params:
+    sigma: 15.0
+    v: 5.0
+    N: 50
+    flag: 3
+- id: RSTKF@YH07:new
+  slug: RSTKF-YH07_new
+  algorithm: RSTKF@YH07
+  group: VBt
+  home: YH07
+  params:
+    N: 6
+    v1: 112.4074824073702
+    v2: 3.3785594044805487
+    tao: 0.3441091501750758
+- id: RSTKF@YH07:default
+  slug: RSTKF-YH07_default
+  algorithm: RSTKF@YH07
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    v1: 5.0
+    v2: 5.0
+    tao: 5.0
+- id: RSTKF@YH10:new
+  slug: RSTKF-YH10_new
+  algorithm: RSTKF@YH10
+  group: VBt
+  home: YH10
+  params:
+    N: 5
+    v1: 129.59395371673205
+    v2: 36.53590532514592
+    tao: 67.37811832436512
+- id: RSTKF@YH10:default
+  slug: RSTKF-YH10_default
+  algorithm: RSTKF@YH10
+  group: VBd
+  home: YH10
+  params:
+    N: 50
+    v1: 5.0
+    v2: 5.0
+    tao: 4.0
+- id: RSTKF_adaptive@YH09:new
+  slug: RSTKF_adaptive-YH09_new
+  algorithm: RSTKF_adaptive
+  group: VBt
+  home: YH09
+  params:
+    N: 3
+    v1: 8.44451095211414
+    v2: 7.526794157435824
+    tao: 0.6404656736075934
+- id: RSTKF_adaptive@YH09:default
+  slug: RSTKF_adaptive-YH09_default
+  algorithm: RSTKF_adaptive
+  group: VBd
+  home: YH09
+  params:
+    N: 10
+    v1: 5.0
+    v2: 5.0
+    tao: 5.0
+- id: RSTKF_fixed@YH09:new
+  slug: RSTKF_fixed-YH09_new
+  algorithm: RSTKF_fixed
+  group: VBt
+  home: YH09
+  params:
+    N: 5
+    v1: 1.4091682395352931
+    v2: 7.539365559428158
+- id: RSTKF_fixed@YH09:default
+  slug: RSTKF_fixed-YH09_default
+  algorithm: RSTKF_fixed
+  group: VBd
+  home: YH09
+  params:
+    N: 10
+    v1: 5.0
+    v2: 5.0
+- id: SSMKF-S@YH22:new
+  slug: SSMKF-S-YH22_new
+  algorithm: SSMKF-S
+  group: VBt
+  home: YH22
+  params:
+    sigma: 0.7249254969373203
+    v: 20.673449212737342
+    N: 3
+    flag: 2
+- id: SSMKF-S@YH22:default
+  slug: SSMKF-S-YH22_default
+  algorithm: SSMKF-S
+  group: VBd
+  home: YH22
+  params:
+    sigma: 11.0
+    v: 5.0
+    N: 50
+    flag: 3
+- id: SSMKF@YH22:new
+  slug: SSMKF-YH22_new
+  algorithm: SSMKF
+  group: VBt
+  home: YH22
+  params:
+    sigma: 11.744342991958737
+    v: 33.41482298952993
+    N: 64
+    flag: 2
+- id: SSMKF@YH22:default
+  slug: SSMKF-YH22_default
+  algorithm: SSMKF
+  group: VBd
+  home: YH22
+  params:
+    sigma: 11.0
+    v: 5.0
+    N: 50
+    flag: 3
+- id: STKF@YH12:new
+  slug: STKF-YH12_new
+  algorithm: STKF
+  group: VBt
+  home: YH12
+  params:
+    N: 5
+    tao_P: 5
+    tao_R: 5.0
+    a: 158.11388300841898
+    b: 1
+    c: 5
+    d: 10
+- id: STKF@YH12:default
+  slug: STKF-YH12_default
+  algorithm: STKF
+  group: VBd
+  home: YH12
+  params:
+    N: 20
+    tao_P: 5.0
+    tao_R: 5.0
+    a: 5.0
+    b: 1.0
+    c: 5.0
+    d: 1.0
+- id: SWRKF@YH21:new
+  slug: SWRKF-YH21_new
+  algorithm: SWRKF
+  group: VBt
+  home: YH21
+  params:
+    N: 6
+    L: 15
+    rou: 0.9609544107439755
+    omega: 5.912012114146105
+    nu: 2.914485406836309
+    tao_Q: 2.5647112784305803
+    tao_R: 49.50839465335457
+    epsilon: 2.9692028993944183e-09
+- id: SWRKF@YH21:default
+  slug: SWRKF-YH21_default
+  algorithm: SWRKF
+  group: VBd
+  home: YH21
+  params:
+    N: 2
+    L: 10
+    rou: 0.9816843611112658
+    omega: 5.0
+    nu: 5.0
+    tao_Q: 5.0
+    tao_R: 5.0
+    epsilon: 1.0e-08
+- id: mixture_STKF@YH12:new
+  slug: mixture_STKF-YH12_new
+  algorithm: mixture_STKF
+  group: VBt
+  home: YH12
+  params:
+    N: 8
+    v1: 1.9017385040135124
+    v2: 3.6621794628335884
+    pik: 11.666655072458743
+    rou: 0.9941457486128091
+    u0: 5.547818326111509
+    alpha0: 1.1710013297396666
+- id: mixture_STKF@YH12:default
+  slug: mixture_STKF-YH12_default
+  algorithm: mixture_STKF
+  group: VBd
+  home: YH12
+  params:
+    N: 20
+    v1: 5.0
+    v2: 5.0
+    pik: 5.0
+    rou: 0.9932620530009145
+    u0: 7.0
+    alpha0: 1.0
+- id: sl_ghsst@YH07:new
+  slug: sl_ghsst-YH07_new
+  algorithm: sl_ghsst
+  group: VBt
+  home: YH07
+  params:
+    N: 3
+    w: 0.39066489566201756
+    v: 1.9521912115067706
+    tao1: 155.1953216120722
+    tao2: 2.5996108704595438
+    beta2: 2.7615021466492182
+    sigma2: 0.0035106294250685827
+- id: sl_ghsst@YH07:default
+  slug: sl_ghsst-YH07_default
+  algorithm: sl_ghsst
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 1.0
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: sl_ghvg@YH07:new
+  slug: sl_ghvg-YH07_new
+  algorithm: sl_ghvg
+  group: VBt
+  home: YH07
+  params:
+    N: 3
+    w: 0.2793028223938851
+    v: 5.663568519419272
+    tao1: 7.513020427635134
+    tao2: 0.8469210082561096
+    beta2: 2.672324165818341
+    sigma2: 0.013638083927498056
+- id: sl_ghvg@YH07:default
+  slug: sl_ghvg-YH07_default
+  algorithm: sl_ghvg
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 1.0
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: st_ghsst@YH07:new
+  slug: st_ghsst-YH07_new
+  algorithm: st_ghsst
+  group: VBt
+  home: YH07
+  params:
+    N: 9
+    w: 1.72859949947231
+    v: 6.842757758213993
+    tao1: 124.59670175778234
+    tao2: 0.1767701147819198
+    beta2: 2.281940636577412
+    sigma2: 9.402556975385501
+- id: st_ghsst@YH07:default
+  slug: st_ghsst-YH07_default
+  algorithm: st_ghsst
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 5.0
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: st_ghvg@YH07:new
+  slug: st_ghvg-YH07_new
+  algorithm: st_ghvg
+  group: VBt
+  home: YH07
+  params:
+    N: 8
+    w: 4.645129304680683
+    v: 7.475633413487158
+    tao1: 33.359281723565175
+    tao2: 4.33590276375708
+    beta2: 2.5122855982471113
+    sigma2: 0.023960691212793657
+- id: st_ghvg@YH07:default
+  slug: st_ghvg-YH07_default
+  algorithm: st_ghvg
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 5.0
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: vg_ghsst@YH07:new
+  slug: vg_ghsst-YH07_new
+  algorithm: vg_ghsst
+  group: VBt
+  home: YH07
+  params:
+    N: 3
+    w: 1.634168988744721
+    v: 3.2846752555202627
+    tao1: 6.575523977502733
+    tao2: 4.955687906657792
+    beta2: 2.5939467409514183
+    sigma2: 0.030864280049328622
+- id: vg_ghsst@YH07:default
+  slug: vg_ghsst-YH07_default
+  algorithm: vg_ghsst
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 0.5
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: vg_ghvg@YH07:new
+  slug: vg_ghvg-YH07_new
+  algorithm: vg_ghvg
+  group: VBt
+  home: YH07
+  params:
+    N: 2
+    w: 0.20925718050589465
+    v: 5.404444822192001
+    tao1: 110.24761465960879
+    tao2: 322.8182909880177
+    beta2: 2.3067923225363787
+    sigma2: 2.083720922341275
+- id: vg_ghvg@YH07:default
+  slug: vg_ghvg-YH07_default
+  algorithm: vg_ghvg
+  group: VBd
+  home: YH07
+  params:
+    N: 10
+    w: 0.5
+    v: 5.0
+    tao1: 5.0
+    tao2: 5.0
+    beta2: 2.0
+    sigma2: 0.01
+- id: KF-nominal:default
+  slug: KF-nominal_default
+  algorithm: KF-nominal
+  group: KF-nominal
+  home: null
+  params: {}
+- id: Huber-KF:default
+  slug: Huber-KF_default
+  algorithm: Huber-KF
+  group: Huber-KF
+  home: null
+  params:
+    gama: 1.345
+    N: 50
+- id: IVBKF:default
+  slug: IVBKF_default
+  algorithm: IVBKF
+  group: VBd
+  home: null
+  params:
+    N: 50
+    v: 5.0
+    rou: 0.9816843611112658
+    Ukk_diag: 100.0
+    tkk: 5.0
+- id: VBAKF-PR:default
+  slug: VBAKF-PR_default
+  algorithm: VBAKF-PR
+  group: VBd
+  home: null
+  params: {}
+- id: SWVAKF:default
+  slug: SWVAKF_default
+  algorithm: SWVAKF
+  group: VBd
+  home: null
+  params: {}
+- id: MB:AM:p00
+  slug: MB_AM_p00
+  algorithm: NUV-OIKF
+  group: MB
+  home: null
+  params:
+    I: 9
+- id: MB:AM:p01
+  slug: MB_AM_p01
+  algorithm: NUV-OIKF
+  group: MB
+  home: null
+  params:
+    I: 1
+- id: MB:AM:p02
+  slug: MB_AM_p02
+  algorithm: NUV-OIKF
+  group: MB
+  home: null
+  params:
+    I: 2
+- id: MB:EM:p00
+  slug: MB_EM_p00
+  algorithm: NUV-OIKF-EM
+  group: MB
+  home: null
+  params:
+    I: 9
+- id: MB:MCKF:p00
+  slug: MB_MCKF_p00
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 2.0
+- id: MB:MCKF:p01
+  slug: MB_MCKF_p01
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 42.05400586527203
+- id: MB:MCKF:p02
+  slug: MB_MCKF_p02
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 27.269244770578545
+- id: MB:MCKF:p03
+  slug: MB_MCKF_p03
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 52.98472722205871
+- id: MB:MCKF:p04
+  slug: MB_MCKF_p04
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 15.393339588134019
+- id: MB:MCKF:p05
+  slug: MB_MCKF_p05
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 18.91483218006352
+- id: MB:MCKF:p06
+  slug: MB_MCKF_p06
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 23.15226161692077
+- id: MB:MCKF:p07
+  slug: MB_MCKF_p07
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 62.16582170837841
+- id: MB:MCKF:p08
+  slug: MB_MCKF_p08
+  algorithm: MCKF
+  group: MB
+  home: null
+  params:
+    sigma: 200.0

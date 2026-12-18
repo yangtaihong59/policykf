@@ -1,0 +1,22 @@
+schema_version: 1
+name: smoke-huber-b1
+methods:
+- Huber-KF
+pools:
+  tuning:
+    registry: B1-tune1000
+  evaluation:
+    registry: B1
+tune:
+  mode: tpe
+  seed: 20261119
+  bootstrap_seed: 2026111908
+  max_trials: 24
+  fidelities:
+  - 64
+  - 256
+  workers: 16
+  batch: 8
+  stop_window: 50
+  epsilon: 0.005
+  top_k: 5

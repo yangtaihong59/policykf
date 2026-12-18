@@ -1,0 +1,21 @@
+schema_version: 1
+name: cost-speed-mckf-b2
+spaces: experiments/tuning/full-speed.yaml
+methods:
+- MCKF@B2
+pools:
+  tuning:
+    registry: B2
+  evaluation:
+    registry: B2
+tune:
+  mode: grid
+  seed: 2026111900
+  bootstrap_seed: 2026111901
+  max_trials: 1
+  fidelities:
+  - 8
+  workers: 8
+  batch: 1
+  candidates:
+  - sigma: 2.0

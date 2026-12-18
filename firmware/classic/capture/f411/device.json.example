@@ -1,0 +1,5 @@
+{
+  "stlink_sn": "YOUR_STLINK_SERIAL_HEX",
+  "uid": ["00000000", "00000000", "00000000"],
+  "port": "/dev/ttyACMX_or_/dev/cu.usbmodemXXXX"
+}

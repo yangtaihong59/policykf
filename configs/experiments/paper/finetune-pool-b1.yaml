@@ -1,0 +1,33 @@
+schema_version: 1
+name: finetune-pool-b1
+recipe: finetune-pool
+models:
+- W16-L2-poolft-B1-2026311101
+- W16-L2-poolft-B1-2026311201
+- W16-L2-poolft-B1-2026311301
+- W16-L2-poolft-B1-2026311401
+- W16-L2-poolft-B1-2026311501
+- W32-L2-poolft-B1-2026311101
+- W32-L2-poolft-B1-2026311201
+- W32-L2-poolft-B1-2026311301
+- W32-L2-poolft-B1-2026311401
+- W32-L2-poolft-B1-2026311501
+- W64-L2-poolft-B1-2026311101
+- W64-L2-poolft-B1-2026311201
+- W64-L2-poolft-B1-2026311301
+- W64-L2-poolft-B1-2026311401
+- W64-L2-poolft-B1-2026311501
+pools:
+- B1
+arms:
+- c100_fb
+compare: {}
+stats:
+  bootstrap: false
+criteria:
+  reference: selection1000_after_holdout_choice
+resources:
+  workers: 5
+  shard_size: 64
+  device: cpu
+  consistency: false

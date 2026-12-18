@@ -1,0 +1,29 @@
+root: ${POLICYKF_U18_ROOT}
+conditions: {U6_chain-O: 11, U7_stack-O: 12, U8_onoff-O: 13}
+mechanisms: [O1a, O1b, O2a, O2b, O3a, O3b, O4a, O4b]
+schedule: scripts/pools/unseen_combo/generate_u678.py
+pool: U
+T: [200, 1000]
+preview: {n: 16, pool_code: 0xD1, out: derived/o-pool-preview, scheduling: SCHED_IDLE}
+formal: {n: 1000, pool_code: 0xD2, out: derived/o-pool}
+seed: 'SeedSequence([0x4F4F464556414C30, pool_code, condition_index, T, block_index])'
+block_size: 64
+bootstrap: 'SeedSequence([20261212, 2 * condition_index + int(T == 1000), block_index]), 8 x 250'
+device: cpu
+workers: {generation: 6, normalize: 6, vb: 24, bench: 24, bayes: 8, pt: 24, reduce: 6}
+eval: scripts/pools/unseen_combo/evaluate.py
+summary: scripts/pools/unseen_combo/report_formal.py
+p3: ${POLICYKF_P3}
+model_spec: exp/s1-pk3-base.yaml
+checkpoints: W16/32/64-L2-resln-push03
+arm: c100_fb
+seeds: [2026311101, 2026311201, 2026311301, 2026311401, 2026311501]
+controls: code/vb/configs.json
+prior_tuned_separate: code/vb/configs-pt.json
+gpb2: GENERIC gpb_rprior Kp=3 Kk=3 L=1
+wait_for: derived/formal/DONE
+required_exit: 0
+log: derived/o-pool/run.log
+exit: derived/o-pool/DONE
+merge: python -B scripts/pools/unseen_combo/opool/merge.py
+merged: derived/formal-with-o

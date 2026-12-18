@@ -1,0 +1,146 @@
+# Reproducing the Paper
+
+All commands below are executed from the **repository root** with `POLICYKF_ASSETS` pointing to the directory containing the unpacked release assets and generated pools.
+
+## Paper Section to Code & Config Map
+
+| Paper Section / Table | Entry Point & Config | Asset Groups Needed |
+|---|---|---|
+| Method: 6-stage filter control & network | [`src/policykf/core/`](../src/policykf/core/) ([architecture.md](architecture.md)) | — |
+| Method: Supervised amortized training | `python -m policykf train --recipe configs/recipes/push03.yaml --seed 2026311101 --out outputs/run` | — |
+| Method: Influence guard | [`docs/influence-guard.md`](influence-guard.md), `RunConfig(influence_cap=100.0)` | — |
+| Data: Native B1–B8 & 15-family pools | `python -m policykf pools --kind all --out "$POLICYKF_ASSETS" --check` ([datagen.md](datagen.md)) | `manifests` (for `--check` on tune/reserve pools) |
+| Pure-Python baselines (54 frozen configs + GPB1/R-gen/R-prior) | `python -m policykf baselines --suite ... --profile {quick,paper-core,paper-full}` ([`configs/pool54.yaml`](../configs/pool54.yaml)) | `manifests` + local pools (no `results` required) |
+| Main table: B1–B8 (dev) & 15 families (5 seeds) | `python -m policykf eval\|stats\|report --exp configs/experiments/paper/paper-seeds5.yaml` | `models`, `manifests` + `results` (or local `baselines`) + `pools --kind bench prior perturb` |
+| 15 training-prior families (PolicyKF + 54 baselines) | `python -m policykf eval --exp configs/experiments/paper/paper-prior15.yaml` & [`tools/prior15_table.py`](../tools/prior15_table.py) | `models`, `manifests` + `results` (or local `baselines --suite prior54`) + `pools --kind prior` |
+| Main table: B1–B8 confirmation pools (24 PolicyKF numbers) | [`tools/confirm_check.py`](../tools/confirm_check.py) (workflow below) | `models`, `manifests` + `datagen --split confirm` |
+| Regression subsets (faster sanity checks) | `configs/experiments/paper/{demo-lamcap,regress-seeds5,regress-lamcap,regress-ko}.yaml` | `models`, `manifests` + pools |
+| Baseline hyperparameter tuning | `python -m policykf tune --exp configs/experiments/tuning/smoke-huber-b1.yaml` ([tuning.md](tuning.md)) | `manifests` + `pools --kind bench` |
+| Nonlinear: 7-D coordinated-turn radar (EKF) | `configs/recipes/push03-ct7.yaml`, `src/policykf/bench/radar.py`, `src/policykf/tune/radar.py` | — |
+| High-dimensional: 40-D Lorenz-96 | `src/policykf/l96/`, `python -m policykf.l96.report_holdout` | `l96` + `pools --kind l96c l96d` |
+| Learned baselines (KalmanNet / AKNet / RKN / MA-UKF) | `src/policykf/baselines/learned/` | `kn-v2` |
+| Bayesian references (GPB2 & R-prior) | `src/policykf/baselines/bayes_ref/`, `scripts/bayes_ref/` | `p3-tables`, `p3-gpb2-*`, `rprior` |
+| Compute cost: PC C99 & MAC counts | `make -C c`, `c/bench/run_bench.py`, `c/bench/macs.py`, `c/bench/pc_timing/` ([hardware.md](hardware.md)) | External timing inputs (see below) |
+| Compute cost: STM32H743 & STM32F411 | [`firmware/`](../firmware/) ([hardware.md](hardware.md), [`firmware/README.md`](../firmware/README.md)) | External MCU SDKs & toolchain |
+| Extended results companion PDF | [`docs/paper/extended_results.pdf`](paper/extended_results.pdf) | In repo |
+
+## 1. Training
+
+Inspect the main training recipe without writing files:
+
+```bash
+python -m policykf train \
+  --recipe configs/recipes/push03.yaml \
+  --seed 2026311101 \
+  --out outputs/train-dry \
+  --override net.hidden=32 \
+  --dry-run
+```
+
+Run a short training run (`device` defaults to `cuda:0` if CUDA is available, else `cpu`; on CUDA add `--override compile=fused-kf`):
+
+```bash
+python -m policykf train \
+  --recipe configs/recipes/push03.yaml \
+  --seed 2026311101 \
+  --out outputs/train-w32 \
+  --override net.hidden=32 \
+  --max-updates 256
+```
+
+## 2. Evaluation, Statistics, and Reporting (Dev & 15 Families)
+
+```bash
+export POLICYKF_ASSETS=/path/to/policykf-assets
+python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
+python -m policykf pools --kind bench prior perturb --out "$POLICYKF_ASSETS" --check
+
+# Quick single-model demo
+python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml --dry-run
+python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf stats  --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf report --exp configs/experiments/paper/demo-lamcap.yaml
+
+# Full five-seed paper evaluation (B1-B8 dev + 15 training-prior families)
+python -m policykf eval   --exp configs/experiments/paper/paper-seeds5.yaml
+python -m policykf stats  --exp configs/experiments/paper/paper-seeds5.yaml
+python -m policykf report --exp configs/experiments/paper/paper-seeds5.yaml
+```
+
+## 3. Computing Baselines Locally in Pure Python
+
+Released reference baseline arrays (`--groups results`, computed with the original authors' MATLAB code under GNU Octave 10.3.0 and our C99 reference library for `NUV-OIKF`/`MCKF`) remain distributed in GitHub Releases. To recompute baselines from scratch without MATLAB, Octave, or external C libraries, use `python -m policykf baselines` with the frozen 54-configuration specification in [`configs/pool54.yaml`](../configs/pool54.yaml):
+
+```bash
+# Quick end-to-end verification (n=64 prefix per pool; classic/VB/model-based + GPB1; ~1 core-h)
+python -m policykf baselines --suite bench prior54 --profile quick --workers 16
+
+# Paper core tables (default profile; full pools without R-gen/R-prior; ~25 core-h)
+python -m policykf baselines --suite all --profile paper-core --workers 16
+python -m policykf baselines --suite prior54 --profile paper-core --workers 16
+python -m policykf baselines --suite bench54 --split confirm --profile paper-core --workers 16
+
+# Full paper baseline reproduction including R-gen (B1-B8) and R-prior (B1-B5) (~125 core-h)
+python -m policykf baselines --suite all --profile paper-full --workers 16
+
+# Or compute only the compare.baselines keys required by a specific experiment YAML
+python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml --profile paper-core --workers 16
+```
+
+Options and dual-source loading:
+
+- `--out DIR` sets the output directory (default: `$POLICYKF_BASELINES_DIR`, `$POLICYKF_DATA/baselines`, or `outputs/baselines`). Re-running the same command resumes automatically and skips verified `.npz` + `.json` artifacts (pass `--force` to overwrite, `--dry-run` to inspect planned jobs without writing).
+- `--vb-tuned-variant {new,legacy}` selects the paper main-table tuned configurations (`new`, default) or the historical dev `.npy` archive configurations (`legacy`) for `B1`–`B8` `VB_tuned`.
+- `eval`, `stats`, `report`, `tools/prior15_table.py`, and `tools/confirm_check.py` accept `--baselines-dir DIR` and `--baseline-source {auto,local,release}` (default `auto` reads verified local `.npz` files first and falls back to Release assets; `local` forbids fallback; `release` forces Release assets).
+- `tools/prior15_table.py --run-missing --baseline-source local --profile paper-core --workers 16` computes any missing local `prior54` entries on the fly before printing the 15-family table.
+- See the *"Pure-Python Baselines, Alignment, and Original Code Provenance"* section of [`README.md`](../README.md) for the exact alignment report (227/235 table entries match to two decimals; all 8 rounding-sensitive entries are documented individually).
+
+## 4. Recomputing the 24 Confirmation-Pool Numbers (B1–B8 Main Table)
+
+The main table in [results.md](results.md) reports B1–B8 on the $n = 1000$ confirmation pools (`confirm` column of `tables/tab_main.csv` in `result-p3-tables`). Because `configs/pools.yaml` registers development pools by default, [`tools/confirm_check.py`](../tools/confirm_check.py) rewrites a scratch `git worktree` checkout to point B1–B8 at the locally generated confirmation pools (pass `--no-baselines`, `--baselines-dir`, or `--baseline-source` to run without Release result arrays or against locally computed baselines):
+
+```bash
+export POLICYKF_ASSETS=/path/to/policykf-assets
+for b in B1 B2 B3 B4 B5 B6 B7 B8; do
+  python -m policykf datagen --bench "$b" --split confirm --check
+done
+git worktree add ../policykf-confirm-check
+python tools/confirm_check.py --repo ../policykf-confirm-check
+(
+  cd ../policykf-confirm-check
+  python -m policykf eval   --exp configs/experiments/paper/confirm-check.yaml
+  python -m policykf stats  --exp configs/experiments/paper/confirm-check.yaml
+  python -m policykf report --exp configs/experiments/paper/confirm-check.yaml
+)
+```
+
+Rounded to two decimal places, all 24 PolicyKF values (`W16`, `W32`, `W64` × `B1`–`B8`) match the paper table.
+
+## 5. Rebuilding the 40-D Lorenz-96 15-Family Table
+
+```bash
+export POLICYKF_ASSETS=/path/to/policykf-assets
+python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups l96
+python -m policykf pools --kind l96c l96d --out "$POLICYKF_ASSETS" --check
+
+mkdir -p outputs/l96
+cp -rL "$POLICYKF_ASSETS/result-l96-40c" outputs/l96/l96-40c
+cp -rL "$POLICYKF_ASSETS/result-l96-40d" outputs/l96/l96-40d
+for d in eval tune clean; do
+  ln -sfn "$POLICYKF_ASSETS/data-l96-40c-pools/$d" "outputs/l96/l96-40c/$d"
+done
+ln -sfn "$POLICYKF_ASSETS/model-l96-40-policykf-u1440.pt" outputs/l96/l96-40c/fit/best.pt
+ln -sfn "$POLICYKF_ASSETS/data-l96-40d-test.npz" outputs/l96/l96-40d/test.npz
+ln -sfn "$POLICYKF_ASSETS/data-l96-40d-tune.npz" outputs/l96/l96-40d/tune.npz
+python -m policykf.l96.report_holdout outputs/l96/l96-40d
+```
+
+## 6. Code and Data Not Included in This Repository
+
+- **External C build of all 20 default VB filters and NUV-OIKF/MCKF shared libraries**: `c/src/` contains the core portable baselines, and `src/policykf/baselines/modelbased.py` provides aligned pure-Python implementations of `NUV-OIKF` (AM/EM) and `MCKF`; the external compiled C shared libraries for the full 20-filter PC/MCU timing comparison are not redistributed.
+- **Archived PC/MCU timing inputs and historical tuned-batch CSVs**: Required by `c/bench/pc_timing/`, `c/bench/macs.py`, and microcontroller capture runs; not part of the release assets.
+- **Third-party MCU headers**: Downloaded at build time by [`firmware/scripts/fetch_deps.sh`](../firmware/scripts/fetch_deps.sh).
+- **Four-state GPU timing / profiler scripts and manuscript figure scripts**: Maintained alongside the manuscript materials.
+- **Temporal / OOF-A / OOF-C confirmation pools and GPB2 batch-run logs**: The CLI generates the $n = 256$ development pools (`temporal`, `oofa`) and all B1–B8 confirmation pools; stored GPB2 summary tables and per-run results are distributed in the `p3-*` release groups.
+- **Original authors' MATLAB baseline & demo scripts**: Not redistributed (no license); the Python generators in `src/policykf/datagen/` reproduce B1–B8 independently, and `src/policykf/baselines/` provides aligned pure-Python implementations of all 54 frozen baseline configurations (`configs/pool54.yaml`).
+- **Ablation-only checkpoints not in the 42 released models**: See `tools/release-assets.json` for the complete list of 42 PolicyKF checkpoints, 21 KalmanNet-family checkpoints, and 1 Lorenz-96 checkpoint.

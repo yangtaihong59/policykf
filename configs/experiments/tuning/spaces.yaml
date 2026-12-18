@@ -1,0 +1,9 @@
+Huber-KF:
+  method: {adapter: python_baseline, name: Huber-KF}
+  params:
+    gama: {type: float, scale: log, low: 0.1, high: 10, default: 1.345}
+    N: {type: ordinal, choices: [1, 5, 10, 20, 50], default: 50}
+PolicyKF-c:
+  method: {adapter: policykf_arm, name: PolicyKF, model: W32-L2-resln-push03-2026311101}
+  params:
+    c: {type: float, scale: log, low: 0.1, high: 1000, default: 100}
