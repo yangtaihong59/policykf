@@ -56,7 +56,7 @@ def test_nominal_and_loss():
     assert flags[..., 0].all() and not flags[..., 1:].any()
     pred, _ = track(d["z"][0].numpy(), "EKF", {})
     np.testing.assert_allclose(pred, x[0].detach().numpy(), atol=1e-11)
-    out = SimpleNamespace(x=x, P=P, lam=ll.exp(), log_lam=ll, log_alpha=al, s=s, log_gamma=lg)
+    out = SimpleNamespace(x=x, P=P, lam_act=ll.exp(), log_lam=ll, log_alpha=al, s=s, log_gamma=lg)
     ref, _ = policykf_loss(
         out,
         d,

@@ -84,13 +84,14 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     db_tilde = out.db_tilde.to(torch.float64)
     log_s_tilde = out.log_s.to(torch.float64)
     if net.actuator_mask is not None:
-        # Single-knob ablations (lam_only / s_only): zero disabled heads once before actuation.
-        log_alpha = torch.zeros_like(log_alpha)
-        db_tilde = torch.zeros_like(db_tilde)
+        # Single-knob ablations (lam_only / s_only): zero disabled heads once before actuation
+        # (* 0.0 keeps zero-tensor gradients identical across eager and CUDA-graph capture).
+        log_alpha = log_alpha * 0.0
+        db_tilde = db_tilde * 0.0
         if net.actuator_mask == "s_only":
-            log_lam = torch.zeros_like(log_lam)
+            log_lam = log_lam * 0.0
         else:
-            log_s_tilde = torch.zeros_like(log_s_tilde)
+            log_s_tilde = log_s_tilde * 0.0
     # 4) Actuators: alpha <- max(alpha, 1); log s <- EMA_20(log s_tilde);
     #    b <- clip(b + db_tilde * sigma_R, +/-50 * sigma_R);
     #    P_infl = A^(1/2) P- A^(1/2) (A = diag alpha[block]);

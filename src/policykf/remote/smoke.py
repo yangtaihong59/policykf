@@ -109,7 +109,7 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
             grad_rel=gd, replay_grad_rel=rd, loss_ref=ref, loss_first=first, loss_replay=replay
         )
     d = data(1)
-    ref, rg = grads(False)
+    ref, rg = grads("eager")
     new, ng = grads("fused-kf")
     gd = grad_deviation(rg, ng)
     assert gd <= GRAD_RTOL, gd
