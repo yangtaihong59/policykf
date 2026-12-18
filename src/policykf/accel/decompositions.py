@@ -1,4 +1,4 @@
-"""Small-matrix decompositions carried over from legacy fused-kf; scoped to local Inductor backend without mutating global tables."""
+"""Small-matrix decompositions for TorchInductor fusion; scoped to a local backend without mutating global tables."""
 
 from __future__ import annotations
 

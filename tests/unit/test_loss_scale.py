@@ -1,4 +1,4 @@
-"""L_scale: clean-step supervision of the s head on q_scale/r_scale (design v1 §6, v3 revision)."""
+"""L_scale: clean-step supervision of the s head on q_scale/r_scale."""
 
 from __future__ import annotations
 

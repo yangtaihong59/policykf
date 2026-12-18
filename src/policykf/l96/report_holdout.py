@@ -127,7 +127,7 @@ The selected chi^2 threshold corresponds to NIS = {gate:.6f}. {note}
 
 16 trajectories per family (240 total), 400 steps each, root seed {SETS["tune"][0]}; family IDs, digests, and candidate ordering are in [manifest](manifest.json). Per-trajectory RMSE is computed over all steps and components; trajectories with final-50-step mean component MSE > 9 or amplitude capping are assigned +inf (capped is included in diverged). The pooled 240 scores are sorted and the median (mean of 120th and 121st) is minimized, breaking ties by fewer divergences then smaller index. Independent testing retains raw RMSEs.
 
-Bounds follow round-3 compare40.BOUNDS: index 0 is default, index 1 is [WoLF outlier preset](../l96-40c/frozen.json), nominal EKF runs once. Huber gamma in [0.3, 10] and IMQ c in [0.3, 200] use 40 log-spaced points. Chi^2 gating (40 dof) uses q in [0.8, 0.9999999] with 40 log-spaced points in 1-q plus tail probabilities 1e-10 and 1e-15. Student-t VB searches nu x tau x max_iter (5 x 3 x 3, deduplicated; legacy preset uses max_iter=50 with unchanged convergence). EnKF baselines are excluded due to compute cost.
+Bounds follow the baseline search grid: index 0 is default, index 1 is [WoLF outlier preset](../l96-40c/frozen.json), nominal EKF runs once. Huber gamma in [0.3, 10] and IMQ c in [0.3, 200] use 40 log-spaced points. Chi^2 gating (40 dof) uses q in [0.8, 0.9999999] with 40 log-spaced points in 1-q plus tail probabilities 1e-10 and 1e-15. Student-t VB searches nu x tau x max_iter (5 x 3 x 3, deduplicated; default preset uses max_iter=50 with unchanged convergence). EnKF baselines are excluded due to compute cost.
 
 Total {len(records)} candidates including parameter-free baselines. See [PLAN](PLAN.md), [frozen-15](frozen-15.json), [raw per-candidate records](tune/), and [tuning log](cpu.log). Each `<method>-<idx>.npz` stores raw RMSE, tail MSE, guard flags, params, and input digest. Parenthesized log pairs show penalized median and divergence count; selection uses unrounded values.
 
@@ -286,7 +286,7 @@ def publish(base):
 
 {table(original)}
 
-The WoLF outlier scenario uses [WoLF parameters](../l96-40c/frozen.json) tuned on 50 independent trajectories. Carrying forward [round-3 results](../l96-40c/REPORT.md), PolicyKF had 0 wins / 200 losses vs Huber EKF and 200 wins / 0 losses vs nominal EKF.
+The WoLF outlier scenario uses [WoLF parameters](../l96-40c/frozen.json) tuned on 50 independent trajectories. Carrying forward [WoLF results](../l96-40c/REPORT.md), PolicyKF had 0 wins / 200 losses vs Huber EKF and 200 wins / 0 losses vs nominal EKF.
 
 ## Table 2: Independent 15-Family Test (64 per family, 960 trajectories x 400 steps)
 
@@ -300,13 +300,13 @@ Both tables compute per-trajectory RMSE across all time steps and 40 components,
 
 {table(reference)}
 
-Nominal EKF and PolicyKF match Table 2. Reference controls use round-3 frozen parameters on identical initial states, covariances, truth, and measurements. {match}
+Nominal EKF and PolicyKF match Table 2. Reference controls use frozen WoLF parameters on identical initial states, covariances, truth, and measurements. {match}
 
-EnKF variants appear only in Table 1: based on round-3 per-step timings, tuning 3 ensemble methods (1000 particles x 40 trials x 240 tracks x 400 steps) would require ~21 CPU core-hours plus particle-init pairing adaptation and was omitted here.
+EnKF variants appear only in Table 1: based on per-step timings, tuning 3 ensemble methods (1000 particles x 40 trials x 240 tracks x 400 steps) would require ~21 CPU core-hours plus particle-init pairing adaptation and was omitted here.
 
 ## Per-Family Median RMSE (64 trajectories per cell)
 
-"(WoLF)" denotes round-3 WoLF parameters; remaining columns match Table 2. VB = Student-t VB, IMQ = WoLF-IMQ EKF.
+"(WoLF)" denotes WoLF-tuned parameters; remaining columns match Table 2. VB = Student-t VB, IMQ = WoLF-IMQ EKF.
 
 {families}
 
@@ -316,15 +316,15 @@ Among the six methods in Table 2, PolicyKF achieved the strictly lowest median o
 
 ## Independence and Parameter Selection
 
-Follows [PLAN](PLAN.md) using the round-3 val15 generator and family definitions. F1-F14 and F10m use NumPy seed pairs [root_seed, family_id] generating all tracks per family in one call. Push is off; 25% of initial stds are anchored at 1 and the rest are log-uniform in [0.3, 30]. Tuning and test root seeds ({SETS["tune"][0]} and {SETS["test"][0]}) are disjoint from training ({train["train"]}), validation ({train["validation"]}), WoLF tuning ({train["tune"]}), and WoLF eval ({train["eval"]}). Original val15 is used solely for numerical cross-checking. [Per-track truth hash check](independence.log) confirmed all 2,160 truth trajectories across the three sets are distinct. Datasets are saved in [test.npz](test.npz) and [tune.npz](tune.npz). [Manifest](manifest.json)
+Follows the 15-family generator and family definitions. F1-F14 and F10m use NumPy seed pairs [root_seed, family_id] generating all tracks per family in one call. Push is off; 25% of initial stds are anchored at 1 and the rest are log-uniform in [0.3, 30]. Tuning and test root seeds ({SETS["tune"][0]} and {SETS["test"][0]}) are disjoint from training ({train["train"]}), validation ({train["validation"]}), WoLF tuning ({train["tune"]}), and WoLF eval ({train["eval"]}). Original val15 is used solely for numerical cross-checking. [Per-track truth hash check](independence.log) confirmed all 2,160 truth trajectories across the three sets are distinct. Datasets are saved in [test.npz](test.npz) and [tune.npz](tune.npz). [Manifest](manifest.json)
 
-During tuning, diverged or capped tracks receive +inf RMSE before minimizing the pooled 240-track median. Grids cover round-3 search bounds plus the WoLF preset. Student-t VB jointly tunes nu, tau, and max_iter; nominal EKF has no hyperparameters. {note} [All candidates](tuning-15.md) · [15-family params](frozen-15.json) · [Selection digest](selection.sha256)
+During tuning, diverged or capped tracks receive +inf RMSE before minimizing the pooled 240-track median. Grids cover the search bounds plus the WoLF preset. Student-t VB jointly tunes nu, tau, and max_iter; nominal EKF has no hyperparameters. {note} [All candidates](tuning-15.md) · [15-family params](frozen-15.json) · [Selection digest](selection.sha256)
 
 ## Numerical Cross-Check and Resources
 
-Loads round-3 update-1440 [best.pt](../l96-40c/fit/best.pt) without retraining (SHA-256 `{audit["weight"]}`), sharing families40 inference and policy40.predict (FP64 filter, FP32 network, batch sizes 256/256/256/128/64). Original val15 EKF and PolicyKF per-track RMSE, tail MSE, and guard counts matched archives bitwise. Independent step-by-step replay via diagnose40._rollout on the new test set matched to max abs RMSE diff {audit["test"]["PolicyKF"]["max_error"]:.3g} (PolicyKF) and {audit["test"]["EKF"]["max_error"]:.3g} (EKF), with identical 5-way counts. Tunable controls run FP64 on CPU. [Numerics](numerics.json) · [Input hashes](inputs.sha256)
+Loads update-1440 [best.pt](../l96-40c/fit/best.pt) without retraining (SHA-256 `{audit["weight"]}`), sharing families40 inference and policy40.predict (FP64 filter, FP32 network, batch sizes 256/256/256/128/64). Original val15 EKF and PolicyKF per-track RMSE, tail MSE, and guard counts matched archives bitwise. Independent step-by-step replay via diagnose40._rollout on the new test set matched to max abs RMSE diff {audit["test"]["PolicyKF"]["max_error"]:.3g} (PolicyKF) and {audit["test"]["EKF"]["max_error"]:.3g} (EKF), with identical 5-way counts. Tunable controls run FP64 on CPU. [Numerics](numerics.json) · [Input hashes](inputs.sha256)
 
-Single-thread timings use Threadripper 7970X (20 warmup steps, median of 3 runs on one 1000-step WoLF track). Table 2 retuned controls are [retimed](time-15.json); others carry over [round-3 CPU timings](../l96-40c/time-cpu.json). Ensemble timings carry over JAX FP32 medians from 200 single-core jobs (parallel load differences apply) for reference only.
+Single-thread timings use Threadripper 7970X (20 warmup steps, median of 3 runs on one 1000-step WoLF track). Table 2 retuned controls are [retimed](time-15.json); others carry over [WoLF CPU timings](../l96-40c/time-cpu.json). Ensemble timings carry over JAX FP32 medians from 200 single-core jobs (parallel load differences apply) for reference only.
 
 GPU1 (RTX 5090) used UUID locking: inference and verification took {seconds} s (~{(seconds + 1) / 3600:.4f} GPU-h including ~1 s preflight). Tuning used 27 single-threaded CPU workers; detached via existing tmux server (PID 33, PPID 1) given read-only root cgroup. [Probe](probe.log) / [probe check](probe-check.log) · [GPU lock](gpu-lock.log) · [GPU log](gpu.log) · [CPU log](cpu.log) · [Processes](processes.log) · [Commit](commit.txt) · [Tests](tests-final.log)
 """

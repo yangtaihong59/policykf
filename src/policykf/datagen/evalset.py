@@ -1,4 +1,4 @@
-"""Fixed-seed evaluation set generator (design v1 §7, §8).
+"""Fixed-seed evaluation set generator.
 
     python -m policykf.datagen.evalset --out outputs/eval --seed 20260925
 
@@ -13,7 +13,7 @@ Each family/horizon writes one <family>_T<T>.npz (TrajBatch.save format) plus ma
 Each file uses an independent stream SeedSequence([seed, family_id, T]), spawning two substreams for
 spec sampling and noise generation, so files are mutually independent and order-invariant.
 
-Incremental append (2026-09-25, design-v1.md §4.1 rate-switching families)::
+Incremental append (rate-switching families)::
 
     python -m policykf.datagen.evalset --out outputs/eval --append F11 H4
 
@@ -23,7 +23,7 @@ entry or file already exists. Original manifest entries, SHA-256 digests, and ti
 new entries include ``appended_at``, an entry is recorded in ``appends`` (timestamp, files, source
 fingerprint, byte count), and ``total_bytes`` is updated to the sum across all files. Full ``evalgen``
 family membership is unchanged (excludes F11/H4).
-The v9 (2026-09-26) wide-range slow-drift family F12 is likewise appended via ``--append F12``
+The wide-range slow-drift family F12 is likewise appended via ``--append F12``
 (family_id 16), leaving older file SHA-256 digests unchanged.
 """
 

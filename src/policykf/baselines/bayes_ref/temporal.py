@@ -275,7 +275,7 @@ PRIOR_GRIDS = {
             "xfine": (13, 7), "xxfine": (17, 9)},
     "F14": {"ref": (4,), "fine": (8,), "small": (2,), "xfine": (12,),  # (K_levels,)
             "tiny": (1,)},
-    # xfine: supplementary dev-pool tier (2026-09-30) to check grid convergence when ref vs fine differs by >= 0.5%.
+    # xfine: supplementary dev-pool tier to check grid convergence when ref vs fine differs by >= 0.5%.
 }
 
 

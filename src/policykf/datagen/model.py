@@ -1,4 +1,4 @@
-"""Phase A linear tracking model (design v1 §3.1, aligned with SSM/AORKF paper examples).
+"""Linear constant-velocity tracking model (aligned with SSM/AORKF benchmark examples).
 
 State x = [px, py, vx, vy] (m, m, m/s, m/s), measurement z = [px, py] (m).
 All matrices are FP64; batch dimension is the leading axis, and this module describes the shared

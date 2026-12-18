@@ -4,7 +4,7 @@
 Corresponds to: huang_yulong_papers_and_code/A_Novel_KullbackLeibler_Divergence_Minimization-Based_Adaptive_Students_t-Filter/kf.m
 (kf.m is identical across the paper directories).
 Original MATLAB code: Yulong Huang et al. demo code (no standalone copyright header in source).
-Python translation: policykf A1, 2026-09-25.
+Python port of standard KF.
 
 Oracle covariances follow policykf.datagen.noise conventions:
     Q_true[k] = Dq^{1/2} Q0 Dq^{1/2}, Dq = diag(q_scale[:, k])

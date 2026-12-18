@@ -7,7 +7,7 @@ Corresponds to:
 Original MATLAB code: M. Bai, Y. Huang, Y. Zhang and J. Chambers, "Statistical Similarity
 Measure-based Adaptive Outlier-Robust State Estimator With Applications", IEEE TAC.
 Demo code written by Mingming Bai (contact in the original MATLAB header; see PROVENANCE.md).
-Python translation: policykf A1, 2026-09-25.
+Python port of AORKF.
 
 Single-step measurement update (inverse-Wishart priors t = tau_P, T = tau_P * P^-; u = tau_R, U = tau_R * R):
 
@@ -73,7 +73,7 @@ def aorkf(xkk, Pkk, F, H, z, Q, R, sigma, v, tao_P, tao_R, N, epsilon, flag):
 
 
 def aorkf_update(xk1k, Pk1k, H, z, R, sigma, v, tao_P, tao_R, N, epsilon, flag):
-    """AORKF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state)."""
+    """AORKF measurement update step (dimension- and backend-agnostic)."""
     B, nx = xk1k.shape
     nz = z.shape[-1]
 

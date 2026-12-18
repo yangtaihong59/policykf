@@ -5,7 +5,7 @@ Corresponds to:
     huang_yulong_papers_and_code/AdemocodeforthepaperAnovelmultiple-outlier-robustKalmanfilter/Demo code for the paper ''A novel multiple-outlier-robust Kalman filter''/ssmkf_2.m
     huang_yulong_papers_and_code/AdemocodeforthepaperAnovelmultiple-outlier-robustKalmanfilter/Demo code for the paper ''A novel multiple-outlier-robust Kalman filter''/fun_pu_i.m
 Original MATLAB code: Y. Huang's group, "A novel multiple-outlier-robust Kalman filter"
-(no standalone copyright header in source). Python translation: policykf A1, 2026-09-25.
+(no standalone copyright header in source).
 
 Unlike scalar lambda in ssmkf_1, each whitened dimension receives an independent weight:
 
@@ -68,7 +68,7 @@ def ssmkf_2(xkk, Pkk, F, H, z, Q, R, sigma, v, N, flag):
 
 
 def ssmkf_2_update(xk1k, Pk1k, H, z, R, sigma, v, N, flag):
-    """Multiple-outlier SSMKF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state)."""
+    """Multiple-outlier SSMKF measurement update step (dimension- and backend-agnostic)."""
     B, nx = xk1k.shape
     nz = z.shape[-1]
 

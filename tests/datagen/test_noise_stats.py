@@ -1,4 +1,4 @@
-"""Noise family statistical contract: empirical contamination rate, component variance, bias, autocorrelation, and labels (design v1 §4)."""
+"""Noise family statistical contract: empirical contamination rate, component variance, bias, autocorrelation, and labels."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 """Main training loop: python -m policykf.train --recipe R.yaml --seed S --out DIR [--override section.key=val ...] [--dry-run]
 
-Recipe -> network (zero-initialized heads) -> AdamW + cosine -> per batch: device generator v4
-(on training device, legacy SeedSequence convention) -> core.run (TBPTT, training push) ->
+Recipe -> network (zero-initialized heads) -> AdamW + cosine -> per batch: on-device generator
+-> core.run (TBPTT, training push) ->
 loss.policykf_loss -> backward (optional microbatch accumulation) -> separate filter/cal grad clipping -> step.
 Before training, evaluates the zero-initialized network (nominal KF) on the validation set; logs one line to
 train_log.jsonl after each epoch; saves checkpoints (core.checkpoint) every 5 epochs and on the final epoch.

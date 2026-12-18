@@ -1,4 +1,4 @@
-"""Full covariance Lorenz-96 PolicyKF. Measure the push03 computational budget."""
+"""Full-covariance Lorenz-96 PolicyKF training and computational budget measurement."""
 
 import argparse
 import json

@@ -4,7 +4,7 @@
 Corresponds to: huang_yulong_papers_and_code/MatlabcodeforthepaperANewRobustKalmanFilterwithAdaptiveEstimateofTime-VaryingMeasurementBias/ivbkf.m
 Original MATLAB code: Y. Huang et al., "A New Robust Kalman Filter with Adaptive Estimate of
 Time-Varying Measurement Bias" (no standalone copyright header in source).
-Python translation: policykf A1, 2026-09-25.
+Python port of IVBKF.
 
 Measurement model z = Hx + eta + v with random-walk bias eta ~ N(u, U) (forgetting factor rho),
 R^{-1} ~ Wishart(t, T^{-1}), and heavy-tail scale lambda ~ Gamma. Single-step VB iteration:
@@ -66,7 +66,7 @@ def ivbkf(xkk, Pkk, F, H, z, Q, ukk, Ukk, tkk, Tkk, N, v, rou):
 
 
 def ivbkf_update(xk1k, Pk1k, H, z, uk1k, Uk1k, tk1k, Tk1k, N, v):
-    """IVBKF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state).
+    """IVBKF measurement update step (dimension- and backend-agnostic).
 
     uk1k/Uk1k/tk1k/Tk1k are the already-predicted bias mean/covariance and Wishart parameters.
 

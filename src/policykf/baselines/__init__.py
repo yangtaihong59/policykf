@@ -1,4 +1,4 @@
-"""Python ports of Huang's robust/adaptive Kalman filter baselines (design v1 §8.2).
+"""Python ports of robust/adaptive Kalman filter baselines.
 
 Unified interface ``xxx_run(model, z [B,T,nz], x0_hat [B,nx], **params) -> BaselineResult``;
 single-step functions keep the original MATLAB names (kf, hkf, ssmkf_1, new_ssmkf_1, aorkf,

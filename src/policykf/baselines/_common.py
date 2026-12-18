@@ -11,8 +11,8 @@ Fixed-point iterations within a step match MATLAB per-trajectory convergence sem
 trajectory hits ``break``, all its quantities are frozen while remaining trajectories continue,
 matching sequential per-trajectory MATLAB runs.
 
-Backend (Phase B B1, 2026-09-26): utilities accept both NumPy arrays and Torch tensors. The NumPy
-branch keeps original calls verbatim (bitwise identical for Phase A); the Torch branch supports
+Backend: utilities accept both NumPy arrays and Torch tensors. The NumPy
+branch keeps original calls verbatim; the Torch branch supports
 tensor inputs for the shared ``*_update`` functions. Dimensions, batch size, and device are
 inferred from inputs.
 """

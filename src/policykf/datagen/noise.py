@@ -1,4 +1,4 @@
-"""Noise family generators and per-step ground-truth labels (design v1 §3.3, §4).
+"""Noise family generators and per-step ground-truth labels.
 
 Two-step workflow:
 
@@ -30,7 +30,7 @@ Labels:
     proc_contam [B,T]    bool  whether any process noise group drew an outlier component at this step
     family_id   [B]      int   F1..F10->1..10, H1..H3->11..13, F11->14, H4->15, F12->16, papers->21..30
 
-Rate-switching families (2026-09-25, design-v1.md §4.1; purely additive, leaves F1-F10/H1-H3 untouched):
+Rate-switching families (purely additive, leaves F1-F10/H1-H3 untouched):
     F11  Trajectory split into 2-3 segments (each >= 60 steps, uniform cut points); each segment draws
          independent p_seg (40% zero, 60% log-uniform in [0.002, 0.2]), kappa log-uniform in [50, 2000],
          and active side uniform over meas/proc/both.
@@ -40,7 +40,7 @@ Rate-switching families (2026-09-25, design-v1.md §4.1; purely additive, leaves
          plus "order".
     Process and measurement draw independently per segment (even when side == "both"); labels as usual.
 
-Wide-range slow-drift family (2026-09-26, design-v1.md §4 v9; purely additive, leaves F7 untouched):
+Wide-range slow-drift family (purely additive, leaves F7 untouched):
     F12  Same form as F7: Q_k = (c0 + c1 * cos(pi * (k+1) / T)) * Q0, independent R; c0 log-uniform in
          [0.05, 100] (covering P_SWVB Q scale ~60 and R scale 0.05), c1/c0 in [0, 0.5]; family_id 16.
          Same params keys as F7 (cq0, cq1, cr0, cr1); included in mix v3 training.
@@ -87,7 +87,7 @@ FAMILY_IDS: dict[str, int] = {
 }
 TRAIN_FAMILIES: tuple[str, ...] = tuple(f"F{i}" for i in range(1, 11))
 HELDOUT_FAMILIES: tuple[str, ...] = ("H1", "H2", "H3")
-# Rate-switching families (design-v1.md §4.1): F11 enters mix v2 training; H4 is eval-only. Kept out of
+# Rate-switching families: F11 enters mix v2 training; H4 is eval-only. Kept out of
 # the two tuples above so default training mix, val set, and legacy eval set remain bitwise identical.
 RATE_SWITCH_FAMILIES: tuple[str, ...] = ("F11", "H4")
 F11_MIN_SEG = 60
@@ -97,7 +97,7 @@ F11_KAPPA_RANGE = (50.0, 2000.0)
 H4_DENSE_P = 0.15
 H4_DENSE_FRAC = 0.25
 H4_KAPPA_RANGE = (500.0, 2000.0)
-# Wide-range slow-drift family (design-v1.md §4 v9): F12 enters mix v3 training; kept out of TRAIN_FAMILIES.
+# Wide-range slow-drift family: F12 enters mix v3 training; kept out of TRAIN_FAMILIES.
 SLOWVAR_FAMILIES: tuple[str, ...] = ("F12",)
 F12_C0_RANGE = (0.05, 100.0)
 F12_C1_FRAC = (0.0, 0.5)
@@ -167,7 +167,7 @@ def _sigma_r(model: TrackModel) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Within-family parameter sampling (design §4 ranges)
+# Within-family parameter sampling ranges
 # ---------------------------------------------------------------------------
 
 
@@ -193,7 +193,7 @@ def _draw_bias(rng: np.random.Generator, model: TrackModel, T: int) -> dict:
 
     First segment is zero because a constant-velocity model observes position only: a constant bias
     present from step 0 is unobservable from position, whereas bias changes are identifiable via the
-    dynamics prior (revised 2026-09-25).
+    dynamics prior.
     """
     sig = _sigma_r(model)
     mode = "step" if rng.random() < 0.5 else "ramp"
@@ -268,7 +268,7 @@ def _draw_h4(rng: np.random.Generator, T: int) -> dict:
 
 def noiseset(family: str, rng: np.random.Generator, model: TrackModel, T: int,
              *, iid_only: bool = False) -> NoiseSpec:
-    """Sample one parameter set within the given family per design §4.
+    """Sample one parameter set within the given family.
 
     Args:
         family: "F1".."F12" or "H1".."H4"; use paper_specs() for paper benchmarks.
@@ -353,7 +353,7 @@ def noiseset(family: str, rng: np.random.Generator, model: TrackModel, T: int,
 
 
 # ---------------------------------------------------------------------------
-# Paper benchmark specs (design §4 "paper suite", values taken from MATLAB source)
+# Paper benchmark specs (values taken from published MATLAB reference code)
 # ---------------------------------------------------------------------------
 
 

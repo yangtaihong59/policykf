@@ -1,4 +1,4 @@
-"""Batched trajectory simulation for tracking models (design v1 §3).
+"""Batched trajectory simulation for tracking models.
 
 Time convention: model.x0 is the true state before the first measurement step (t=0 in paper MATLAB
 code) and is not stored in x_true. At step k (k = 0..T-1, corresponding to t = k+1):
@@ -7,8 +7,7 @@ code) and is not stored in x_true. At step k (k = 0..T-1, corresponding to t = k
     z[:, k]      = h(x_true[:, k])   + v[:, k]
 
 x0_hat = x0 + chol(P0) * eps is an independent initial estimate of model.x0 per trajectory; filters
-start from (x0_hat, P0) and perform time update then measurement update with z[:, k], matching the
-loop in design §5.3.
+start from (x0_hat, P0) and perform time update then measurement update with z[:, k], matching core.step.
 """
 
 from __future__ import annotations

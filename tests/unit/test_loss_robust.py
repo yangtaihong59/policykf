@@ -1,4 +1,4 @@
-"""v4b bounded NLL (design-v1.md §6 optional v4b): Student-t form limits, growth rate, and gradients."""
+"""Bounded robust NLL (Student-t form): limits, growth rate, and gradients."""
 
 from __future__ import annotations
 

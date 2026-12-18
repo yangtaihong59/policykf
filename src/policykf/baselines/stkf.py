@@ -7,7 +7,7 @@ Corresponds to:
     huang_yulong_papers_and_code/A_Novel_KullbackLeibler_Divergence_Minimization-Based_Adaptive_Students_t-Filter/apivbkf_1.m
 Original MATLAB code: Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., "A Novel Kullback-Leibler
 Divergence Minimization-Based Adaptive Student's t-Filter" (no standalone copyright header in source).
-Python translation: policykf A1, 2026-09-25.
+Python port of RSTKF / new_stkf.
 
 Single step of new_stkf (nu is Student-t dof, P is covariance, scale matrix = (nu-2)/nu * P):
 
@@ -76,7 +76,7 @@ def new_stkf(xkk, Pkk, F, H, z, Q0, R0, v, N, tau, lambda_):
 
 
 def new_stkf_update(xkk1, Pkk1, H, z, R0, v, N, tau, lambda_):
-    """new_stkf measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state).
+    """new_stkf measurement update step (dimension- and backend-agnostic).
 
     Pkk1 is the Student-t prior scale matrix P^-_0 (caller handles the (nu-2)/nu scaling before time update).
     """
@@ -143,7 +143,7 @@ def apivbkf_1(xkk, Pkk, F, H, z, Q, R, N, v1, v2, tao, *, measurement=Measuremen
 
 
 def apivbkf_1_update(xk1k, Pk1k, H, z, R, N, v1, v2, tao, *, measurement=Measurement.LINEAR):
-    """RSTKF (apivbkf_1) measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state)."""
+    """RSTKF (apivbkf_1) measurement update step (dimension- and backend-agnostic)."""
     B, nx = xk1k.shape
     nz = z.shape[-1]
 
@@ -261,4 +261,4 @@ def apivbkf_1_run(
 
 # Companion stkf.m (STF) is not ported: its covariance recursion (nu + Delta^2)/(nu + nz) lacks
 # contraction, amplifying 1e-17 rounding diffs to >1e-6 relative error within 100 steps vs Octave
-# (failing rtol=1e-6), and it is not in the design §8.2 baseline table.
+# (failing rtol=1e-6), and it is not included in the paper's baseline suite.

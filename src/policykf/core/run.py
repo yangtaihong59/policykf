@@ -3,7 +3,7 @@
 - TBPTT: when cfg.truncate = 100, detach all recurrent state tensors before steps k > 0 with k % 100 == 0.
 - Perturbation push: add offset to x_hat+ position and scale P+, leaving other state untouched.
   TrainPush (training) is applied AFTER recording step k via P+ * (1 + mask * (scale - 1));
-  EvalPush (E8) is applied BEFORE recording step k via P+ * p_scale.
+  EvalPush (perturbation recovery) is applied BEFORE recording step k via P+ * p_scale.
   Both match historical behavior bit-for-bit.
 - P_ref: cfg.pref_r0_scale=True uses P_ref_eff = P_ref * r_scen / r_train; False uses legacy P_ref.
 """

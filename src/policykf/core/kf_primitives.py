@@ -1,19 +1,6 @@
 """Linear Kalman primitives and minimal Torch matrix facade (FP64).
 
-This module is a minimal reproduction of the subset of the author's prior internal navigation library
-used by this repository: ``matrix_ops`` (Torch backend only), ``KFState``, ``kfcreate``, ``kfpredict``,
-``kfupdate``, and ``pconstrain``. Formulas, operation order, and dtypes match the original implementation
-line-for-line, producing bit-identical outputs for identical inputs (verified pre-release across CPU/CUDA,
-both SPD solvers, and with/without active masks).
-
-Two SPD solver implementations (``solve_spd``), selected via ``spd_solver`` (defaults to env var
-``POLICYKF_SPD_SOLVER``, otherwise ``"triangular"``):
-
-- ``"triangular"`` (default): ``torch.linalg.cholesky_ex`` factorization + two ``solve_triangular`` calls;
-  no host sync, compatible with CUDA graph capture (forward and backward).
-- ``"cholesky_solve"``: same factorization + ``torch.cholesky_solve``; performs internal host sync on CUDA
-  batches and cannot be captured in a CUDA graph; kept only for bit-exact reproduction of pre-2026-09-26 results.
-
+Provides ``matrix_ops``, ``KFState``, ``kfcreate``, ``kfpredict``, ``kfupdate``, and ``pconstrain``.
 Deferred error checking (``defer_errors=True``): each ``solve_spd`` appends ``info`` to a pending device-tensor
 queue (no host sync); callers query device flags via ``pending_errors()`` and synchronize once via ``check_errors()``.
 """

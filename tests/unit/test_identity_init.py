@@ -1,4 +1,4 @@
-"""Zero-initialization identity property (design v1 §5.2): after identity_init, PolicyKF matches standard KF bitwise.
+"""Zero-initialization identity property: after identity_init, PolicyKF matches standard KF bitwise.
 
 Standard KF is implemented independently in this file using only kf_primitives (kfcreate / kfpredict / kfupdate,
 Torch backend, hidden batch axis, nominal Q0 and R0), compared bitwise against policykf.core.run.run. CUDA cases

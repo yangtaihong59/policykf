@@ -61,7 +61,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     elif polar:
         # Half the trace of the local inverse-chart covariance, in m².
         P_ref = P_ref * (0.5 * (c.S_ref[0] + hx[..., :1].square() * c.S_ref[1]))
-    nu_w, d = whiten(m, nu, S)         # Re-whitened inside features(): preserves training-snapshot autograd graph (bit-exact grads)
+    nu_w, d = whiten(m, nu, S)         # Re-whitened inside features() to keep the autograd graph identical to published checkpoints
     evidence = evidence_update(state.evidence, d, c.ev_threshold)
     feat = features(m, nu, S, kf.Pxk, state.prev_out, dz, evidence,
                     S_ref=c.S_ref, P_ref=P_ref, dz_scale=c.sigma_r)
@@ -85,7 +85,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
         log_lam = log_lam + (log_lam.clamp(max=0.0) - log_lam).detach()
         log_alpha = log_alpha + (log_alpha.clamp(min=0.0) - log_alpha).detach()
     # alpha >= 1: bit-identical to clamp(min=0) in forward while keeping gradient 1 at log alpha = 0.
-    # Since torch 2.14, clamp gives 0 gradient at the boundary, starving the zero-initialized alpha head.
+    # torch.clamp has zero gradient at the boundary, which would starve the zero-initialized alpha head.
     log_alpha = torch.where(log_alpha < 0.0, torch.zeros_like(log_alpha), log_alpha)
     log_s = state.log_s + (out.log_s.to(torch.float64) - state.log_s) / 20.0
     b = state.b + out.db_unit.to(torch.float64) * c.sigma_r

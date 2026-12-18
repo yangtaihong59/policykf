@@ -1,4 +1,4 @@
-"""Online training data sampling (design v1 §4, §7).
+"""Online training data sampling.
 
 Each batch draws B trajectories: families are drawn independently with F9 at 20% and F1-F8 plus F10
 splitting the remaining 80% equally; each trajectory independently calls ``noiseset`` for within-family
@@ -6,15 +6,15 @@ parameters, and same-family trajectories are grouped into a spec sequence passed
 single vectorized generation (A0's noisegen requires a single family per call). The random stream is
 ``np.random.default_rng(SeedSequence([seed, epoch, batch_idx]))``, bitwise reproducible for the same triple.
 
-Mixture versions (design-v1.md §4.1, 2026-09-25):
+Mixture versions:
     v1 (default, unchanged): F9 20%, F1-F8 and F10 split 80% equally.
     v2 (``mix="v2"``): F9 20%, F11 (rate-switching) 20%, F1-F8 and F10 split 60% equally.
-    v3 (``mix="v3"``, 2026-09-26, incorporating v9 slow-drift experience): based on v2, splits F7's share
+    v3 (``mix="v3"``): based on v2, splits F7's share
     (0.6/9) equally between F7 and F12 (wide-range slow drift, c0 in [0.05, 100]), leaving the rest unchanged;
     key order F1..F10, F11, F12.
-    v4 (2026-09-27, v13 candidate): F9 stays 20%, other v3 families halved to 40% total,
-    F13 persistent contamination 20%, F14 scale step 20%; legacy v1/v2/v3 paths unchanged.
-    balanced_persistence (PolicyKF 1.0 candidate): clean 20%, legacy non-clean families 60%,
+    v4: F9 stays 20%, other v3 families halved to 40% total,
+    F13 persistent contamination 20%, F14 scale step 20%; v1/v2/v3 paths unchanged.
+    balanced_persistence: clean 20%, non-clean families 60%,
     persistent contamination 15%, scale step 5%.
 Family counts are drawn via a single multinomial in train_mix(mix) key order; the v1 path is bitwise
 identical to before (guarded by tests/fixtures/reference_v1.npz).
@@ -24,7 +24,7 @@ scheduled contamination rates (p_meas, p_proc) per trajectory spec (``noise.mean
 RNG draws and leaves other fields unchanged), used by ``--prior-rate`` training to feed noisy prior rates
 into the network.
 
-E10 Stage 3 "push-training" training events (2026-11-02, ``push_prob`` / ``bias_step_prob`` default 0/off;
+Perturbation-sample training events (``push_prob`` / ``bias_step_prob`` default 0/off;
 when off, batches are bitwise identical to before; ``with_training_events``). Both event types use
 independent substreams SeedSequence([seed, epoch, batch_idx, PUSH_STREAM / STEP_STREAM]) without touching
 existing RNG calls; all candidate parameters per trajectory are always drawn in fixed order, while the

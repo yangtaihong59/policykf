@@ -1,7 +1,7 @@
 """PolicyKF training: recipe YAML + seed -> checkpoint. Reading order: recipe.py -> loop.py -> loss.py.
 
-Also re-exports recipe-independent artifact utilities (reused by Phase B and other research lines);
-load_checkpoint returns the active core network.
+Also re-exports recipe-independent artifact utilities;
+load_checkpoint returns the core PolicyKFNet.
 """
 
 from policykf.core.checkpoint import (

@@ -4,7 +4,7 @@
 Corresponds to: huang_yulong_papers_and_code/MatlabcodeofASlidingWindowVariationalOutlier-RobustKalmanFilterbasedonStudentstNoiseModelling/Matlab code of A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling/swrkf.m
 Original MATLAB code: Y. Huang's group, "A Sliding Window Variational
 Outlier-Robust Kalman Filter based on Student's t Noise Modelling" (no standalone copyright header).
-Python translation: policykf A1, 2026-09-25.
+Python port of SWRKF.
 
 At each step k, iterates over a window [k-M+1, k] of length M = min(k, L):
 
@@ -51,7 +51,7 @@ from policykf.datagen.model import TrackModel
 
 @dataclass
 class SWWindow:
-    """Time-varying generalization of the SWRKF window (used by Phase B 15-state; pass None for Phase A).
+    """Time-varying generalization of the SWRKF window (pass None for time-invariant linear models).
 
     Window step j (j = 0..M-1) starts from the j-th stored estimate x_j:
 
@@ -132,8 +132,8 @@ def swrkf_iterate(xL, PL, yk1k, Yk1k, uk1k, Uk1k, Q, R, F, H, zA, ksi, lambda_,
                   omega, nu, M, N, epsilon, win: SWWindow | None = None):
     """SWRKF inner window loop (forward KF + backward RTS + Student-t scales + inverse-Wishart), dimension/backend-agnostic.
 
-    When win is None, executes verbatim swrkf.m (shared F, Q is nx x nx covariance); Phase B passes
-    ``SWWindow`` (time-varying Phi_j, feedback inputs, measurement masks, normalized process noise).
+    When win is None, executes verbatim swrkf.m (shared F, Q is nx x nx covariance); time-varying
+    models may pass ``SWWindow`` (per-step Phi_j, feedback inputs, measurement masks, normalized process noise).
 
     Returns:
         (xkk, Pkk, ykk, Ykk, ukk, Ukk, Q, R, ksi, lambda_).

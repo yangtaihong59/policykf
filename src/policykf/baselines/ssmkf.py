@@ -6,7 +6,7 @@ Corresponds to:
     huang_yulong_papers_and_code/MatlabcodesforthepaperANovelOutlier-RobustKalmanFilteringFrameworkbasedonStatisticalSimilarityMeasure/new_ssmkf_1.m
 Original MATLAB code: Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, "A Novel Outlier-Robust
 Kalman Filtering Framework based on Statistical Similarity Measure" (no standalone copyright header).
-Python translation: policykf A1, 2026-09-25.
+Python port of SSMKF.
 
 Single-step measurement update (flag selects the similarity function):
 
@@ -88,7 +88,7 @@ def ssmkf_1(xkk, Pkk, F, H, z, Q, R, sigma, v, N, flag):
 
 
 def ssmkf_1_update(xk1k, Pk1k, H, z, R, sigma, v, N, flag):
-    """Joint-iteration SSMKF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state)."""
+    """Joint-iteration SSMKF measurement update step (dimension- and backend-agnostic)."""
     B, nx = xk1k.shape
     nz = z.shape[-1]
 
@@ -135,7 +135,7 @@ def new_ssmkf_1(xkk, Pkk, F, H, z, Q, R, sigma, v, N, flag):
 
 
 def new_ssmkf_1_update(xk1k, Pk1k, H, z, R, sigma, v, N, flag):
-    """Separated-iteration SSMKF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state)."""
+    """Separated-iteration SSMKF measurement update step (dimension- and backend-agnostic)."""
     B, nx = xk1k.shape
     nz = z.shape[-1]
 

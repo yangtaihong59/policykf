@@ -45,7 +45,7 @@ def evidence_update(ev: torch.Tensor, d: torch.Tensor, threshold: float) -> torc
     return torch.stack((m50, m200, rate, c), dim=-1)
 
 def features(m, nu, S, P_minus, prev_out, dz, evidence, *, S_ref, P_ref, dz_scale) -> torch.Tensor:
-    # Order matches training snapshot (so backward gradient accumulation order matches): first 6 segments, then evidence
+    # Feature ordering matches published checkpoints: 6 innovation/state/action segments followed by evidence
     nu_w, d = whiten(m, nu, S)
     parts = (torch.asinh(nu_w), torch.log1p(d), torch.log(m.diagonal(S) / S_ref),
              torch.log(m.diagonal(P_minus) / P_ref), prev_out, dz / dz_scale)

@@ -1,4 +1,4 @@
-"""Gradients flow through kfupdate / kfpredict (design v1 §5.3, §10)."""
+"""Gradients flow through kfupdate / kfpredict."""
 
 from __future__ import annotations
 

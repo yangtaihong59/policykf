@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY.md"]
 authors = [{name = "Taihong Yang"}]
 requires-python = ">=3.10"
-keywords = ["kalman filter", "robust filtering", "state estimation", "reinforcement learning"]
+keywords = ["kalman filter", "robust filtering", "adaptive Kalman filter", "learned noise adaptation", "state estimation"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",

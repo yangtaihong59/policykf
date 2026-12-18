@@ -34,7 +34,7 @@ SECTIONS = {
         "cal_exclude_families",
 },}
 
-# Optional keys (defaults preserve active behavior): measurement models and Lorenz variants; legacy recipes need no edits.
+# Optional keys (defaults preserve standard 2D linear tracking): measurement models and Lorenz variants.
 OPTIONAL = {
     "model": {"polar", "radar"},
     "net": {"radar", "lorenz", "lorenz_dim", "alpha_max", "leaky_bias"},

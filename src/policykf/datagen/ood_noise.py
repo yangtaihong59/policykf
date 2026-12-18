@@ -1,4 +1,4 @@
-"""Standalone unseen-noise OOD evaluation families for Phase A.
+"""Standalone unseen-noise OOD evaluation families for 2D linear tracking.
 
 These families are for OOD evaluation only and are not registered in :mod:`policykf.datagen.noise`
 training mixtures. Each case uses fixed independent random substreams, so under the same ``(T, B, seed)``
@@ -76,7 +76,7 @@ def _markov_mask(u: np.ndarray, p: float, mean_run: float) -> np.ndarray:
 def generate_case(case: str, T: int, B: int, seed: int) -> TrajBatch:
     """Generate a fixed-parameter OOD evaluation case.
 
-    The model is fixed to Phase A ``trackset()``. Laplace cases match the per-channel variance of their
+    The model is fixed to ``trackset()``. Laplace cases match the per-channel variance of their
     same-suffix Gaussian-mixture control; process AR drives with ``sqrt(1-rho**2)`` from stationary
     initialization; async_step raises Q at ``T//3`` and R at ``2*T//3``; negatively correlated
     measurements preserve per-channel marginal variance R0.

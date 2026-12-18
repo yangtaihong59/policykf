@@ -3,7 +3,7 @@
 
 Corresponds to: huang_yulong_papers_and_code/CodeonStatisticalSimilarityMeasureSSM-basedAdaptiveRobustKF/Code on Statistical Similarity MeasureSSM-based Adaptive Robust KF/fun_pu.m
 Original MATLAB code: M. Bai, Y. Huang, Y. Zhang, J. Chambers (AORKF demo directory, demo code
-written by Mingming Bai). Python translation: policykf A1, 2026-09-25.
+written by Mingming Bai).
 
 Rationale: the archive does not include a standalone HKF driver, only the Huber weight fun_pu.m
 (psi(c)/c = min(1, gamma/|c|)), while SSM framework main_1.m and multi-outlier main.m both declare
@@ -64,7 +64,7 @@ def hkf(xkk, Pkk, F, H, z, Q, R, gama, N, *, measurement=Measurement.LINEAR):
 
 
 def hkf_update(xk1k, Pk1k, H, z, R, gama, N, *, measurement=Measurement.LINEAR):
-    """Huber KF measurement update step (dimension- and backend-agnostic; shared with Phase B 15-state).
+    """Huber KF measurement update step (dimension- and backend-agnostic).
 
     Args:
         xk1k: [B, nx] prior mean; Pk1k: [B, nx, nx]; H: [nz, nx] or [B, nz, nx]; z: [B, nz];

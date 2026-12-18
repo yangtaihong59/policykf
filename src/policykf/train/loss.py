@@ -1,4 +1,4 @@
-"""Active training loss (summed per trajectory and step, then averaged across the batch).
+"""Training loss (summed per trajectory and step, then averaged across the batch).
 
     L = L_nll + w_mse*L_mse + w_label*L_label + w_reg*L_reg + w_scale*L_scale + w_cal*L_cal
 

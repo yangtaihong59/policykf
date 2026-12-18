@@ -7,7 +7,7 @@ four action heads (lam/alpha/db/s), and calibration head gamma.
     log gamma = 3 tanh(W_c2 SiLU(W_c1 [sg r, sg x_t]))  # detached input; trained solely by L_cal
     u(a) = -expm1(-a) * sigmoid(a - 5): u(0) = 0 exactly and u'(0) != 0 => bit-identical to nominal KF at zero init with nonzero gradient
 
-Parameter names and module creation order match the legacy implementation so active state_dicts load strictly
+Parameter names and module creation order match published checkpoints so state_dicts load strictly
 and random initialization is bit-identical under the same seed.
 """
 
@@ -101,8 +101,8 @@ class PolicyKFNet(nn.Module):
                 hs.append(cell(self.gru_stack_ln[i](o), h_old[i + 1]))
                 o = o + hs[-1]
             r = self.gru_out_ln(o)
-        # Order matches training snapshot (4 head pre-activations -> cal head -> output transforms)
-        # so backward gradient accumulation order on r matches identically.
+        # 4 head pre-activations -> calibration head -> output transforms
+        # (fixed order ensures deterministic backward gradient accumulation on r).
         a_lam, a_alpha, a_db, a_s = (self.head_lam(r), self.head_alpha(r),
                                             self.head_db(r), self.head_s(r))
         a_cal = self.head_cal(self.cal_mlp(torch.cat((r.detach(), feat.detach()), dim=-1)))

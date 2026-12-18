@@ -1,4 +1,4 @@
-"""Numerical tolerance contract between compiled paths (``--compile fused-kf`` / ``fused``) and eager (design-v1.md §5.3).
+"""Numerical tolerance contract between compiled paths (``--compile fused-kf`` / ``fused``) and eager.
 
 Compiled paths do not promise bit-identity: Inductor-generated kernels alter FP64 rounding order (KF, features),
 and ``fused`` also alters FP32 network rounding which GRU feedback amplifies. Eager-vs-eager and ``graph``-vs-eager

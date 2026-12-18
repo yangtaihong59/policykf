@@ -1,7 +1,7 @@
 """Fixed tune-pool adaptation: registered pool -> fixed split -> warm start -> per-epoch holdout ARMSE early stopping.
 
 Does not call data generators and never accepts dev/confirm pools as training input. Reuses core.run and the
-active training loss/backward pass; initialization includes the calibration head while rebuilding the optimizer.
+training loss/backward pass; initialization includes the calibration head while rebuilding the optimizer.
 Zero-update runs save the full initial model for bit-exact warm-start contract verification.
 """
 from __future__ import annotations
