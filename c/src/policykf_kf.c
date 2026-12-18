@@ -7,8 +7,8 @@
 #include "policykf_kf.h"
 #include "policykf_mat.h"
 
-void kf_time_update(real_t xk1k[4], real_t Pk1k[4][4], const real_t x[4], const real_t P[4][4],
-                    const real_t F[4][4], const real_t Q[4][4], real_t FP[4][4])
+void kf_time_update(real_t *xk1k, real_t (*Pk1k)[4], const real_t *x, const real_t (*P)[4],
+                    const real_t (*F)[4], const real_t (*Q)[4], real_t (*FP)[4])
 {
     int i, j;
 
@@ -23,8 +23,8 @@ void kf_time_update(real_t xk1k[4], real_t Pk1k[4][4], const real_t x[4], const 
             Pk1k[i][j] += Q[i][j];
 }
 
-void kf_meas_update(real_t x[4], real_t P[4][4], const real_t xk1k[4], const real_t Pk1k[4][4],
-                    const real_t H[2][4], const real_t R[2][2], const real_t z[2], kf_tmp_t *t)
+void kf_meas_update(real_t *x, real_t (*P)[4], const real_t *xk1k, const real_t (*Pk1k)[4],
+                    const real_t (*H)[4], const real_t (*R)[2], const real_t *z, kf_tmp_t *t)
 {
     int i, j;
 
@@ -59,7 +59,7 @@ void kf_meas_update(real_t x[4], real_t P[4][4], const real_t xk1k[4], const rea
             P[i][j] = Pk1k[i][j] - t->KHP[i][j];
 }
 
-int kf_all_finite(const real_t x[4], const real_t P[4][4])
+int kf_all_finite(const real_t *x, const real_t (*P)[4])
 {
     int i, j;
     for (i = 0; i < 4; i++) {

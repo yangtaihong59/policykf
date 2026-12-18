@@ -27,17 +27,19 @@ typedef struct {
     real_t KHP[4][4];   /* K*H*P- */
 } kf_tmp_t;
 
-/* Time update: xk1k = F*x, Pk1k = F*P*F^T + Q (FP is scratch for F*P) */
-void kf_time_update(real_t xk1k[4], real_t Pk1k[4][4], const real_t x[4], const real_t P[4][4],
-                    const real_t F[4][4], const real_t Q[4][4], real_t FP[4][4]);
+/* Time update: xk1k = F*x, Pk1k = F*P*F^T + Q (FP is scratch for F*P).
+ * Pointer / pointer-to-row parameter form matches C99 array-parameter ABI while avoiding
+ * GCC 12+ -Wstringop-overflow false positives when SLP vectorization CSEs &arr to &arr[0][0]. */
+void kf_time_update(real_t *xk1k, real_t (*Pk1k)[4], const real_t *x, const real_t (*P)[4],
+                    const real_t (*F)[4], const real_t (*Q)[4], real_t (*FP)[4]);
 
 /* Measurement update: Pzz = H*P-*H^T + R, Pxz = P-*H^T, K = Pxz/Pzz,
  *                     x = x- + K*(z - H*x-), P = P- - K*H*P- */
-void kf_meas_update(real_t x[4], real_t P[4][4], const real_t xk1k[4], const real_t Pk1k[4][4],
-                    const real_t H[2][4], const real_t R[2][2], const real_t z[2], kf_tmp_t *t);
+void kf_meas_update(real_t *x, real_t (*P)[4], const real_t *xk1k, const real_t (*Pk1k)[4],
+                    const real_t (*H)[4], const real_t (*R)[2], const real_t *z, kf_tmp_t *t);
 
 /* Check whether all entries of x and P are finite */
-int kf_all_finite(const real_t x[4], const real_t P[4][4]);
+int kf_all_finite(const real_t *x, const real_t (*P)[4]);
 
 /* ---------------------------- Nominal KF ---------------------------- */
 

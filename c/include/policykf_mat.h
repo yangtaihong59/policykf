@@ -34,8 +34,11 @@ extern unsigned long long policykf_mac_counter;   /* Instrumented build only: gl
 
 /* ===================== Matrix-vector products ===================== */
 
-/* y = A*x, A is 4x4 */
-static inline void mat_vec_44(real_t y[4], const real_t A[4][4], const real_t x[4])
+/* y = A*x, A is 4x4.
+ * Matrix/vector parameters use pointer / pointer-to-row form (*M)[N] (identical C99 ABI to
+ * M[K][N]) so GCC 12+ SLP vectorization CSEing &arr to &arr[0][0] does not trigger false
+ * -Wstringop-overflow diagnostics on the implicit array-parameter access attribute. */
+static inline void mat_vec_44(real_t *y, const real_t (*A)[4], const real_t *x)
 {
     int i, k;
     for (i = 0; i < 4; i++) {
@@ -48,7 +51,7 @@ static inline void mat_vec_44(real_t y[4], const real_t A[4][4], const real_t x[
 }
 
 /* y = H*x, H is 2x4 */
-static inline void mat_vec_24(real_t y[2], const real_t H[2][4], const real_t x[4])
+static inline void mat_vec_24(real_t *y, const real_t (*H)[4], const real_t *x)
 {
     int i, k;
     for (i = 0; i < 2; i++) {
@@ -61,7 +64,7 @@ static inline void mat_vec_24(real_t y[2], const real_t H[2][4], const real_t x[
 }
 
 /* y = K*v, K is 4x2 */
-static inline void mat_vec_42(real_t y[4], const real_t K[4][2], const real_t v[2])
+static inline void mat_vec_42(real_t *y, const real_t (*K)[2], const real_t *v)
 {
     int i;
     for (i = 0; i < 4; i++)
@@ -70,7 +73,7 @@ static inline void mat_vec_42(real_t y[4], const real_t K[4][2], const real_t v[
 }
 
 /* y = v^T * A (row vector times 2x2) */
-static inline void vec_mat_22(real_t y[2], const real_t v[2], const real_t A[2][2])
+static inline void vec_mat_22(real_t *y, const real_t *v, const real_t (*A)[2])
 {
     int j;
     for (j = 0; j < 2; j++)
@@ -79,7 +82,7 @@ static inline void vec_mat_22(real_t y[2], const real_t v[2], const real_t A[2][
 }
 
 /* ||x||_2, 4-D (dot product of length 4) */
-static inline real_t vec_norm4(const real_t x[4])
+static inline real_t vec_norm4(const real_t *x)
 {
     real_t s = 0;
     int i;
@@ -92,7 +95,7 @@ static inline real_t vec_norm4(const real_t x[4])
 /* ===================== Matrix-matrix products ===================== */
 
 /* C = A*B, 4x4 * 4x4 */
-static inline void mat_mul_44_44(real_t C[4][4], const real_t A[4][4], const real_t B[4][4])
+static inline void mat_mul_44_44(real_t (*C)[4], const real_t (*A)[4], const real_t (*B)[4])
 {
     int i, j, k;
     for (i = 0; i < 4; i++)
@@ -106,7 +109,7 @@ static inline void mat_mul_44_44(real_t C[4][4], const real_t A[4][4], const rea
 }
 
 /* C = A*B^T, 4x4 * (4x4)^T */
-static inline void mat_mul_44_44t(real_t C[4][4], const real_t A[4][4], const real_t B[4][4])
+static inline void mat_mul_44_44t(real_t (*C)[4], const real_t (*A)[4], const real_t (*B)[4])
 {
     int i, j, k;
     for (i = 0; i < 4; i++)
@@ -120,7 +123,7 @@ static inline void mat_mul_44_44t(real_t C[4][4], const real_t A[4][4], const re
 }
 
 /* C = H*P, 2x4 * 4x4 -> 2x4 */
-static inline void mat_mul_24_44(real_t C[2][4], const real_t H[2][4], const real_t P[4][4])
+static inline void mat_mul_24_44(real_t (*C)[4], const real_t (*H)[4], const real_t (*P)[4])
 {
     int i, j, k;
     for (i = 0; i < 2; i++)
@@ -134,7 +137,7 @@ static inline void mat_mul_24_44(real_t C[2][4], const real_t H[2][4], const rea
 }
 
 /* S = A*H^T, 2x4 * (2x4)^T -> 2x2 */
-static inline void mat_mul_24_24t(real_t S[2][2], const real_t A[2][4], const real_t H[2][4])
+static inline void mat_mul_24_24t(real_t (*S)[2], const real_t (*A)[4], const real_t (*H)[4])
 {
     int i, j, k;
     for (i = 0; i < 2; i++)
@@ -148,7 +151,7 @@ static inline void mat_mul_24_24t(real_t S[2][2], const real_t A[2][4], const re
 }
 
 /* S = A*B, 2x4 * 4x2 -> 2x2 */
-static inline void mat_mul_24_42(real_t S[2][2], const real_t A[2][4], const real_t B[4][2])
+static inline void mat_mul_24_42(real_t (*S)[2], const real_t (*A)[4], const real_t (*B)[2])
 {
     int i, j, k;
     for (i = 0; i < 2; i++)
@@ -162,7 +165,7 @@ static inline void mat_mul_24_42(real_t S[2][2], const real_t A[2][4], const rea
 }
 
 /* C = P*H^T, 4x4 * (2x4)^T -> 4x2 */
-static inline void mat_mul_44_24t(real_t C[4][2], const real_t P[4][4], const real_t H[2][4])
+static inline void mat_mul_44_24t(real_t (*C)[2], const real_t (*P)[4], const real_t (*H)[4])
 {
     int i, j, k;
     for (i = 0; i < 4; i++)
@@ -176,7 +179,7 @@ static inline void mat_mul_44_24t(real_t C[4][2], const real_t P[4][4], const re
 }
 
 /* C = K*H, 4x2 * 2x4 -> 4x4 */
-static inline void mat_mul_42_24(real_t C[4][4], const real_t K[4][2], const real_t H[2][4])
+static inline void mat_mul_42_24(real_t (*C)[4], const real_t (*K)[2], const real_t (*H)[4])
 {
     int i, j;
     for (i = 0; i < 4; i++)
@@ -186,7 +189,7 @@ static inline void mat_mul_42_24(real_t C[4][4], const real_t K[4][2], const rea
 }
 
 /* C = K*S, 4x2 * 2x2 -> 4x2 */
-static inline void mat_mul_42_22(real_t C[4][2], const real_t K[4][2], const real_t S[2][2])
+static inline void mat_mul_42_22(real_t (*C)[2], const real_t (*K)[2], const real_t (*S)[2])
 {
     int i, j;
     for (i = 0; i < 4; i++)
@@ -196,7 +199,7 @@ static inline void mat_mul_42_22(real_t C[4][2], const real_t K[4][2], const rea
 }
 
 /* C = A*B^T, 4x2 * (4x2)^T -> 4x4 */
-static inline void mat_mul_42_42t(real_t C[4][4], const real_t A[4][2], const real_t B[4][2])
+static inline void mat_mul_42_42t(real_t (*C)[4], const real_t (*A)[2], const real_t (*B)[2])
 {
     int i, j;
     for (i = 0; i < 4; i++)
@@ -206,12 +209,12 @@ static inline void mat_mul_42_42t(real_t C[4][4], const real_t A[4][2], const re
 }
 
 /* Trace */
-static inline real_t mat_trace_44(const real_t A[4][4])
+static inline real_t mat_trace_44(const real_t (*A)[4])
 {
     return A[0][0] + A[1][1] + A[2][2] + A[3][3];
 }
 
-static inline real_t mat_trace_22(const real_t A[2][2])
+static inline real_t mat_trace_22(const real_t (*A)[2])
 {
     return A[0][0] + A[1][1];
 }
@@ -223,7 +226,7 @@ static inline real_t mat_trace_22(const real_t A[2][2])
  * unit lower triangular L in strict lower triangle, U in upper triangle, piv[k] records the row
  * swapped at step k. Returns 0 on success, or k+1 if the k-th pivot is exactly zero.
  */
-static inline int lu_factor(int n, real_t a[4][4], int piv[4])
+static inline int lu_factor(int n, real_t (*a)[4], int *piv)
 {
     int i, j, k, p, info = 0;
     for (k = 0; k < n; k++) {
@@ -259,7 +262,7 @@ static inline int lu_factor(int n, real_t a[4][4], int piv[4])
 }
 
 /* Solve A*x = b using lu_factor output (single RHS, overwritten in place; matches LAPACK dtrsm order) */
-static inline void lu_solve_vec(int n, const real_t lu[4][4], const int piv[4], real_t b[4])
+static inline void lu_solve_vec(int n, const real_t (*lu)[4], const int *piv, real_t *b)
 {
     int i, k;
     for (k = 0; k < n; k++)                 /* Row swaps */
@@ -280,7 +283,7 @@ static inline void lu_solve_vec(int n, const real_t lu[4][4], const int piv[4], 
 }
 
 /* Singular fallback: X = Inf(n x n)*B, matching reference inv(A) (all +Inf) @ B element-wise */
-static inline void lu_singular_fill(int n, int nrhs, real_t X[4][4], const real_t B[4][4])
+static inline void lu_singular_fill(int n, int nrhs, real_t (*X)[4], const real_t (*B)[4])
 {
     int i, j, k;
     for (i = 0; i < n; i++)
@@ -296,8 +299,8 @@ static inline void lu_singular_fill(int n, int nrhs, real_t X[4][4], const real_
  * X = A^-1 * B: A is n x n, B is n x nrhs (both in top-left of 4x4 arrays).
  * Returns 0 or the singularity code from lu_factor. Fixed-size solvers below delegate here.
  */
-static inline int lu_solve(int n, int nrhs, real_t X[4][4], const real_t A[4][4],
-                           const real_t B[4][4])
+static inline int lu_solve(int n, int nrhs, real_t (*X)[4], const real_t (*A)[4],
+                           const real_t (*B)[4])
 {
     real_t lu[4][4], col[4];
     int piv[4], i, j, info;
@@ -320,7 +323,7 @@ static inline int lu_solve(int n, int nrhs, real_t X[4][4], const real_t A[4][4]
 }
 
 /* X = A^-1 (n x n); on singularity returns all +Inf, matching reference */
-static inline int lu_inverse(int n, real_t X[4][4], const real_t A[4][4])
+static inline int lu_inverse(int n, real_t (*X)[4], const real_t (*A)[4])
 {
     real_t lu[4][4], col[4];
     int piv[4], i, j, info;
@@ -345,13 +348,13 @@ static inline int lu_inverse(int n, real_t X[4][4], const real_t A[4][4])
 }
 
 /* X = A^-1 * B, 4x4 (MATLAB inv(A)*B, Python solve(A, B)) */
-static inline int mat_solve_44(real_t X[4][4], const real_t A[4][4], const real_t B[4][4])
+static inline int mat_solve_44(real_t (*X)[4], const real_t (*A)[4], const real_t (*B)[4])
 {
     return lu_solve(4, 4, X, A, B);
 }
 
 /* X = A^-1 * B, 2x2 */
-static inline int mat_solve_22(real_t X[2][2], const real_t A[2][2], const real_t B[2][2])
+static inline int mat_solve_22(real_t (*X)[2], const real_t (*A)[2], const real_t (*B)[2])
 {
     real_t a[4][4], b[4][4], x[4][4];
     int i, j, info;
@@ -368,13 +371,13 @@ static inline int mat_solve_22(real_t X[2][2], const real_t A[2][2], const real_
 }
 
 /* X = A^-1, 4x4 (MATLAB inv) */
-static inline int mat_inv_44(real_t X[4][4], const real_t A[4][4])
+static inline int mat_inv_44(real_t (*X)[4], const real_t (*A)[4])
 {
     return lu_inverse(4, X, A);
 }
 
 /* X = A^-1, 2x2 */
-static inline int mat_inv_22(real_t X[2][2], const real_t A[2][2])
+static inline int mat_inv_22(real_t (*X)[2], const real_t (*A)[2])
 {
     real_t a[4][4], x[4][4];
     int i, j, info;
@@ -389,7 +392,7 @@ static inline int mat_inv_22(real_t X[2][2], const real_t A[2][2])
 }
 
 /* X = A * S^-1 (4x2 right-divided by 2x2), computed as (S^T \ A^T)^T matching Python mrdivide */
-static inline int mat_rdiv_42_22(real_t X[4][2], const real_t A[4][2], const real_t S[2][2])
+static inline int mat_rdiv_42_22(real_t (*X)[2], const real_t (*A)[2], const real_t (*S)[2])
 {
     real_t st[4][4], at[4][4], xt[4][4];
     int i, j, info;
@@ -407,7 +410,7 @@ static inline int mat_rdiv_42_22(real_t X[4][2], const real_t A[4][2], const rea
 }
 
 /* X = A * B^-1 (2x2), computed as (B^T \ A^T)^T */
-static inline int mat_rdiv_22_22(real_t X[2][2], const real_t A[2][2], const real_t B[2][2])
+static inline int mat_rdiv_22_22(real_t (*X)[2], const real_t (*A)[2], const real_t (*B)[2])
 {
     real_t bt[4][4], at[4][4], xt[4][4];
     int i, j, info;
@@ -424,7 +427,7 @@ static inline int mat_rdiv_22_22(real_t X[2][2], const real_t A[2][2], const rea
 }
 
 /* X = A * B^-1 (4x4), computed as (B^T \ A^T)^T */
-static inline int mat_rdiv_44_44(real_t X[4][4], const real_t A[4][4], const real_t B[4][4])
+static inline int mat_rdiv_44_44(real_t (*X)[4], const real_t (*A)[4], const real_t (*B)[4])
 {
     real_t bt[4][4], at[4][4], xt[4][4];
     int i, j, info;
