@@ -32,6 +32,7 @@ def test_budget_is_separate_and_children_are_reaped(monkeypatch):
 
 def test_interleaving_order_and_durable_resume(monkeypatch, tmp_path):
     monkeypatch.setattr(cohort, 'evaluate', _answer)
+    monkeypatch.setattr(cohort, 'resource_guard', lambda path: None)
     groups = [dict(trial=i, params={'x': i}, phase='tpe') for i in range(2)]
     out, scratch = tmp_path/'out', tmp_path/'scratch'
     out.mkdir()
