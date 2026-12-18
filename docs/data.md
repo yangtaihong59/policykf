@@ -78,13 +78,14 @@ All public filenames, configs, and registry keys use the paper benchmark names *
 
 The perturbation / push-recovery pools previously labeled `B0`/`B1`/`B2` (which collided with benchmark names `B1`/`B2`) are renamed to **`P0`**, **`P1`**, and **`P2`** (`pool-perturb-P0.npz`, `pool-perturb-P1.npz`, `pool-perturb-P2.npz`, and registry keys `perturb-P0`, `perturb-P1`, `perturb-P2`).
 
-## File Formats and Legacy Compatibility
+## File Formats
 
-| Artifact | Current Standard | Legacy Accepted on Read |
+| Artifact | Standard Format | Notes |
 |---|---|---|
-| C weight blob | `.pkfnet`, magic `PKFNET01` | `.lrkfnet`, magic `LRKFNET1` |
-| C timing input binary | magic `PKFBIN01` | magic `LRKFBIN1` |
-| PyTorch checkpoint schema | `policykf.checkpoint.v1` | `lrkf.checkpoint.v1` |
-| Training recipe / group / digest schemas | `policykf.{recipe,train_group,array-digests,device_stream}.v1` | `lrkf.*.v1` |
+| C weight blob | `.pkfnet`, magic `PKFNET01` | Version 2 header (320 bytes + FP32 weights) |
+| C timing input binary | magic `PKFBIN01` | Little-endian track binary |
+| PyTorch checkpoint schema | `policykf.checkpoint.v1` | Also reads `lrkf.checkpoint.v1` used in `assets-v1` checkpoints |
+| Training recipe schema | `policykf.recipe.v1` | Also reads `lrkf.recipe.v1` used in `assets-v1` checkpoint configs |
+| Group / digest / stream schemas | `policykf.{train_group,array-digests,device_stream}.v1` | Current schema only |
 
-Legacy headers and schemas are verified bit-for-bit against the current formats by [`tests/parity/test_format_compat.py`](../tests/parity/test_format_compat.py).
+Format loading and C-vs-Python parity are verified by [`tests/parity/test_format_compat.py`](../tests/parity/test_format_compat.py).

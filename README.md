@@ -272,7 +272,7 @@ All numbers match the manuscript unchanged. Full tables (including the 15-family
 
 ## File Format Compatibility
 
-Current PolicyKF artifacts use `.pkfnet` (`PKFNET01`), `PKFBIN01`, and `policykf.*.v1` schema IDs. All Python and C readers remain backward-compatible with pre-release legacy artifacts (`.lrkfnet`, `LRKFNET1`, `LRKFBIN1`, `lrkf.*.v1`); see [`docs/data.md`](docs/data.md) and [`tests/parity/test_format_compat.py`](tests/parity/test_format_compat.py).
+PolicyKF artifacts use `.pkfnet` (`PKFNET01`), `PKFBIN01`, and `policykf.*.v1` schema IDs (Python checkpoint and recipe loaders also accept `lrkf.checkpoint.v1` / `lrkf.recipe.v1` used inside the published `assets-v1` checkpoints); see [`docs/data.md`](docs/data.md) and [`tests/parity/test_format_compat.py`](tests/parity/test_format_compat.py).
 
 ## Citation
 

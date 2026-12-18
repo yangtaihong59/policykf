@@ -12,7 +12,7 @@ The complete reference mathematics of PolicyKF lives in [`src/policykf/core/step
 | `src/policykf/core/features.py` | 23-dimensional dimensionless innovation features and four evidence accumulators |
 | `src/policykf/core/kf_primitives.py` | Analytic KF predict/update and small-matrix primitives (FP64) |
 | `src/policykf/core/run.py` | Full-sequence rollout, TBPTT, training push (`TrainPush`), and evaluation push (`EvalPush`) |
-| `src/policykf/core/checkpoint.py` | Checkpoint serialization (`policykf.checkpoint.v1`; legacy `lrkf.checkpoint.v1` readable) with SHA-256 verification |
+| `src/policykf/core/checkpoint.py` | Checkpoint serialization (`policykf.checkpoint.v1`, plus `lrkf.checkpoint.v1` for `assets-v1`) with SHA-256 verification |
 | `src/policykf/accel/` | Fused and CUDA-graph executors over the same `core.step` math |
 
 ## Minimal Inference API

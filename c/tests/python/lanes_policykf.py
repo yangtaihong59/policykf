@@ -63,8 +63,7 @@ def main():
     res = dict(lanes=list(LANES), models=list(MODELS), inputs=list(INPUTS), results={})
     for model in MODELS:
         meta = json.loads((WEIGHTS / f"{model}.json").read_text())
-        p = WEIGHTS / f"{model}.pkfnet"
-        blob = (p if p.is_file() else WEIGHTS / f"{model}.lrkfnet").read_bytes()
+        blob = (WEIGHTS / f"{model}.pkfnet").read_bytes()
         ck = meta["checkpoint"]
         pooled: dict = {}
         for name in INPUTS:

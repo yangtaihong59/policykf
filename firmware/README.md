@@ -33,8 +33,8 @@ firmware/scripts/fetch_deps.sh "${POLICYKF_MCU_DEPS:-c/build/mcu/deps}"
 | `POLICYKF_MCU_DEPS` | `$POLICYKF_MCU_BUILD/deps` | Downloaded third-party MCU SDK directory |
 | `POLICYKF_MCU_TOOLS` | Unset (use system `PATH`) | Optional prefix containing `bin/arm-none-eabi-gcc` and `bin/qemu-system-arm` |
 | `POLICYKF_P7_DIR` | `$POLICYKF_DATA/p7` | Optional override for external baseline C snapshot |
-| `POLICYKF_MCU_TIMING_BIN` | `$POLICYKF_DATA/timing/timing.bin` | Optional override for 4-track timing binary (`PKFBIN01` / legacy `LRKFBIN1`) |
-| `POLICYKF_C_WEIGHTS` | `$POLICYKF_DATA/weights-v2` | Optional override for exported `.pkfnet` (or legacy `.lrkfnet`) weights |
+| `POLICYKF_MCU_TIMING_BIN` | `$POLICYKF_DATA/timing/timing.bin` | Optional override for 4-track timing binary (`PKFBIN01`) |
+| `POLICYKF_C_WEIGHTS` | `$POLICYKF_DATA/weights-v2` | Optional override for exported `.pkfnet` weights |
 | `POLICYKF_H753_OUT` / `POLICYKF_H753_MAC_OUT` | `$POLICYKF_MCU_BUILD/h753` / `h753-mac` | STM32H753 reference build outputs |
 | `POLICYKF_H743_OUT` / `POLICYKF_H743_V3B_OUT` / `POLICYKF_H743_V4_OUT` | `$POLICYKF_MCU_BUILD/h743pro*` | STM32H743 standard, int8, and memory-placement build outputs |
 | `POLICYKF_F411_OUT` | `$POLICYKF_MCU_BUILD/f411` | STM32F411 build and capture-kit outputs |

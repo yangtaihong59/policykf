@@ -272,7 +272,7 @@ python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml -
 
 ## 文件格式兼容说明
 
-当前标准格式使用 `.pkfnet`（`PKFNET01`）、`PKFBIN01` 及 `policykf.*.v1` schema 标识。所有 Python 与 C 读取端均向后兼容发布前旧格式（`.lrkfnet`、`LRKFNET1`、`LRKFBIN1`、`lrkf.*.v1`）；详见 [`docs/data.md`](docs/data.md) 与 [`tests/parity/test_format_compat.py`](tests/parity/test_format_compat.py)。
+PolicyKF 产物使用 `.pkfnet`（`PKFNET01`）、`PKFBIN01` 及 `policykf.*.v1` schema 标识（Python 检查点与配方读取端同时兼容已发布 `assets-v1` 权重中的 `lrkf.checkpoint.v1` 与 `lrkf.recipe.v1`）；详见 [`docs/data.md`](docs/data.md) 与 [`tests/parity/test_format_compat.py`](tests/parity/test_format_compat.py)。
 
 ## 引用
 

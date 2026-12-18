@@ -8,7 +8,7 @@ Standalone C99 implementation of PolicyKF inference (`src/policykf_learned.c`, `
 |---|---|
 | `include/` | Public C99 headers (`policykf.h`, `policykf_net.h`, `policykf_learned.h`, `policykf_model.h`, `policykf_gpb.h`, `policykf_macs.h`) |
 | `src/` | Portable C99 sources (zero board-specific code) |
-| `tools/export_weights.py` | Export PyTorch checkpoints (`.pt`) to `.pkfnet` binary blobs (`PKFNET01` magic; C loader also reads legacy `LRKFNET1`) |
+| `tools/export_weights.py` | Export PyTorch checkpoints (`.pt`) to `.pkfnet` binary blobs (`PKFNET01` magic) |
 | `tests/` | C ctypes harness (`policykf_harness.c`) and Python parity test suite (`tests/python/`) |
 | `bench/` | Timing driver (`bench.c`, `run_bench.py`), MAC counter (`macs.py`), and PC design-precision timing suite (`bench/pc_timing/`) |
 
@@ -39,7 +39,7 @@ python c/tools/export_weights.py \
 ```
 
 Binary format (little-endian, 320-byte header + FP32 parameter payload):
-- Magic (bytes 0–7): `"PKFNET01"` (loader also accepts legacy `"LRKFNET1"` for backward compatibility).
+- Magic (bytes 0–7): `"PKFNET01"`.
 - Version (bytes 8–11): `u32 = 2` (includes `r_train` at bytes 312–319; version 1 blobs return `POLICYKF_BLOB_VERSION_ERROR`).
 - Architecture fields, bounds, reference covariance `p_ref[4]`, model name, and checkpoint/state-dict SHA-256 metadata occupy bytes 12–319.
 

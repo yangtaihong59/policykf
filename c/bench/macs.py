@@ -96,8 +96,7 @@ def policykf_formula(H: int, L: int, resln: bool, T: int) -> dict:
 def policykf_rows(lib, wdir: Path, inputs) -> list[dict]:
     rows = []
     for m in json.loads((wdir / "manifest.json").read_text())["models"]:
-        p = wdir / f"{m['name']}.pkfnet"
-        blob = (p if p.is_file() else wdir / f"{m['name']}.lrkfnet").read_bytes()
+        blob = (wdir / f"{m['name']}.pkfnet").read_bytes()
         info = lib.policykf_info(blob)
         for name, model, z in inputs:
             T = len(z)
@@ -120,7 +119,7 @@ def policykf_rows(lib, wdir: Path, inputs) -> list[dict]:
 
 def read_bin(path: Path):
     raw = path.read_bytes()
-    assert raw[:8] in (b"PKFBIN01", b"LRKFBIN1")
+    assert raw[:8] == b"PKFBIN01"
     n = struct.unpack_from("<i", raw, 8)[0]
     off, out = 12, []
     for _ in range(n):

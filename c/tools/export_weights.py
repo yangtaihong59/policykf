@@ -5,8 +5,7 @@ Usage:
     python c/tools/export_weights.py --out DIR --audit final-training-audit.json
 
 Binary format (little-endian):
-- 320-byte header starting with magic ``PKFNET01`` (version 2; C loader also accepts
-  legacy ``LRKFNET1`` blobs for backward compatibility).
+- 320-byte header starting with magic ``PKFNET01`` (version 2).
 - Contiguous little-endian float32 parameter payload ordered as:
   GRU layers [W_ih, W_hh, b_ih, b_hh] -> pre-LN residual layer norms [weight, bias]
   and output LN -> policy heads lam/alpha/db/s [weight, bias] -> calibration head

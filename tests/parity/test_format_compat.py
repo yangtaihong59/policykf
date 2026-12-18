@@ -1,13 +1,12 @@
 """Format compatibility and C-vs-Python parity tests for .pkfnet / PKFNET01 and schema v1.
 
 Verifies:
-1. Checkpoint schema ``policykf.checkpoint.v1`` and legacy ``lrkf.checkpoint.v1`` both load
-   and yield bitwise-identical weights and forward outputs.
-2. Recipe schema ``policykf.recipe.v1`` and legacy ``lrkf.recipe.v1`` both validate identically.
-3. C weight export writes ``PKFNET01`` (``.pkfnet``) whose payload bytes match legacy
-   ``LRKFNET1`` (``.lrkfnet``) identically after the 8-byte magic; if ``c/build/libpolicykf_f64.so``
-   is built, both blobs load via C ``policykf_net_load`` and produce bitwise-identical C filter
-   trajectories matching Python ``policykf.core.run.run``.
+1. Checkpoint schema ``policykf.checkpoint.v1`` and released v1 asset schema ``lrkf.checkpoint.v1``
+   both load and yield bitwise-identical weights and forward outputs.
+2. Recipe schema ``policykf.recipe.v1`` and released v1 asset schema ``lrkf.recipe.v1``
+   both validate identically.
+3. C weight export writes ``PKFNET01`` (``.pkfnet``) which loads via C ``policykf_net_load``
+   and produces C filter trajectories matching Python ``policykf.core.run.run``.
 4. Regression array-digest manifests load cleanly under ``policykf.array-digests.v1``.
 """
 
@@ -111,20 +110,15 @@ def _load_exporter():
     pytest.skip("C exporter tool not found")
 
 
-def test_pkfnet_and_legacy_lrkfnet_c_loader_bitwise_identical(tmp_path):
+def test_pkfnet_export_and_c_loader_parity(tmp_path):
     exporter = _load_exporter()
     ckpt = _make_sample_checkpoint(tmp_path / "w16.pt", CHECKPOINT_SCHEMA)
     out_new = tmp_path / "new"
-    out_old = tmp_path / "old"
     meta_new = exporter.export(ckpt, "w16", out_new, magic=b"PKFNET01", ext=".pkfnet")
-    meta_old = exporter.export(ckpt, "w16", out_old, magic=b"LRKFNET1", ext=".lrkfnet")
     blob_new = Path(meta_new["file"]).read_bytes()
-    blob_old = Path(meta_old["file"]).read_bytes()
     assert blob_new[:8] == b"PKFNET01"
-    assert blob_old[:8] == b"LRKFNET1"
-    assert blob_new[8:] == blob_old[8:]
 
-    # Also verify C library loads both blobs and gives bitwise-identical outputs matching Python.
+    # Also verify C library loads the blob and matches Python.
     root = repo_root()
     so_path = root / "c" / "build" / "libpolicykf_fp64.so"
     if not so_path.is_file():
@@ -158,8 +152,7 @@ def test_pkfnet_and_legacy_lrkfnet_c_loader_bitwise_identical(tmp_path):
     lib.policykf_net_param_count.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
     lib.policykf_net_param_count.restype = ctypes.c_size_t
     n_new = lib.policykf_net_param_count(blob_new, len(blob_new))
-    n_old = lib.policykf_net_param_count(blob_old, len(blob_old))
-    assert n_new == n_old == meta_new["n_params"] > 0
+    assert n_new == meta_new["n_params"] > 0
 
     c_dbl_p = ctypes.POINTER(ctypes.c_double)
     lib.policykf_h_policykf_run_guard.argtypes = [
@@ -221,11 +214,6 @@ def test_pkfnet_and_legacy_lrkfnet_c_loader_bitwise_identical(tmp_path):
         return x_out, p_out, pr_out, outs
 
     xn, pn, prn, on = run_c(blob_new)
-    xo, po, pro, oo = run_c(blob_old)
-    assert xn.tobytes() == xo.tobytes()
-    assert pn.tobytes() == po.tobytes()
-    assert prn.tobytes() == pro.tobytes()
-    assert on.tobytes() == oo.tobytes()
 
     # Compare FP64 C rollout against Python core.run.run (with net.double())
     net, _ = load_checkpoint(ckpt)

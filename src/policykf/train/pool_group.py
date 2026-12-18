@@ -40,7 +40,7 @@ from policykf.train.recipe import load_recipe
 def load_candidates(path: str | Path, recipe: str | Path, overrides: list[str]) -> list[dict]:
     """Load explicit candidate manifest without generating/selecting hyperparams; dry-run only parses configs."""
     raw = json.loads(check_forbidden(path).read_text())
-    if raw.get("schema") not in ("policykf.train_group.v1", "lrkf.train_group.v1") or not raw.get("candidates"):
+    if raw.get("schema") != "policykf.train_group.v1" or not raw.get("candidates"):
         raise ValueError("Non-empty policykf.train_group.v1 candidate manifest required")
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", r["name"])
            for r in raw["candidates"]):

@@ -131,8 +131,7 @@ def work(job, out_dir):
     it = _ITEMS[name]
     t0 = time.time()
     meta = json.loads((WEIGHTS / f"{model}.json").read_text())
-    p = WEIGHTS / f"{model}.pkfnet"
-    blob = (p if p.is_file() else WEIGHTS / f"{model}.lrkfnet").read_bytes()
+    blob = (WEIGHTS / f"{model}.pkfnet").read_bytes()
     ck = meta["checkpoint"]
     truth = it.truth()
     sig_r = np.sqrt(np.diag(it.R0))

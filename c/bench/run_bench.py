@@ -167,7 +167,7 @@ def main():
         only = set(args.policykf_models.split(",")) if args.policykf_models else None
         for m in json.loads((wdir / "manifest.json").read_text())["models"]:
             if only is None or m["name"] in only:
-                jobs.append((m["name"], "PolicyKF", None, str(wdir / f"{m['name']}.pkfnet" if (wdir / f"{m['name']}.pkfnet").is_file() else wdir / f"{m['name']}.lrkfnet")))
+                jobs.append((m["name"], "PolicyKF", None, str(wdir / f"{m['name']}.pkfnet")))
 
     rows, attempts = [], []
     csvf = out / "timing.csv"

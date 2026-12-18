@@ -114,12 +114,8 @@ static size_t expected_params(int d_feat, int H, int L, int resln, int C)
 
 static int valid_net_magic(const unsigned char *blob)
 {
-    int is_new = (blob[0] == 'P' && blob[1] == 'K' && blob[2] == 'F' && blob[3] == 'N' &&
-                  blob[4] == 'E' && blob[5] == 'T' && blob[6] == '0' && blob[7] == '1');
-    /* Legacy backward compatibility with pre-release LRKFNET1 blobs */
-    int is_old = (blob[0] == 'L' && blob[1] == 'R' && blob[2] == 'K' && blob[3] == 'F' &&
-                  blob[4] == 'N' && blob[5] == 'E' && blob[6] == 'T' && blob[7] == '1');
-    return is_new || is_old;
+    return blob[0] == 'P' && blob[1] == 'K' && blob[2] == 'F' && blob[3] == 'N' &&
+           blob[4] == 'E' && blob[5] == 'T' && blob[6] == '0' && blob[7] == '1';
 }
 
 size_t policykf_net_param_count(const unsigned char *blob, size_t nbytes)

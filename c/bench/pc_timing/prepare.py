@@ -116,8 +116,6 @@ def prepare() -> None:
             src = CT / "weights"
         old = json.loads((src / f"{tag}.json").read_text())
         blob = src / f"{tag}.pkfnet"
-        if not blob.is_file():
-            blob = src / f"{tag}.lrkfnet"
         assert sha(blob) == old["file_sha256"]
         ckpt = Path(old["checkpoint"])
         assert sha(ckpt) == old["checkpoint_sha256"]

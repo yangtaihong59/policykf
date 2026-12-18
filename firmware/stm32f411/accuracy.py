@@ -108,8 +108,7 @@ def runner(mode: str, quant: bool):
 @lru_cache
 def weights(name: str) -> bytes | None:
     if name in gate.MODELS:
-        p = gate.WEIGHTS / (name + ".pkfnet")
-        return (p if p.is_file() else gate.WEIGHTS / (name + ".lrkfnet")).read_bytes()
+        return (gate.WEIGHTS / (name + ".pkfnet")).read_bytes()
     return None
 
 

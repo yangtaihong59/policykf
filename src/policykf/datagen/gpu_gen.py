@@ -592,7 +592,7 @@ class PersistentPool:
 
     def load_state_dict(self, payload: dict) -> None:
         expected=(self.B,self.mix,self.limits,self.with_oracle)
-        if payload['schema'] not in ('policykf.device_stream.v1', 'lrkf.device_stream.v1') or (payload['batch'],payload['mix'],payload['limits'],payload['with_oracle'])!=expected:
+        if payload['schema'] != 'policykf.device_stream.v1' or (payload['batch'],payload['mix'],payload['limits'],payload['with_oracle'])!=expected:
             raise ValueError('Persistent pool restore contract mismatch')
         import copy
         for k,v in copy.deepcopy(payload['state']).items():

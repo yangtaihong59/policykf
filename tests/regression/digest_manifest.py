@@ -59,7 +59,7 @@ def load_manifest(experiment: str) -> dict:
             manifest = json.load(f)
     else:
         manifest = json.loads((DIRECTORY / (experiment + ".json")).read_text(encoding="utf-8"))
-    if manifest["schema"] not in ("policykf.array-digests.v1", "lrkf.array-digests.v1"):
+    if manifest["schema"] != "policykf.array-digests.v1":
         raise ValueError("Unknown array-digest schema version")
     return manifest
 

@@ -77,7 +77,7 @@ def trajectories(folder: Path) -> list:
     result = []
     with path.open("rb") as f:
         magic, n = struct.unpack("<8si", f.read(12))
-        assert magic in (b"PKFBIN01", b"LRKFBIN1") and n == len(meta["items"]) == (
+        assert magic == b"PKFBIN01" and n == len(meta["items"]) == (
             60 if folder == MAIN else 4
         )
         for i, item in enumerate(meta["items"]):

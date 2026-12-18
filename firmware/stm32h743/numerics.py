@@ -31,8 +31,7 @@ def records(tag: str, offset: int, steps: int) -> np.ndarray:
 def compare(job: tuple[str, str, int, int]) -> list[dict]:
     method, family, steps, offset = job
     item = inputs.selection(family, 0, 1)[0]
-    p = WEIGHTS / f"{method}.pkfnet"
-    blob = (p if p.is_file() else WEIGHTS / f"{method}.lrkfnet").read_bytes()
+    blob = (WEIGHTS / f"{method}.pkfnet").read_bytes()
     lib = CLib("mixed")
     info = lib.policykf_info(blob)
     if (info["net_bytes"], info["real_bytes"], item.T) != (4, 8, steps):

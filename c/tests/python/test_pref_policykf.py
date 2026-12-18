@@ -68,8 +68,7 @@ _SYNTH_CACHE: dict[str, tuple[bytes, str]] = {}
 def weights(name, tmp_dir: Path | None = None):
     if (WEIGHTS / f"{name}.json").is_file():
         meta = json.loads((WEIGHTS / f"{name}.json").read_text())
-        p = WEIGHTS / f"{name}.pkfnet"
-        return (p if p.is_file() else WEIGHTS / f"{name}.lrkfnet").read_bytes(), meta["checkpoint"]
+        return (WEIGHTS / f"{name}.pkfnet").read_bytes(), meta["checkpoint"]
     if name not in _SYNTH_CACHE:
         import tempfile
 

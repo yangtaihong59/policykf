@@ -189,7 +189,7 @@ def load_catalog() -> tuple[list[dict], dict[str, list[dict]]]:
     if hashlib.sha256(raw).hexdigest() != INPUT_SHA:
         raise ValueError("timing.bin SHA-256 mismatch")
     magic, count = struct.unpack_from("<8sI", raw)
-    if magic not in (b"PKFBIN01", b"LRKFBIN1") or count != 4:
+    if magic != b"PKFBIN01" or count != 4:
         raise ValueError("timing.bin header mismatch")
     off = 12
     tracks = []

@@ -9,7 +9,7 @@
  * >= warmup-ms elapsed, default 2 runs / 300 ms so CPU clocks stabilize even on short trajectories),
  * then R timed runs, each = init + T steps, recording monotonic durations separately for init and
  * T steps; outputs median of (T-step duration / T) in ns/step.
- * Input binary (little-endian): char magic[8]="PKFBIN01" (legacy "LRKFBIN1" accepted); int32 n; per track char name[64]; int32 T;
+ * Input binary (little-endian): char magic[8]="PKFBIN01"; int32 n; per track char name[64]; int32 T;
  * double model[64] (F16 H8 Q16 R4 P0 16 x0 4); double z[T][2].
  */
 #define _XOPEN_SOURCE 600          /* clock_gettime, getrusage */
@@ -59,7 +59,7 @@ static traj_t *read_input(const char *path, int *n_out)
     if (fp == 0)
         return 0;
     if (fread(magic, 1, 8, fp) != 8 ||
-        (memcmp(magic, "PKFBIN01", 8) != 0 && memcmp(magic, "LRKFBIN1", 8) != 0) ||
+        memcmp(magic, "PKFBIN01", 8) != 0 ||
         fread(&n, sizeof(int), 1, fp) != 1 || n <= 0) {
         fclose(fp);
         return 0;

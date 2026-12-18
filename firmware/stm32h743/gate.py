@@ -70,7 +70,7 @@ def runners() -> tuple:
     return (
         CLib("mixed"),
         run,
-        {m: (WEIGHTS / (m + ".pkfnet") if (WEIGHTS / (m + ".pkfnet")).is_file() else WEIGHTS / (m + ".lrkfnet")).read_bytes() for m in MODELS},
+        {m: (WEIGHTS / (m + ".pkfnet")).read_bytes() for m in MODELS},
     )
 
 

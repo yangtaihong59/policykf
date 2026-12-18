@@ -80,8 +80,7 @@ def weights(tmp_path_factory):
     out = {}
     for m in MODELS:
         meta = __import__("json").loads((WEIGHTS / f"{m}.json").read_text())
-        p = WEIGHTS / f"{m}.pkfnet"
-        out[m] = ((p if p.is_file() else WEIGHTS / f"{m}.lrkfnet").read_bytes(), meta["checkpoint"])
+        out[m] = ((WEIGHTS / f"{m}.pkfnet").read_bytes(), meta["checkpoint"])
     return out
 
 

@@ -25,8 +25,7 @@ CASES = (("KF", None), ("GPB1", GPB1), ("AORKF", None), ("SSMKF-S", None), ("SWR
 
 def policykf_blobs():
     for m in json.loads((WEIGHTS / "manifest.json").read_text())["models"]:
-        p = WEIGHTS / f"{m['name']}.pkfnet"
-        yield m["name"], (p if p.is_file() else WEIGHTS / f"{m['name']}.lrkfnet").read_bytes()
+        yield m["name"], (WEIGHTS / f"{m['name']}.pkfnet").read_bytes()
 
 
 def main():

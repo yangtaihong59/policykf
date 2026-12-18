@@ -28,7 +28,7 @@ def inputs(path: Path, out: Path) -> list[dict[str, str | int]]:
     if hashlib.sha256(data).hexdigest() != INPUT_SHA:
         raise ValueError(f"timing.bin SHA-256 mismatch: {path}")
     magic, count = struct.unpack_from("<8sI", data)
-    if magic not in (b"PKFBIN01", b"LRKFBIN1") or count != 4:
+    if magic != b"PKFBIN01" or count != 4:
         raise ValueError("timing.bin header mismatch")
     offset = 12
     source = ['#include "data.h"\n']
@@ -92,8 +92,6 @@ def main() -> None:
             name = f"W{width}-L2-resln-{seed}"
             symbol = f"net_{width}_{seed}"
             path = args.weights / f"{name}.pkfnet"
-            if not path.is_file():
-                path = args.weights / f"{name}.lrkfnet"
             blob = path.read_bytes()
             if export(os.fsencode(args.output / f"{symbol}.c"), symbol.encode(), blob, len(blob)):
                 raise ValueError(f"policykf_net_load export failed: {path}")
