@@ -6,11 +6,11 @@ from dataclasses import fields, replace
 
 import torch
 
-from policykf.core.kf_primitives import matrix_ops
+from policykf.core.kf_primitives import TorchOps
 from policykf.core.state import Out, State
 from policykf.core.step import step
 
-from .decompositions import _backend
+from .decompositions import backend
 
 STATE_NAMES = tuple(f.name for f in fields(State))
 OUT_NAMES = tuple(f.name for f in fields(Out))
@@ -38,9 +38,7 @@ class FusedStep:
         dc.recompile_limit = max(dc.recompile_limit, 256)
         dc.accumulated_recompile_limit = max(dc.accumulated_recompile_limit, 1024)
         self.net = EagerNet(net)
-        self.c = replace(c, ops=matrix_ops(
-                "torch",
-                c.ops.batch_shape, device=c.F.device, compile_steps=False, defer_errors=True,),)
+        self.c = replace(c, ops=TorchOps(c.ops.batch_shape, device=c.F.device, defer_errors=True))
         self.functions = {}
 
     def __call__(self, state, z, net, c, cfg):
@@ -56,7 +54,7 @@ class FusedStep:
                 inner.ops.clear_errors()
                 return tuple(getattr(new, k) for k in STATE_NAMES), out, bad
 
-            self.functions[first] = torch.compile(flat, backend=_backend(), dynamic=False)
+            self.functions[first] = torch.compile(flat, backend=backend(), dynamic=False)
         leaves = tuple(getattr(state, k) for k in STATE_NAMES if not (first and k == "z_prev"))
         new, out, bad = self.functions[first](z, *leaves)
         c.ops.record_error("cholesky", bad)

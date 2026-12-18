@@ -160,7 +160,7 @@ def train_pool(recipe: dict, seed: int, out: str | Path,
     cal = [p for k, p in net.named_parameters() if k.startswith(loop.CAL_PREFIXES)]
     src = Path(__file__).parent.parent
     config = dict(recipe=recipe, seed=seed, model=recipe["model"], net=net.config(),
-                  torch=torch.__version__, pool=cell, train_indices=tr.tolist(),
+                  torch=str(torch.__version__), pool=cell, train_indices=tr.tolist(),
                   holdout_indices=ho.tolist(), disabled_losses=disabled,
                   effective_loss_weights=weights.__dict__, parent_state_dict_sha256=parent[
                       "state_dict_sha256"],

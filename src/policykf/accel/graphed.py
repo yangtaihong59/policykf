@@ -11,7 +11,7 @@ from dataclasses import replace
 
 import torch
 
-from policykf.core.kf_primitives import matrix_ops
+from policykf.core.kf_primitives import TorchOps
 from policykf.core.run import TrainPush, loop
 from policykf.core.state import Out, State
 
@@ -41,7 +41,7 @@ class Segment:
         self.names = tuple(k for k in OUT_NAMES
                            if k != "guard_changed" and getattr(out, k) is not None)
         bad = flags(self.c.ops, z.device)
-        if getattr(self.net, "radar", False):
+        if self.net.radar:
             bad = bad | out.status.ne(0).any()
         return (*(getattr(out, k) for k in self.names), bad,)
 
@@ -60,11 +60,7 @@ class Entry:
             sp.data = p.data
         for sb, b in zip(shadow.buffers(), net.buffers(), strict=True):
             sb.data = b.data
-        ops = matrix_ops(
-            "torch",
-            c.ops.batch_shape, device=z.device, compile_steps=False,
-            spd_solver="triangular",
-            defer_errors=True,)
+        ops = TorchOps(c.ops.batch_shape, device=z.device, defer_errors=True)
         # Keep segment alive so captured GPU buffers (consts, ops, compiled artifacts) remain valid,
         # while shadow breaks any net -> _accel_graphs -> Entry -> segment -> net reference cycle.
         segment = Segment(shadow, replace(c, ops=ops), cfg, mode, push is not None)
@@ -151,7 +147,7 @@ def run(net, c, cfg, z, state, push, mode):
     for a in (c.F, c.H, c.Q0, c.R0, c.P_ref):
         digest.update(a.detach().cpu().numpy().tobytes())
     grad = torch.is_grad_enabled() and any(p.requires_grad for p in net.parameters())
-    if mode == "graph" and grad and not getattr(net, "radar", False):
+    if mode == "graph" and grad and not net.radar:
         raise ValueError("Bare graph mode supports forward only; use fused-kf for full training capture")
     key = (mode, tuple(z.shape), str(z.device), cfg, digest.digest(), push is not None, grad,
         tuple((p.data_ptr(), p.requires_grad) for p in net.parameters()),)

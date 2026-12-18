@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import torch
 
-from policykf.core.kf_primitives import KFState, MatrixOps
+from policykf.core.kf_primitives import KFState, TorchOps
 from policykf.datagen.measurement import Measurement
 
 
@@ -27,8 +27,8 @@ class State:
 class Consts:
     """Run constants for a fixed batch; matrices have no batch axis."""
 
-    ops: MatrixOps                   # Torch matrix facade, batch_shape=(B,)
-    kf0: KFState                     # KF template (only Pmin/Pmax used)
+    ops: TorchOps                    # Torch matrix facade, batch_shape=(B,)
+    kf0: KFState                     # Initial KF state (xk, Pxk); also checked by check_guard
     F: torch.Tensor
     H: torch.Tensor
     Q0: torch.Tensor
@@ -52,7 +52,7 @@ class RunConfig:
 @dataclass(frozen=True)
 class Out:
     """Outputs (FP64; feat is FP32 network input). step returns single-step [B,...], run stacks to [B,T,...].
-    lam/log_lam are effective lam_act (after guardrail); log_lam_net is raw network output."""
+    lam and log_lam are the applied measurement weights (after guardrail)."""
 
     x: torch.Tensor
     P: torch.Tensor
@@ -62,10 +62,9 @@ class Out:
     b: torch.Tensor
     s: torch.Tensor
     log_lam: torch.Tensor
-    log_lam_net: torch.Tensor
     log_alpha: torch.Tensor
     log_gamma: torch.Tensor
     status: torch.Tensor
     feat: torch.Tensor
-    feedback: torch.Tensor           # [B,8] effective action feedback (preserves raw log s)
+    feedback: torch.Tensor           # [B,8] applied action feedback [log lam_act, log alpha, b/sigma_R, log s]
     guard_changed: torch.Tensor | None

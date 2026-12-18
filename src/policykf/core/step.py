@@ -9,12 +9,10 @@ Each step k predicts first, then updates with z_k.
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import torch
 
 from policykf.core.features import evidence_update, features, whiten
-from policykf.core.kf_primitives import kfpredict, kfupdate
+from policykf.core.kf_primitives import KFState, kfpredict, kfupdate
 from policykf.core.state import Consts, Out, RunConfig, State
 from policykf.datagen.measurement import Measurement
 from policykf.datagen.turn import turn
@@ -33,9 +31,9 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     Q_used = s_prev[..., 0, None, None] * c.Q0
     if c.measurement is Measurement.RADAR:
         prior, J = turn(state.x, c.F[0,1], jacobian=True)
-        kf = replace(c.kf0, xk=prior, Pxk=J @ state.P @ m.T(J) + Q_used)
+        kf = KFState(xk=prior, Pxk=J @ state.P @ m.T(J) + Q_used)
     else:
-        kf = kfpredict(m, replace(c.kf0, xk=state.x, Pxk=state.P), c.F, Q_used)
+        kf = kfpredict(m, KFState(xk=state.x, Pxk=state.P), c.F, Q_used)
 
     # 2) Innovation & features: nu = z - H x_hat-, S = H P- H^T + s_R * R0 (uninflated P-);
     #    dz = nu_k - r_{k-1}, r_{k-1} = z_{k-1} - H x_hat+_{k-1} (0 on step 0);
@@ -61,9 +59,9 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     elif polar:
         # Half the trace of the local inverse-chart covariance, in m².
         P_ref = P_ref * (0.5 * (c.S_ref[0] + hx[..., :1].square() * c.S_ref[1]))
-    nu_w, d = whiten(m, nu, S)         # Re-whitened inside features() to keep the autograd graph identical to published checkpoints
+    nu_w, d = whiten(m, nu, S)
     evidence = evidence_update(state.evidence, d, c.ev_threshold)
-    feat = features(m, nu, S, kf.Pxk, state.prev_out, dz, evidence,
+    feat = features(m, nu_w, d, S, kf.Pxk, state.prev_out, dz, evidence,
                     S_ref=c.S_ref, P_ref=P_ref, dz_scale=c.sigma_r)
 
     # 3) Network: FP64 features -> network dtype (FP32 active; FP64 allowed in C tests) -> GRU & 5 heads -> FP64
@@ -71,30 +69,27 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     out, h = net(feat32, state.h)
     log_lam = out.log_lam.to(torch.float64)
     log_alpha = out.log_alpha.to(torch.float64)
+    db_unit = out.db_unit.to(torch.float64)
+    log_s_net = out.log_s.to(torch.float64)
+    if net.actuator_mask is not None:
+        # Single-knob ablations (lam_only / s_only): zero disabled heads once before actuation.
+        log_alpha = torch.zeros_like(log_alpha)
+        db_unit = torch.zeros_like(db_unit)
+        if net.actuator_mask == "s_only":
+            log_lam = torch.zeros_like(log_lam)
+        else:
+            log_s_net = torch.zeros_like(log_s_net)
     # 4) Actuators: alpha <- max(alpha, 1); log s <- log s + (log s_net - log s)/20;
     #    b <- clip(b + db * sigma_R, +/-50 * sigma_R);
     #    P_infl = A^(1/2) P- A^(1/2) (A = diag alpha[block]);
     #    R_eff = D^(-1/2) (s_R R0) D^(-1/2) (D = diag lam); z_eff = z - b
-    if net.actuator_mask is not None:
-        # Single-knob retraining: disabled heads stay out of actions/loss/feedback,
-        # and no hidden s or b state accumulates at the identity point.
-        log_alpha = log_alpha * 0.0
-        if net.actuator_mask == "s_only":
-            log_lam = log_lam * 0.0
-    if net.symgate:      # symgate variant: hard forward bounds lam <= 1, alpha >= 1 with straight-through backward grad 1
-        log_lam = log_lam + (log_lam.clamp(max=0.0) - log_lam).detach()
-        log_alpha = log_alpha + (log_alpha.clamp(min=0.0) - log_alpha).detach()
     # alpha >= 1: bit-identical to clamp(min=0) in forward while keeping gradient 1 at log alpha = 0.
     # torch.clamp has zero gradient at the boundary, which would starve the zero-initialized alpha head.
     log_alpha = torch.where(log_alpha < 0.0, torch.zeros_like(log_alpha), log_alpha)
-    log_s = state.log_s + (out.log_s.to(torch.float64) - state.log_s) / 20.0
-    b = state.b + out.db_unit.to(torch.float64) * c.sigma_r
+    log_s = state.log_s + (log_s_net - state.log_s) / 20.0
+    b = state.b + db_unit * c.sigma_r
     bound = net.bias_clip * c.sigma_r
     b = torch.clamp(b, min=-bound, max=bound)
-    if net.actuator_mask is not None:
-        b = b * 0.0
-        if net.actuator_mask == "lam_only":
-            log_s = log_s * 0.0
     sqrt_alpha = torch.exp(0.5 * log_alpha)[..., c.alpha_block]
     P_infl = kf.Pxk * sqrt_alpha[..., :, None] * sqrt_alpha[..., None, :]
     inv_sqrt_lam = torch.exp(-0.5 * log_lam)
@@ -109,7 +104,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
     #    Guardrail c (eval only): a = diag P_infl[:2], r = diag R_s, u = z_eff - H x_hat-;
     #    for channels with u^2/(a+r) > c^2: R <- max(R_net, u^2/c^2 - a), and effective
     #    log lam_act = log(r/R) goes into outputs and next-step feedback.
-    log_lam_net, guard_changed = log_lam, None
+    guard_changed = None
     if cfg.influence_cap is not None:
         if polar:
             a = (H @ P_infl @ m.T(H)).diagonal(dim1=-2, dim2=-1)
@@ -128,9 +123,7 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
 
     # 5) KF update: K = P_infl H^T (H P_infl H^T + R_eff)^(-1),
     #    x_hat+ = x_hat- + K (z_eff - H x_hat-), P+ = P_infl - K S K^T
-    active = torch.ones(z.shape[0], dtype=torch.bool, device=z.device)
-    post, diag = kfupdate(m, replace(kf, Pxk=P_infl), z_eff, active, Hk=H, Rk=R_eff,
-                          diagnostics=True)
+    post, status = kfupdate(m, KFState(xk=kf.xk, Pxk=P_infl), z_eff, Hk=H, Rk=R_eff)
 
     # 6) Report: feedback [log lam_act, log alpha, b/sigma_R, log s]; P_rep = Gamma^(1/2) P+ Gamma^(1/2) is reported only, not carried recursively
     prev_out = m.cat((log_lam, log_alpha, b / c.sigma_r, log_s), axis=-1)
@@ -139,6 +132,6 @@ def step(state: State, z: torch.Tensor, net, consts: Consts, cfg: RunConfig) -> 
                 prev_out=prev_out, z_prev=z)
     return new, Out(x=post.xk, P=post.Pxk, P_rep=report_cov(post.Pxk, log_gamma, c.alpha_block),
                     lam=torch.exp(log_lam), alpha=torch.exp(log_alpha), b=b, s=torch.exp(log_s),
-                    log_lam=log_lam, log_lam_net=log_lam_net, log_alpha=log_alpha,
-                    log_gamma=log_gamma, status=diag.status, feat=feat32,
+                    log_lam=log_lam, log_alpha=log_alpha,
+                    log_gamma=log_gamma, status=status, feat=feat32,
                     feedback=prev_out, guard_changed=guard_changed)

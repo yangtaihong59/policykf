@@ -18,7 +18,6 @@ net:
   - 100.0
   - 100.0
   loss_mse_reference: 100.0
-  symgate: false
   actuator_mask: null
 data:
   mix: balanced_persistence_f10m_v1

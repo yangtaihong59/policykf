@@ -39,27 +39,21 @@ class PolicyKFNet(nn.Module):
 
     Args: hidden H, layers L, cal_hidden; bias_clip (|b| <= bias_clip * sigma_R);
     feature_p_ref_diag (feature P reference); loss_mse_reference (L_mse denominator for training);
-    symgate (actuator variant, off by default, step 4);
     actuator_mask (single-knob retraining: lam_only / s_only, off by default; gamma stays trainable).
     """
 
     def __init__(self, hidden: int, layers: int = 2, cal_hidden: int = 32, bias_clip: float = 50.0,
                  feature_p_ref_diag: tuple[float, ...] = (1e4, 1e4, 100.0, 100.0),
-                 loss_mse_reference: float = 100.0, symgate: bool = False,
+                 loss_mse_reference: float = 100.0,
                  actuator_mask: str | None = None, radar: bool = False,
                  lorenz: bool = False, lorenz_dim: int = 100, alpha_max: float = ALPHA_MAX,
                  leaky_bias: bool = False) -> None:
         super().__init__()
-        if leaky_bias and not (lorenz and lorenz_dim == 40 and bias_clip == 3.0):
-            raise ValueError("leaky bias requires 40-D Lorenz and a 3-sigma limit")
-        self.leaky_bias = leaky_bias
-        if alpha_max != ALPHA_MAX and not (lorenz and lorenz_dim == 40 and alpha_max == 100.0):
-            raise ValueError("non-default alpha_max is only supported for 40-D Lorenz")
+        self.leaky_bias = bool(leaky_bias)
         self.alpha_max = float(alpha_max)
         self.hidden, self.layers, self.cal_hidden = int(hidden), int(layers), int(cal_hidden)
         self.bias_clip, self.loss_mse_reference = float(bias_clip), float(loss_mse_reference)
         self.feature_p_ref_diag = tuple(float(v) for v in feature_p_ref_diag)
-        self.symgate = bool(symgate)
         if actuator_mask not in (None, "lam_only", "s_only"):
             raise ValueError("actuator_mask must be one of None, 'lam_only', or 's_only'")
         self.actuator_mask = actuator_mask
@@ -110,50 +104,43 @@ class PolicyKFNet(nn.Module):
         out = NetOut(log_lam=math.log(LAM_MIN) * shifted_unit(a_lam),
                      log_alpha=math.log(self.alpha_max) * shifted_unit(a_alpha),
                      db_unit=torch.tanh(a_db), log_s=3.0 * torch.tanh(a_s), log_gamma=log_gamma)
-        return out, self._hidden_out(hs)
-
-    def _hidden_out(self, hs: list) -> torch.Tensor:
-        return hs[0] if self.layers == 1 else torch.cat(hs, dim=-1)
+        return out, (hs[0] if self.layers == 1 else torch.cat(hs, dim=-1))
 
     def config(self) -> dict:
-        """Return net_config dict for checkpoint serialization (key-compatible with legacy format)."""
+        """Return net_config dict for checkpoint serialization."""
         cfg = {**_FIXED, "hidden": self.hidden, "cal_hidden": self.cal_hidden,
+               "alpha_max": self.alpha_max,
                "feature_p_ref_diag": list(self.feature_p_ref_diag),
                "loss_mse_reference": self.loss_mse_reference, "bias_clip": self.bias_clip}
         if self.lorenz:
             cfg.update(lorenz=True, nz=self.head_lam.out_features, n_alpha=1,
-                       d_feat=self.gru.input_size, alpha_max=self.alpha_max)
+                       d_feat=self.gru.input_size)
             if self.leaky_bias:
                 cfg["leaky_bias"] = True
         if self.radar:
             cfg.update(radar=True, nz=3, n_alpha=3, d_feat=32)
         if self.layers != 1:
             cfg.update(gru_layers=self.layers, gru_residual_ln=True)
-        if self.symgate:                       # write only when enabled so active net_config stays unchanged
-            cfg["symgate"] = True
         if self.actuator_mask is not None:
             cfg["actuator_mask"] = self.actuator_mask
         return cfg
 
-# Fixed fields of the active net_config schema.
+# Fixed fields of the checkpoint net_config schema.
 _FIXED = {"d_feat": D_FEAT, "nz": NZ, "n_alpha": N_ALPHA, "lam_min": LAM_MIN,
-          "alpha_max": ALPHA_MAX, "shift_c": SHIFT_C, "heads": ["lam", "alpha", "db", "s", "cal"],
+          "shift_c": SHIFT_C, "heads": ["lam", "alpha", "db", "s", "cal"],
           "evidence": True, "alpha_floor_one": True, "dz_mode": "compensated"}
 
 def net_from_config(net_config: dict) -> PolicyKFNet:
-    """Convert net_config to PolicyKFNet; raise if fixed fields mismatch or unknown keys exist (no silent legacy fallback)."""
+    """Convert net_config to PolicyKFNet; raise if fixed fields mismatch or unknown keys exist."""
     cfg = dict(net_config)
     fixed = dict(_FIXED, nz=3, n_alpha=3, d_feat=32) if cfg.get("radar") else _FIXED
     if cfg.get("lorenz"):
         nz = cfg["lorenz_dim"] = cfg.get("nz")
         fixed = dict(_FIXED, nz=nz, n_alpha=1, d_feat=6 * nz + 8)
-        if nz == 40 and cfg.get("alpha_max") == 100.0:
-            del fixed["alpha_max"]
     for key, value in fixed.items():
         if cfg.pop(key, None) != value:
-            raise ValueError(f"net_config.{key} does not match active value {value!r} "
-                             "(unsupported legacy architecture)")
+            raise ValueError(f"net_config.{key} does not match expected value {value!r}")
     layers = int(cfg.pop("gru_layers", 1))
     if bool(cfg.pop("gru_residual_ln", False)) != (layers > 1):
-        raise ValueError("Active architecture requires gru_residual_ln=True when L >= 2")
+        raise ValueError("PolicyKFNet requires gru_residual_ln=True when L >= 2")
     return PolicyKFNet(layers=layers, **cfg)       # unknown keys raise TypeError in constructor

@@ -54,7 +54,7 @@ class EnsembleNet(nn.Module):
         object.__setattr__(self, "template", template)
         self.count, self.net_config = len(models), first.config()
         for key in ("hidden", "layers", "cal_hidden", "bias_clip", "feature_p_ref_diag",
-                    "loss_mse_reference", "symgate", "actuator_mask", "r_train"):
+                    "loss_mse_reference", "actuator_mask", "radar", "r_train"):
             setattr(self, key, getattr(first, key))
 
     def config(self) -> dict:

@@ -217,7 +217,7 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
         "seed": seed,
         "model": recipe["model"],
         "net": net.config(),
-        "torch": torch.__version__,
+        "torch": str(torch.__version__),
         "source_sha256": {
             str(p.relative_to(src)): sha256_file(p)
             for p in sorted(p for group in ("core", "train", "accel", "datagen")

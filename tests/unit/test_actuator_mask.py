@@ -112,4 +112,3 @@ def test_c100_can_override_identity_lambda():
         out = run(net, P._model(d), z, d["x0_hat"], RunConfig(influence_cap=100.0))
     assert (out.lam < 1).any()
     assert torch.equal(out.log_lam, out.feedback[..., :2])
-    assert (out.log_lam_net == 0).all()

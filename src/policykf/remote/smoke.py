@@ -61,13 +61,13 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
     # Bare graph checks bitwise forward parity only; training verification uses the required fused-kf (full graph).
     for mode in ("graph", "fused-kf"):
         with torch.no_grad():
-            a, b = execute(False), execute(mode)
+            a, b = execute("eager"), execute(mode)
             evidence[mode] = assert_run_within_contract(run_fields(a), run_fields(b))
             if mode == "graph":
                 assert all(torch.equal(v, run_fields(b)[k]) for k, v in run_fields(a).items())
         if mode == "graph":
             continue
-        ref, rg = grads(False)
+        ref, rg = grads("eager")
         first, fg = grads(mode)
         replay, pg = grads(mode)
         gd, rd = grad_deviation(rg, fg), grad_deviation(fg, pg)
@@ -82,7 +82,7 @@ def checks(hidden=32, layers=2, *, batch=64, steps=400, net=None):
     assert gd <= GRAD_RTOL, gd
     with torch.no_grad():
         evidence["changed_batch"] = assert_run_within_contract(
-            run_fields(execute(False)), run_fields(execute("fused-kf")))
+            run_fields(execute("eager")), run_fields(execute("fused-kf")))
     evidence["changed_batch"].update(grad_rel=gd, loss_ref=ref, loss_new=new)
     print(json.dumps(evidence, ensure_ascii=False, allow_nan=False), flush=True)
     print("Compiled-path smoke check: PASS", flush=True)

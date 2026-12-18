@@ -18,7 +18,6 @@ net:
   bias_clip: 50.0
   feature_p_ref_diag: []
   loss_mse_reference: 100.0
-  symgate: false
   actuator_mask: null
   radar: true
 data:

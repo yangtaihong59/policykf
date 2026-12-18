@@ -125,7 +125,7 @@ def small_decompositions() -> dict:
         table[op] = _chain(mine, table.get(op))
     return table
 
-def _backend():
+def backend():
     """torch.compile backend: default Inductor options + small-matrix decomposition table."""
     from torch._inductor import list_mode_options
     from torch._inductor.compile_fx import compile_fx

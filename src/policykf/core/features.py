@@ -44,9 +44,8 @@ def evidence_update(ev: torch.Tensor, d: torch.Tensor, threshold: float) -> torc
     c = torch.where(exceed, torch.zeros_like(c), c + 1.0)
     return torch.stack((m50, m200, rate, c), dim=-1)
 
-def features(m, nu, S, P_minus, prev_out, dz, evidence, *, S_ref, P_ref, dz_scale) -> torch.Tensor:
+def features(m, nu_w, d, S, P_minus, prev_out, dz, evidence, *, S_ref, P_ref, dz_scale) -> torch.Tensor:
     # Feature ordering matches published checkpoints: 6 innovation/state/action segments followed by evidence
-    nu_w, d = whiten(m, nu, S)
     parts = (torch.asinh(nu_w), torch.log1p(d), torch.log(m.diagonal(S) / S_ref),
              torch.log(m.diagonal(P_minus) / P_ref), prev_out, dz / dz_scale)
     return m.cat((*parts, evidence_features(evidence)), axis=-1)

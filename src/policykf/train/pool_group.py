@@ -137,7 +137,7 @@ def train_group(candidates: list[dict], out: str | Path, max_updates: int | None
         directory = out / c["name"]
         directory.mkdir(exist_ok=resume)
         config = dict(recipe=c["recipe"], seed=c["seed"], model=recipe["model"], net=net.config(),
-            torch=torch.__version__, pool=cell, train_indices=tr.tolist(), holdout_indices=ho.tolist(),
+            torch=str(torch.__version__), pool=cell, train_indices=tr.tolist(), holdout_indices=ho.tolist(),
             disabled_losses=disabled, effective_loss_weights=weights.__dict__,
             parent_state_dict_sha256=parents[i]["state_dict_sha256"], source_sha256=sources,
             executor=dict(name="vmap-fused-kf", candidates=net.count, candidate_index=i,

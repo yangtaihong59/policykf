@@ -8,10 +8,9 @@ from policykf.remote.smoke import SEED, checks
 pytestmark = pytest.mark.cuda
 
 
-@pytest.mark.parametrize("symgate", [False, True])
-def test_core_accel_forward_and_training_gradients(symgate):
+def test_core_accel_forward_and_training_gradients():
     torch.manual_seed(SEED)
-    checks(net=PolicyKFNet(hidden=32, layers=2, symgate=symgate))
+    checks(net=PolicyKFNet(hidden=32, layers=2))
 
 
 @pytest.mark.parametrize("mask", ["lam_only", "s_only"])

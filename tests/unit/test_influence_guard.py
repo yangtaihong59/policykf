@@ -36,11 +36,11 @@ def test_large_residual_cap_and_feedback_below_network_floor(monkeypatch):
     model, net, x0 = fixture()
     original, captures = filt.kfupdate, []
 
-    def update(ops, kf, y, active, *, Hk, Rk, diagnostics):
+    def update(ops, kf, y, *, Hk, Rk):
         u = y - kf.xk[..., :2]
         denom = kf.Pxk.diagonal(dim1=-2, dim2=-1)[..., :2] + Rk.diagonal(dim1=-2, dim2=-1)
         captures.append(u.abs() / denom.sqrt())
-        return original(ops, kf, y, active, Hk=Hk, Rk=Rk, diagnostics=diagnostics)
+        return original(ops, kf, y, Hk=Hk, Rk=Rk)
 
     monkeypatch.setattr(filt, "kfupdate", update)
     z = np.array([[[1e6, 1.]], [[1., -1e7]]])
@@ -60,7 +60,7 @@ def test_bad_cap_rejected_before_state_changes(cap):
     assert not x0.any()
 
 
-@pytest.mark.parametrize("compiled", [True, "graph", "fused", "fused-kf"])
+@pytest.mark.parametrize("compiled", ["graph", "fused", "fused-kf"])
 def test_compiled_backend_rejected_explicitly(compiled):
     model, net, x0 = fixture()
     with pytest.raises(ValueError, match="accel"):

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.core.kf_primitives import kfcreate, kfpredict, kfupdate, matrix_ops
+from policykf.core.kf_primitives import TorchOps, kfcreate, kfpredict, kfupdate
 from policykf.core.net import PolicyKFNet
 from policykf.core.run import make_consts, run
 from policykf.core.state import RunConfig
@@ -26,13 +26,12 @@ def nominal_kf(z: torch.Tensor, x0_hat: torch.Tensor, device: str):
     """Standard KF: kfpredict(F, Q0) -> kfupdate(H, R0), returning per-step x+ [B,T,nx] and P+ [B,T,nx,nx]."""
     c = make_consts(M, PolicyKFNet(64), x0_hat, None, False)
     B, T = int(z.shape[0]), int(z.shape[1])
-    m = matrix_ops("torch", (B,), device=device, compile_steps=False)
+    m = TorchOps((B,), device=device)
     kf = kfcreate(m, x0_hat, c.kf0.Pxk)
-    active = torch.ones(B, dtype=torch.bool, device=device)
     xs, Ps = [], []
     for k in range(T):
         kf = kfpredict(m, kf, c.F, c.Q0)
-        kf, _ = kfupdate(m, kf, z[:, k], active, Hk=c.H, Rk=c.R0)
+        kf, _ = kfupdate(m, kf, z[:, k], Hk=c.H, Rk=c.R0)
         xs.append(kf.xk)
         Ps.append(kf.Pxk)
     return torch.stack(xs, 1), torch.stack(Ps, 1)

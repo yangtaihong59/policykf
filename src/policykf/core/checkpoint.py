@@ -1,4 +1,4 @@
-"""Checkpoint serialization and verification (schema policykf.checkpoint.v1; legacy lrkf.checkpoint.v1 readable)."""
+"""Checkpoint serialization and verification (schema policykf.checkpoint.v1; also reads assets-v1 lrkf.checkpoint.v1)."""
 
 from __future__ import annotations
 
@@ -55,12 +55,14 @@ def save_checkpoint(path: str | Path, payload: dict) -> str:
     return digest
 
 def load_payload(path: str | Path, map_location: str = "cpu") -> dict:
-    """Load and verify checkpoint payload; shared by legacy network fixtures under the same contract."""
+    """Load and verify checkpoint payload with SHA-256 and safe weights_only deserialization."""
     path = resource_path(path)
     expected = path.with_name(path.name + ".sha256").read_text().split()[0]
     if sha256_file(path) != expected:
         raise ValueError(f"Checkpoint file SHA-256 mismatch with sidecar: {path}")
-    payload = torch.load(path, map_location=map_location, weights_only=False)
+    # assets-v1 checkpoints record config.torch as torch.torch_version.TorchVersion (a str subclass).
+    with torch.serialization.safe_globals([torch.torch_version.TorchVersion]):
+        payload = torch.load(path, map_location=map_location, weights_only=True)
     if payload.get("schema") not in ACCEPTED_CHECKPOINT_SCHEMAS:
         raise ValueError(f"Unknown checkpoint schema {payload.get('schema')!r}")
     if state_dict_sha256(payload["state_dict"]) != payload["state_dict_sha256"]:

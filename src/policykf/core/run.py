@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 from policykf.core.features import evidence_init, evidence_threshold
-from policykf.core.kf_primitives import kfcreate, matrix_ops
+from policykf.core.kf_primitives import TorchOps, kfcreate
 from policykf.core.state import Consts, Out, RunConfig, State
 from policykf.core.step import report_cov, step
 from policykf.datagen.measurement import Measurement
@@ -45,18 +45,10 @@ def train_push(push_t, push_offset, push_scale, T: int, nx: int, *, pos=None) ->
     return TrainPush(mask=mask, offset=offset, scale=push_scale.to(torch.float64))
 
 def make_consts(model, net, x0: torch.Tensor, P0, pref_r0_scale: bool) -> Consts:
-    """Build Consts from nominal model, network references, and initial state.
-
-    P0 defaults to model.P0; when provided it must be symmetric positive definite of shape [nx,nx] or [B,nx,nx].
-    """
+    """Build Consts from nominal model, network references, and initial state."""
     dev, B = x0.device, int(x0.shape[0])
     t = lambda a: torch.as_tensor(np.asarray(a, dtype=np.float64), device=dev)  # noqa: E731
     P = t(model.P0) if P0 is None else torch.as_tensor(P0, dtype=torch.float64, device=dev)
-    if P0 is not None:
-        if P.shape not in ((model.nx, model.nx), (B, model.nx, model.nx)) or not torch.isfinite(
-                P).all() or not torch.allclose(P, P.transpose(-1, -2), rtol=1e-12, atol=1e-12):
-            raise ValueError("P0 must be a finite symmetric matrix of shape [nx, nx] or [B, nx, nx]")
-        torch.linalg.cholesky(P)                 # raises immediately if not SPD
     P_ref = torch.as_tensor(net.feature_p_ref_diag, dtype=torch.float64, device=dev)
     if model.measurement is Measurement.RADAR:
         P_ref = t([100., model.T**-2] * 3 + [model.P0[6,6]])
@@ -69,7 +61,7 @@ def make_consts(model, net, x0: torch.Tensor, P0, pref_r0_scale: bool) -> Consts
                 and (net.r_train or 0) > 0):
             raise ValueError("P_ref_eff requires positive isotropic R0 and net.r_train")
         P_ref = P_ref * (r_scen / net.r_train)
-    m = matrix_ops("torch", (B,), device=dev, compile_steps=False)
+    m = TorchOps((B,), device=dev)
     return Consts(ops=m, kf0=kfcreate(m, x0, P), F=t(model.F), H=t(model.H), Q0=t(model.Q0),
                   R0=t(model.R0), S_ref=t(np.diag(model.R0).copy()), P_ref=P_ref,
                   sigma_r=t(np.sqrt(np.diag(model.R0))),
@@ -80,21 +72,21 @@ def check_guard(cap: float, net, c: Consts) -> None:
     """Guardrail contract: eval only; H = [I2 0], diagonal positive R0, and x/y-decoupled F, Q0, and initial P."""
     if not (np.isfinite(cap * cap) and cap * cap > 0 and cap > 0) or net.training:
         raise ValueError("influence_cap must be a positive finite number and used only in net.eval() mode")
-    eye = torch.eye(2, 4, dtype=c.H.dtype, device=c.H.device)
     d = c.R0.diagonal()
+    diag_r0 = torch.equal(c.R0, torch.diag(d)) and bool((d > 0).all() & torch.isfinite(d).all())
     if c.measurement is not Measurement.LINEAR:
-        if not torch.equal(c.R0, torch.diag(d)) or not bool((d > 0).all() & torch.isfinite(d).all()):
-            raise ValueError("range-bearing guard requires diagonal positive R")
+        if not diag_r0:
+            raise ValueError("nonlinear guard requires diagonal positive R0")
         return
+    eye = torch.eye(2, 4, dtype=c.H.dtype, device=c.H.device)
     cross = (torch.arange(4)[:, None] % 2 != torch.arange(4)[None, :] % 2).to(c.H.device)
-    if (c.H.shape != (2, 4) or not torch.equal(c.H, eye) or not torch.equal(c.R0, torch.diag(d))
-            or not bool((d > 0).all() & torch.isfinite(d).all())
+    if (c.H.shape != (2, 4) or not torch.equal(c.H, eye) or not diag_r0
             or any(bool((a[..., cross] != 0).any()) for a in (c.F, c.Q0, c.kf0.Pxk))):
         raise ValueError("influence_cap requires H=[I2 0], diagonal positive R0, and x/y-decoupled model and prior")
 
 def run(net, model, z, x0_hat, cfg: RunConfig | None = None, *, P0=None,
         push: TrainPush | EvalPush | tuple[EvalPush, ...] | None = None,
-        compiled: str | bool = False) -> Out:
+        compiled: str = "eager") -> Out:
     """Run filter over z [B,T,nz] on the device of net parameters."""
     cfg = RunConfig() if cfg is None else cfg
     dev = next(net.parameters()).device
@@ -110,7 +102,7 @@ def run(net, model, z, x0_hat, cfg: RunConfig | None = None, *, P0=None,
                   h=net.init_hidden(B, dev).to(next(net.parameters()).dtype), log_s=zeros(2),
                   b=zeros(nz), evidence=evidence_init(B, nz, dev), prev_out=zeros(2 * nz + max(model.blocks) + 3),
                   z_prev=None)
-    if compiled and compiled != "eager":
+    if compiled != "eager":
         if c.measurement is not Measurement.LINEAR and not (c.measurement is Measurement.RADAR and compiled == "graph"):
             raise ValueError("nonlinear measurements require eager execution")
         from policykf.accel.graphed import run as accelerated

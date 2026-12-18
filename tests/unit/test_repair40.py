@@ -37,10 +37,6 @@ def test_scaled_actions_and_nominal():
         state, rows = run_window(net, initial(net, data), d)
         assert torch.allclose(rows[3], torch.full_like(rows[3], math.log(100)))
         assert state[4].abs().max() == 3
-        config = net.config()
-        config["alpha_max"] = 101.0
-        with pytest.raises(ValueError):
-            net_from_config(config)
 
 
 @pytest.mark.parametrize("mode", ["detach", "short", "full"])
@@ -98,8 +94,6 @@ def test_leaky_bias_round_trip():
     net = model(scaled=True, robust=True, leaky_bias=True)
     copy = net_from_config(net.config())
     assert copy.leaky_bias and "leaky_bias" not in model(scaled=True).config()
-    with pytest.raises(ValueError):
-        model(leaky_bias=True)
     with torch.no_grad():
         copy.head_db.bias.fill_(math.atanh(0.5))
         state, _ = run_window(copy, initial(copy, data), d, mode="short")
