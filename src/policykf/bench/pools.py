@@ -14,6 +14,8 @@ import yaml
 
 from policykf.paths import configs_dir, resource_path, with_resource_locations
 
+from .content_check import lookup_content_spec, notify_content_fallback, verify_npz_content
+
 try:
     CONFIGS = configs_dir()
 except FileNotFoundError:
@@ -142,12 +144,33 @@ def file_sha256(path: str | os.PathLike) -> str:
 
 
 def verify_file(path: str | os.PathLike, sha256: str | tuple[str, ...]) -> Path:
-    """Verify a registered file's SHA-256 digest strictly with no fallback search."""
+    """Verify a registered file's SHA-256 digest, with Level-2 content fallback for registered pools.
+
+    Level 1 (fast path) checks the whole-file SHA-256 against ``sha256``.
+    If that mismatches for a registered ``.npz`` pool whose reference SHA-256 appears in
+    ``configs/manifests/pools.content.json``, Level 2 verifies exact array shapes, dtypes,
+    exact raw-byte SHA-256 for non-transcendental arrays, and ULP-tolerance sketches only
+    for the explicitly registered transcendental-affected float arrays.
+    """
     actual = check_forbidden(path)
     allowed = (sha256,) if isinstance(sha256, str) else tuple(sha256)
-    if file_sha256(path) not in allowed:
-        raise ValueError(f"SHA-256 mismatch: {path}")
-    return actual
+    if file_sha256(path) in allowed:
+        return actual
+    if actual.suffix == ".npz":
+        hit = lookup_content_spec(allowed)
+        if hit is not None:
+            pool_name, spec, header = hit
+            result = verify_npz_content(
+                actual,
+                pool_name,
+                spec,
+                block_size=header["sketch_block_size"],
+                n_proj=header["sketch_n_proj"],
+                default_rtol=header["default_rtol"],
+            )
+            notify_content_fallback(actual, result)
+            return actual
+    raise ValueError(f"SHA-256 mismatch: {path}")
 
 
 def record_digests(record: dict[str, Any]) -> tuple[str, ...]:
