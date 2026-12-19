@@ -27,7 +27,7 @@ from policykf_bench.baselines.rstkf import apivbkf_run, rstkf_fixed_run
 from policykf_bench.baselines.ssmkf import new_ssmkf_1_run, ssmkf_1_run
 from policykf_bench.baselines.ssmkf_multi import ssmkf_2_run
 from policykf_bench.baselines.stkf import apivbkf_1_run, new_stkf_run
-from policykf_bench.baselines.stkf_yh12 import mixture_stkf_run, stkf_yh12_run
+from policykf_bench.baselines.student_t_vb import mixture_stkf_run, stkf_run
 from policykf_bench.baselines.swrkf import swrkf_run
 from policykf_bench.baselines.vakf import swvakf_run, vbakf_pr_run
 
@@ -45,7 +45,7 @@ BASELINES = {
     "RSTKF@YH07": apivbkf_run,
     "RSTKF_adaptive": apivbkf_run,
     "RSTKF_fixed": rstkf_fixed_run,
-    "STKF": stkf_yh12_run,
+    "STKF": stkf_run,
     "mixture_STKF": mixture_stkf_run,
     "IVBKF": ivbkf_run,
     "VBAKF-PR": vbakf_pr_run,
@@ -89,7 +89,7 @@ __all__ = [
     "ssmkf_2_run",
     "st_ghsst_run",
     "st_ghvg_run",
-    "stkf_yh12_run",
+    "stkf_run",
     "swrkf_run",
     "swvakf_run",
     "vbakf_pr_run",

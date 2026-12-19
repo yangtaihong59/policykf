@@ -51,7 +51,7 @@ from policykf_bench.baselines import (
     ssmkf_2_run,
     st_ghsst_run,
     st_ghvg_run,
-    stkf_yh12_run,
+    stkf_run,
     swrkf_run,
     swvakf_run,
     vbakf_pr_run,
@@ -60,7 +60,7 @@ from policykf_bench.baselines import (
 )
 from policykf_bench.baselines.fixtures import FIXTURES, SIM_FIXTURES
 from policykf_bench.baselines.stkf import new_stkf
-from policykf_bench.baselines.stkf_yh12 import (
+from policykf_bench.baselines.student_t_vb import (
     DEFAULT_MIXTURE_Q_SCALES,
     DEFAULT_MIXTURE_ROU,
     apivbstf,
@@ -415,10 +415,10 @@ def test_gsm_against_octave_reference(name: str, tag: str):
 SWVAKF_STKF_CASES = {
     "swvakf_def": (_plain(swvakf_run), ("Q", "R", "y", "Y", "u", "U")),
     "swvakf_L2": (_plain(swvakf_run, L=2), ("R", "y", "u", "U")),
-    "stkf_def": (_plain(stkf_yh12_run), ("P_hat", "R_hat")),
+    "stkf_def": (_plain(stkf_run), ("P_hat", "R_hat")),
     "stkf_new": (
         _plain(
-            stkf_yh12_run,
+            stkf_run,
             N=5,
             tao_P=5.0,
             tao_R=5.0,

@@ -38,7 +38,7 @@ from policykf_bench.baselines import (
     ssmkf_2_run,
     st_ghsst_run,
     st_ghvg_run,
-    stkf_yh12_run,
+    stkf_run,
     swrkf_run,
     swvakf_run,
     vbakf_pr_run,
@@ -126,7 +126,7 @@ DEGENERATE = {
     "RSTKF_fixed ν→∞": lambda z, x0: rstkf_fixed_run(M, z, x0, v1=BIG, v2=BIG),
     "VBAKF-PR τ→∞ ρ=1": lambda z, x0: vbakf_pr_run(M, z, x0, tao_P=TAO, tao_R=TAO, rou=1.0),
     "SWVAKF y0,u0→∞ ρ=1": lambda z, x0: swvakf_run(M, z, x0, y0=TAO, u0=TAO, rou=1.0),
-    "STKF@YH12 a,c,τ→∞": lambda z, x0: stkf_yh12_run(
+    "STKF@YH12 a,c,τ→∞": lambda z, x0: stkf_run(
         M, z, x0, tao_P=TAO, tao_R=TAO, a=1e12, b=1.0, c=1e12, d=1.0
     ),
     "mixture_STKF M=1 v,π,u0→∞ ρ=1": lambda z, x0: mixture_stkf_run(
@@ -260,7 +260,7 @@ def test_registry_aliases_and_ivbkf_ukk_diag(clean: TrajBatch):
     assert BASELINES["RSTKF@YH07"] is apivbkf_run
     assert BASELINES["RSTKF_adaptive"] is apivbkf_run
     assert BASELINES["RSTKF_fixed"] is rstkf_fixed_run
-    assert BASELINES["STKF"] is stkf_yh12_run
+    assert BASELINES["STKF"] is stkf_run
     assert BASELINES["VBAKF-PR"] is vbakf_pr_run
     assert BASELINES["SWVAKF"] is swvakf_run
     assert BASELINES["NUV-OIKF"] is nuv_am_run
@@ -445,7 +445,7 @@ def test_gsm_validation_and_behavior(clean: TrajBatch):
         assert np.median(_rmse_pos(res.x, tb_out.x_true)) < kf_out
 
 
-def test_swvakf_and_stkf_yh12_validation_and_behavior(clean: TrajBatch):
+def test_swvakf_and_stkf_validation_and_behavior(clean: TrajBatch):
     """Validate parameters, SWVAKF window boundaries (T=1, T<=L+1, T>L+1), and robustness/adaptation trends."""
     z_small, x0_small = clean.z[:2, :10], clean.x0_hat[:2]
 
@@ -482,11 +482,11 @@ def test_swvakf_and_stkf_yh12_validation_and_behavior(clean: TrajBatch):
     # Parameter validation for STKF@YH12
     for bad_n in (0, -1, 1.5, True, np.inf):
         with pytest.raises(ValueError, match="N"):
-            stkf_yh12_run(M, z_small, x0_small, N=bad_n)
+            stkf_run(M, z_small, x0_small, N=bad_n)
     for pname in ("tao_P", "tao_R", "a", "b", "c", "d"):
         for bad_pos in (0.0, -2.0, np.nan, np.inf, True):
             with pytest.raises(ValueError, match=pname):
-                stkf_yh12_run(M, z_small, x0_small, **{pname: bad_pos})
+                stkf_run(M, z_small, x0_small, **{pname: bad_pos})
 
     # SWVAKF horizon boundary tests: T=1 matches nominal KF bitwise; T<=L+1 and T>L+1 and L=1 stay finite
     kf_1 = kf_run(M, clean.z[:4, :1], clean.x0_hat[:4])
@@ -529,7 +529,7 @@ def test_swvakf_and_stkf_yh12_validation_and_behavior(clean: TrajBatch):
 
     # Heavy measurement outliers: STKF@YH12 beats nominal KF and keeps dof/weights finite and positive
     tb_out = trajsim(M, NoiseSpec("F1", {"p": 0.1, "kappa": 500.0}), T=80, B=16, rng=rng)
-    res_st = stkf_yh12_run(M, tb_out.z, tb_out.x0_hat)
+    res_st = stkf_run(M, tb_out.z, tb_out.x0_hat)
     kf_out = np.median(_rmse_pos(kf_run(M, tb_out.z, tb_out.x0_hat).x, tb_out.x_true))
     assert np.isfinite(res_st.x).all() and np.isfinite(res_st.P).all()
     assert np.median(_rmse_pos(res_st.x, tb_out.x_true)) < kf_out

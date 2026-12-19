@@ -43,7 +43,7 @@ from policykf_bench.baselines import (
     ssmkf_2_run,
     st_ghsst_run,
     st_ghvg_run,
-    stkf_yh12_run,
+    stkf_run,
     swrkf_run,
     swvakf_run,
     vbakf_pr_run,
@@ -201,7 +201,7 @@ POOL54_ALGORITHMS: dict[str, MethodAlignmentSpec] = {
     "STKF": MethodAlignmentSpec(
         key="STKF",
         tier=AlignmentTier.TIGHT,
-        runner=stkf_yh12_run,
+        runner=stkf_run,
         param_adapter=_adapt_identity,
         notes="Gamma-dof adaptive Student-t VB filter (YH12 aprwvivbkf.m).",
     ),

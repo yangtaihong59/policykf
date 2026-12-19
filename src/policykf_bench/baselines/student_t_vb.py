@@ -3,7 +3,7 @@
 Implements two heavy-tailed variational Bayesian Kalman filters from the YH12 benchmark
 family:
 
-1. ``STKF@YH12`` (``aprwvivbkf`` / ``stkf_yh12_run``): adaptive Student-t VB filter with
+1. ``STKF@YH12`` (``aprwvivbkf`` / ``stkf_run``): adaptive Student-t VB filter with
    Gamma-distributed degrees of freedom for both process and measurement noise
    (Huang et al., IEEE/ASME Trans. Mechatronics, 2017; companion baseline in Bai et al.,
    IEEE Trans. Industrial Informatics, 2021). At each step, ``N`` fixed-point iterations
@@ -236,7 +236,7 @@ def aprwvivbkf_update(
     return xkk, Pkk, D_Pk1k, D_R, E_kasai, E_lamda, E_w, E_v
 
 
-def stkf_yh12_run(
+def stkf_run(
     model: TrackModel,
     z: np.ndarray,
     x0_hat: np.ndarray,

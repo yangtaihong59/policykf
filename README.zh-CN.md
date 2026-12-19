@@ -192,7 +192,7 @@ python -m policykf_bench baselines --exp configs/experiments/paper/paper-seeds5.
 - **严格容差一致（`rtol=1e-6, atol=1e-9`）**：全部收缩型 VB 与模型基滤波器均通过静态夹具整轨检验。在全量 15 族池（`54 × 15 × 1,024 = 810` 单元格，3.318 亿轨步）中，全部 765 个 Tier 1/2 单元格有 **763 / 765（99.74%）** 两位小数 ARMSE 与 Octave/C 完全一致、**764 / 765（99.87%）** 发散计数零差异（`Δ = 0`）。在 `15-fam. tuned`（`10 × 15 × 1,024`）中，9 个非 ASTF 算法 **135 / 135** 单元格两位小数与发散数全一致（`armse_rel <= 2.11e-10`），表列 **15 / 15** 全一致；`OOF-A`（24 池）**24 / 24** 两位小数全一致。
 - **未对称化 / 舍入放大型滤波器**：原 MATLAB 公式中 `ASTF@YH10`（`new_stkf`）与 `SWVAKF`（`new_aprivbkf`）未对协方差更新做对称化，在长时域（`T = 200..5000`）上 1-ULP 的 BLAS/LAPACK 舍入差可能被放大并改变个别崩溃时机；`RSTKF_fixed@YH09:new` 与 `SSMKF-S@YH22:new` 在少数重尾轨迹上亦存在 1-ULP 混沌敏感（已通过在 GNU Octave 6.4.0 与 10.3.0 上运行同一份 `.m` 文件产生同量级甚至更大偏离予以证实）。教师强制（teacher-forced）单步检验（`rtol=1e-6, atol=1e-9`）已验证零移植误差。
 - **有意的数值稳健性改进**：
-  1. `mixture_STKF@YH12`（[`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py)）对 12 个过程噪声分量权重采用 `slogdet` 与平移 log-sum-exp（`softmax`），避免超大 `pik >= 50` 时的 `exp(>709.78)` 上溢；在全部论文配置（`pik ∈ {0.18, 5.0, 11.67}`）下 30/30 单元格与 Octave 一致（`max_rel_err2 <= 5.80e-8`、`armse_rel <= 4.03e-14`，发散数 0 差异）。
+  1. `mixture_STKF@YH12`（[`student_t_vb.py`](src/policykf_bench/baselines/student_t_vb.py)）对 12 个过程噪声分量权重采用 `slogdet` 与平移 log-sum-exp（`softmax`），避免超大 `pik >= 50` 时的 `exp(>709.78)` 上溢；在全部论文配置（`pik ∈ {0.18, 5.0, 11.67}`）下 30/30 单元格与 Octave 一致（`max_rel_err2 <= 5.80e-8`、`armse_rel <= 4.03e-14`，发散数 0 差异）。
   2. `YH07` 6 个 GSM 滤波器（[`gsm.py`](src/policykf_bench/baselines/gsm.py)）采用数学等价的有理化求根分支，避免大自由度极限（`w, v -> 1e12`）下的灾难性有效数字抵消，180/180 单元格全部通过 Tier 2（`max_rel_err2 <= 1.07e-9`、`armse_rel <= 3.45e-15`）。
   3. 批处理 LAPACK 求解（`np.linalg.solve` / Cholesky）替代显式 `inv` 与手写 LU（带来 1–2 ULP 舍入顺序差异）。
   4. 非法超参显式抛出 `ValueError`，`NUV-OIKF` / `MCKF` 按轨迹 `NaN` 隔离失败（与 C 参考实现失败掩码 100% 一致）。
@@ -224,8 +224,8 @@ python -m policykf_bench baselines --exp configs/experiments/paper/paper-seeds5.
 | `RSTKF_adaptive@YH09`、`RSTKF_fixed@YH09`（B4）、`RSTKF@YH07` | [`rstkf.py`](src/policykf_bench/baselines/rstkf.py) | Y. Huang et al., robust Student's t Kalman filter, IEEE TAES 2017（ResearchGate publication 312299203） |
 | `SWRKF@YH21`（B5） | [`swrkf.py`](src/policykf_bench/baselines/swrkf.py) | Y. Huang et al., *"A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling"*, IEEE TAES 2022（`doi:10.1109/TAES.2022.3164012`） |
 | `MORKF@YH13`（B6） | [`ssmkf_multi.py`](src/policykf_bench/baselines/ssmkf_multi.py) | Y. Huang et al., *"A novel multiple-outlier-robust Kalman filter"*, FITEE 2020（`doi:10.1631/FITEE.2000642`） |
-| `STKF@YH12`（B7 伴随基线） | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | Y. Huang et al., Gamma 自由度自适应 Student's t VB 滤波器，IEEE/ASME Trans. Mechatronics 2017（B7 伴随基线） |
-| `mixture_STKF@YH12`（B7） | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, 协同定位重尾混合鲁棒卡尔曼滤波器，IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021（`doi:10.1109/TII.2020.3015001`） |
+| `STKF@YH12`（B7 伴随基线） | [`student_t_vb.py`](src/policykf_bench/baselines/student_t_vb.py) | Y. Huang et al., Gamma 自由度自适应 Student's t VB 滤波器，IEEE/ASME Trans. Mechatronics 2017（B7 伴随基线） |
+| `mixture_STKF@YH12`（B7） | [`student_t_vb.py`](src/policykf_bench/baselines/student_t_vb.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, 协同定位重尾混合鲁棒卡尔曼滤波器，IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021（`doi:10.1109/TII.2020.3015001`） |
 | `{sl,st,vg}_{ghsst,ghvg}@YH07`（B8，6 个 GSM 滤波器） | [`gsm.py`](src/policykf_bench/baselines/gsm.py) | Y. Huang et al., 高斯尺度混合（GSM）鲁棒卡尔曼滤波器族，IEEE TSMC: Systems 2021（ResearchGate publication 321841282） |
 | `IVBKF` | [`ivbkf.py`](src/policykf_bench/baselines/ivbkf.py) | Y. Huang et al., *"A New Robust Kalman Filter with Adaptive Estimate of Time-Varying Measurement Bias"* |
 | `VBAKF-PR` | [`vakf.py`](src/policykf_bench/baselines/vakf.py) | Y. Huang et al., 预测误差与量测噪声协方差联合不准确下的逆威沙特变分自适应卡尔曼滤波器，IEEE TAC 2018 |
