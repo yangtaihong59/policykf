@@ -10,7 +10,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-import optuna
 
 from policykf.l96.filters import DEFAULT, ENSEMBLE, track
 from policykf.l96.splits import SPLITS
@@ -56,6 +55,8 @@ def work(args):
 def tune(base, pool, name):
     if not DEFAULT[name]:
         return {}
+    import optuna
+
     study = optuna.create_study(
         sampler=optuna.samplers.TPESampler(
             seed=2026121380 + list(DEFAULT).index(name), n_startup_trials=10
@@ -90,6 +91,8 @@ def pin(queue):
 
 
 def run(base, workers):
+    import optuna
+
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     (base / "trials").mkdir()
     dest = base / "controls"
