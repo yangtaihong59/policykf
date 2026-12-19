@@ -16,6 +16,7 @@ import numpy as np
 from policykf.paths import resource_path
 
 HERE = resource_path(__file__).resolve().parent
+SRC = HERE.parents[1] / "src"
 sys.path.insert(0, str(HERE))
 import temporal_report as R  # noqa: E402
 from native_home_common import read, sha, stats, write  # noqa: E402
@@ -110,9 +111,9 @@ def main():
         sources={
             p: sha(p)
             for p in (
-                str(R.DEV.parents[3] / "python/policykf/bayes_ref/temporal.py"),
-                str(R.DEV.parents[3] / "python/policykf/bayes_ref/kernels_gsm.py"),
-                str(R.DEV.parents[3] / "python/policykf/bayes_ref/api.py"),
+                str(SRC / "policykf_bench/baselines/bayes_ref/temporal.py"),
+                str(SRC / "policykf_bench/baselines/bayes_ref/kernels_gsm.py"),
+                str(SRC / "policykf_bench/baselines/bayes_ref/api.py"),
             )
         },
         frozen_before_oof_results=True,

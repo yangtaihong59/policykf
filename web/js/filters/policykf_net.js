@@ -1,6 +1,6 @@
 /**
  * PolicyKF neural network forward pass and binary weight loader (Float64; mirrors
- * python/policykf/core/net.py and c/src/policykf_net.c).
+ * src/policykf/core/net.py and c/src/policykf_net.c).
  *
  * Architecture: L-layer GRU (with inter-layer pre-LN residuals and pre-head LN when L >= 2),
  * 4 control heads (lam, alpha, db, s), and a 2-layer SiLU calibration head (cal -> log_gamma).

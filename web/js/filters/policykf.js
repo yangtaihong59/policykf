@@ -1,6 +1,6 @@
 /**
  * PolicyKF single-step and full-trajectory filtering (Float64, including the inference-time
- * per-channel influence cap guard; mirrors python/policykf/core/step.py, run.py, and
+ * per-channel influence cap guard; mirrors src/policykf/core/step.py, run.py, and
  * c/src/policykf_learned.c).
  *
  * Per-step flow: (1) predict (2) innovation & 23-D features (3) network forward

@@ -110,7 +110,6 @@ function measureJs(spec) {
 const pyCode = `
 import json, sys, numpy as np
 sys.path.insert(0, ${JSON.stringify(path.join(REPO_ROOT, 'src'))})
-sys.path.insert(0, ${JSON.stringify(path.join(REPO_ROOT, 'python'))})
 sys.path.insert(0, ${JSON.stringify(path.join(REPO_ROOT, 'web', 'tools'))})
 import scenario_ref as S
 cases = json.loads(sys.argv[1])

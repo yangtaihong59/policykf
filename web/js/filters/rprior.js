@@ -1,6 +1,6 @@
 /**
  * R-prior (static hyperparameter label bank x per-label GPB-L, default Kp=5, Kk=5, L=4;
- * mirrors demo/registry.py, demo/hooks.py, and python/policykf_bench/baselines/bayes_ref/kernels.py, prior.py).
+ * mirrors demo/registry.py, demo/hooks.py, and src/policykf_bench/baselines/bayes_ref/kernels.py, prior.py).
  *
  * Implements the exact same mathematical algorithm as the reference (676 static hyperparameter labels x
  * 256 slots x 4 branches, pruning threshold pruneRel = 1e-16), using the following algebraically
