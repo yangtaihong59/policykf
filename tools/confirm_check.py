@@ -116,13 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         added_names: list[str] = []
         for item in args.extra_ckpt:
             ckpt_name, ckpt_path = parse_extra_ckpt(item)
-            if ckpt_name in added_names:
-                raise ValueError(f"Duplicate --extra-ckpt name: {ckpt_name!r}")
-            record = model_record_from_checkpoint(
-                ckpt_path,
-                default_recipe=str(exp.get("recipe") or "push03"),
-                config_dir=root / "configs",
-            )
+            if ckpt_name in models_reg["models"]:
+                raise ValueError(f"--extra-ckpt name {ckpt_name!r} is already in use")
+            record = model_record_from_checkpoint(ckpt_path, config_dir=root / "configs")
             record.pop("path_resolved", None)
             models_reg["models"][ckpt_name] = record
             added_names.append(ckpt_name)

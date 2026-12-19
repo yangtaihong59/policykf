@@ -29,6 +29,7 @@ from policykf.bench.pools import (
     file_sha256,
     get_model,
     get_pool,
+    load_registry,
     model_record_from_checkpoint,
     parse_extra_ckpt,
     record_digests,
@@ -132,14 +133,12 @@ def apply_extra_ckpts(
     if extra_ckpts:
         extra_models = dict(spec.get("extra_models", {}))
         added: list[str] = []
-        default_recipe = str(spec.get("recipe") or "push03")
+        registered = load_registry("models")["models"]
         for item in extra_ckpts:
             ckpt_name, ckpt_path = parse_extra_ckpt(item)
-            if ckpt_name in extra_models:
-                raise ValueError(f"Duplicate --extra-ckpt name: {ckpt_name!r}")
-            extra_models[ckpt_name] = model_record_from_checkpoint(
-                ckpt_path, default_recipe=default_recipe
-            )
+            if ckpt_name in extra_models or ckpt_name in registered:
+                raise ValueError(f"--extra-ckpt name {ckpt_name!r} is already in use")
+            extra_models[ckpt_name] = model_record_from_checkpoint(ckpt_path)
             added.append(ckpt_name)
         spec["extra_models"] = extra_models
         if only_extra:

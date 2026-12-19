@@ -117,6 +117,11 @@ def test_apply_extra_ckpts_and_plan(tmp_path, monkeypatch):
     assert spec_only["name"] == "my-w16-prior15"
     assert Path(spec_only["output"]).name == "my-w16-prior15"
 
+    with pytest.raises(ValueError, match="already in use"):
+        apply_extra_ckpts(base, [f"a={ckpt}", f"a={ckpt}"])
+    with pytest.raises(ValueError, match="already in use"):
+        apply_extra_ckpts(base, [f"W32-L2-resln-push03-2026311101={ckpt}"])
+
     jobs = plan(spec_only)
     assert len(jobs) == 2
     assert {j["identity"]["model"] for j in jobs} == {"my-w16"}
@@ -164,6 +169,9 @@ def test_confirm_check_extra_ckpt_registers_model_and_writes_exp(tmp_path):
     manifest_src.write_text(json.dumps({"B1": {"path": "old", "records": []}}), encoding="utf-8")
 
     ckpt = _make_local_ckpt(tmp_path / "retrain.pt", hidden=32, layers=2, seed=2026311101)
+    common = ["--repo", str(fake_repo), "--bench", "B1", "--manifest", str(manifest_src)]
+    with pytest.raises(ValueError, match="already in use"):
+        mod.main([*common, "--no-baselines", "--extra-ckpt", f"existing-m={ckpt}"])
     rc = mod.main(
         [
             "--repo",

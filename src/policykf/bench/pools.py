@@ -179,40 +179,25 @@ def parse_extra_ckpt(spec: str) -> tuple[str, Path]:
 
 
 def model_record_from_checkpoint(
-    path: str | os.PathLike,
-    *,
-    default_recipe: str = "push03",
-    config_dir: str | Path | None = None,
+    path: str | os.PathLike, config_dir: str | Path | None = None
 ) -> dict[str, Any]:
     """Build a models-registry record directly from a local PolicyKF ``.pt`` checkpoint."""
     from policykf.core.checkpoint import load_checkpoint
 
     actual = check_forbidden(path, config_dir)
-    if not actual.is_file():
-        raise FileNotFoundError(f"Checkpoint file not found: {actual}")
-    sha = file_sha256(actual)
     net, payload = load_checkpoint(actual, map_location="cpu")
-    cfg = payload.get("config") or {}
-    rec_cfg = cfg.get("recipe")
-    recipe = (
-        str(rec_cfg["name"])
-        if isinstance(rec_cfg, dict) and rec_cfg.get("name")
-        else (str(rec_cfg) if isinstance(rec_cfg, str) and rec_cfg else default_recipe)
-    )
-    seed = cfg.get("seed", payload.get("seed", 0))
-    record: dict[str, Any] = {
+    cfg = payload["config"]
+    return {
         "path": str(actual),
         "path_resolved": str(actual),
-        "sha256": sha,
-        "width": int(net.hidden),
-        "layers": int(net.layers),
-        "seed": int(seed) if isinstance(seed, (int, float)) else seed,
-        "recipe": recipe,
+        "sha256": file_sha256(actual),
+        "width": net.hidden,
+        "layers": net.layers,
+        "seed": cfg["seed"],
+        "recipe": cfg["recipe"]["name"],
+        "updates": payload["updates"],
         "status": "local",
     }
-    if payload.get("updates") is not None:
-        record["updates"] = int(payload["updates"])
-    return record
 
 
 def get_model(name: str, config_dir: str | Path | None = None) -> dict[str, Any]:
