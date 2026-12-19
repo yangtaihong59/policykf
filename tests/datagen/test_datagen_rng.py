@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from policykf.datagen.matlab_v5 import V5Normal, V5Uniform
-from policykf.datagen.octave_rng import OctaveRandom
+from policykf_bench.datagen.matlab_v5 import V5Normal, V5Uniform
+from policykf_bench.datagen.octave_rng import OctaveRandom
 
 
 def test_matlab_v5_uniform_state0():

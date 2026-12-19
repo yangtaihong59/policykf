@@ -2,7 +2,7 @@
  * policykf_rstkf.c -- RSTKF single step (apivbkf_1.m)
  *
  * Line-by-line match to apivbkf_1.m (original statements quoted in comments) and apivbkf_1_update
- * in policykf/baselines/stkf.py. Matches Python port: gamma2 = tr(R^-1 * D2) (original trace(Dk2*inv(R)),
+ * in policykf_bench/baselines/stkf.py. Matches Python port: gamma2 = tr(R^-1 * D2) (original trace(Dk2*inv(R)),
  * identical trace), and Kk computed via mrdivide.
  */
 #include "policykf_rstkf.h"

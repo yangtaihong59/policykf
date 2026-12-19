@@ -2,7 +2,7 @@
 """High-precision Bayesian reference: development pool (search256) budget ladder, RBPF cross-check, and audit.
 
 Reads only the development pool; selection1000 and confirmation pools are unreachable here.
-Filter inputs are loaded via policykf.baselines.bayes_ref.inputs.load_filter_input; truth is
+Filter inputs are loaded via policykf_bench.baselines.bayes_ref.inputs.load_filter_input; truth is
 loaded only after filtering to compute fixed-protocol metrics via native_home_common.
 
 Usage:
@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from native_home_common import ROOT, read, save, sha, stats, terms, write
 
-from policykf.baselines.bayes_ref import api, homes, inputs, skew
+from policykf_bench.baselines.bayes_ref import api, homes, inputs, skew
 
 OUT = resource_path(ROOT / "outputs/evaluations/bayes_reference_20260929/dev")
 ALLOWED_CPUS = set(os.sched_getaffinity(0))
@@ -53,7 +53,7 @@ STRUCT = ["YH12", "YH13"]
 ALL = IID + STRUCT + ["YH07"]
 SKEW_K = [1, 2, 4, 8, 16]
 SOURCES = [
-    ROOT / "src/policykf/baselines/bayes_ref" / n
+    ROOT / "src/policykf_bench/baselines/bayes_ref" / n
     for n in ("__init__.py", "inputs.py", "homes.py", "prior.py", "skew.py", "kernels.py", "api.py")
 ] + [resource_path(__file__).resolve(), HERE.parent / "pools/native_home_common.py"]
 
@@ -399,7 +399,7 @@ def cmd_audit(out: Path) -> None:
     (2) YH17/YH20 oracle is exact KF;
     (3) YH07 empirical measurement-noise moments (uses dev-pool truth strictly to verify
         the data-generation spec; never fed into any reference)."""
-    from policykf.baselines.bayes_ref.api import _run_table, _single
+    from policykf_bench.baselines.bayes_ref.api import _run_table, _single
 
     res = {}
     for h in ["YH07", "YH09", "YH12", "YH17", "YH20"]:

@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from policykf.bench import pools as bench_pools
-from policykf.bench.rollout import apply_extra_ckpts, load_experiment, plan
 from policykf.core.checkpoint import CHECKPOINT_SCHEMA, save_checkpoint, state_dict_sha256
 from policykf.core.net import PolicyKFNet
+from policykf_bench import pools as bench_pools
+from policykf_bench.rollout import apply_extra_ckpts, load_experiment, plan
 
 
 def _make_local_ckpt(
@@ -94,7 +94,7 @@ def test_apply_extra_ckpts_and_plan(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "policykf.bench.rollout.get_pool",
+        "policykf_bench.rollout.get_pool",
         lambda cell: {
             "kind": "prior",
             "cell": cell,
@@ -133,7 +133,7 @@ def test_confirm_check_extra_ckpt_registers_model_and_writes_exp(tmp_path):
     mod = _load_confirm_check_module()
     fake_repo = tmp_path / "worktree"
     (fake_repo / "configs/experiments/paper").mkdir(parents=True)
-    (fake_repo / "src/policykf/datagen/seeds/B1").mkdir(parents=True)
+    (fake_repo / "src/policykf_bench/datagen/seeds/B1").mkdir(parents=True)
 
     # Minimal pools.yaml, models.yaml and paper-seeds5.yaml in scratch repo
     (fake_repo / "configs/pools.yaml").write_text(
@@ -162,7 +162,7 @@ def test_confirm_check_extra_ckpt_registers_model_and_writes_exp(tmp_path):
         ),
         encoding="utf-8",
     )
-    (fake_repo / "src/policykf/datagen/seeds/B1/sha256-confirm-python.txt").write_text(
+    (fake_repo / "src/policykf_bench/datagen/seeds/B1/sha256-confirm-python.txt").write_text(
         f"{'a' * 64}  selection-P_KL-0001.npz\n", encoding="utf-8"
     )
     manifest_src = tmp_path / "pools.manifest.json"

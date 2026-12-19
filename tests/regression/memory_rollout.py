@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from policykf.bench.metrics import fixed_errors, position_metrics, recovery_metrics
-from policykf.bench.rollout import calculate_shard
-from policykf.bench.storage import array_digest, write_shard
+from policykf_bench.metrics import fixed_errors, position_metrics, recovery_metrics
+from policykf_bench.rollout import calculate_shard
+from policykf_bench.storage import array_digest, write_shard
 
 from .digest_manifest import load_manifest, shard_key
 

@@ -2,7 +2,7 @@
 
 ## Release Assets vs. Locally Generated Data Pools
 
-Trained checkpoints, stored reference results, and the full per-file pool SHA-256 manifest (`pools.manifest.json`, ~39 MB) are distributed as GitHub Release `.tar.zst` archives indexed in [`tools/release-assets.json`](../tools/release-assets.json). Data pools themselves are **not** bundled as release archives; they are generated locally with `python -m policykf datagen` and `python -m policykf pools` using only NumPy and SciPy (see [datagen.md](datagen.md)).
+Trained checkpoints, stored reference results, and the full per-file pool SHA-256 manifest (`pools.manifest.json`, ~39 MB) are distributed as GitHub Release `.tar.zst` archives indexed in [`tools/release-assets.json`](../tools/release-assets.json). Data pools themselves are **not** bundled as release archives; they are generated locally with `python -m policykf_bench datagen` and `python -m policykf_bench pools` using only NumPy and SciPy (see [datagen.md](datagen.md)).
 
 ### Fetching Release Assets
 
@@ -29,14 +29,14 @@ export POLICYKF_ASSETS=/path/to/policykf-assets
 
 ```bash
 export POLICYKF_ASSETS=/path/to/policykf-assets
-python -m policykf pools --kind all   --out "$POLICYKF_ASSETS" --check
-python -m policykf pools --kind bench --out "$POLICYKF_ASSETS" --check
-python -m policykf datagen --bench B5 --split confirm --check
+python -m policykf_bench pools --kind all   --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench pools --kind bench --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench datagen --bench B5 --split confirm --check
 ```
 
 Pool kinds: `bench` (B1–B8 development, confirmation, tuning, and reserve pools), `prior` (15 training-prior families, sealed paper pool with seed `2026121601`), `long`, `perturb` (push pools `P0`–`P2`), `temporal`, `oofa` (out-of-family A, dev), `l96c`, and `l96d` (40-D Lorenz-96).
 
-> **15-family baseline results (`result-prior54-*`) and local pure-Python recomputation:** Per-trajectory squared position errors (`err2_pos` and all-step `finite`) for all 54 baseline configurations on the 15-family sealed pool (seed `2026121601`, computed with the original authors' MATLAB code under GNU Octave 10.3.0 and our C99 reference library) remain packaged by family as 15 archives (`result-prior54-F1.tar.zst` through `result-prior54-F14.tar.zst` and `result-prior54-F10m.tar.zst`) across `vol05` (`F1`–`F8`) and `vol06` (`F9`–`F14`, `F10m`), fetched automatically with `--groups results` (or `--groups prior54`), indexed in [`tools/release-assets.json`](../tools/release-assets.json) and registered under `prior54/<family>/<config>` in [`configs/baselines.yaml`](../configs/baselines.yaml) and [`configs/manifests/baselines.manifest.json`](../configs/manifests/baselines.manifest.json). Alternatively, any baseline suite (`bench`, `bench54`, `prior54`, `temporal`, `oofa`, `all`) can be recomputed locally in pure Python from generated pools using [`configs/pool54.yaml`](../configs/pool54.yaml) and `python -m policykf baselines` (see [reproduce.md](reproduce.md)).
+> **15-family baseline results (`result-prior54-*`) and local pure-Python recomputation:** Per-trajectory squared position errors (`err2_pos` and all-step `finite`) for all 54 baseline configurations on the 15-family sealed pool (seed `2026121601`, computed with the original authors' MATLAB code under GNU Octave 10.3.0 and our C99 reference library) remain packaged by family as 15 archives (`result-prior54-F1.tar.zst` through `result-prior54-F14.tar.zst` and `result-prior54-F10m.tar.zst`) across `vol05` (`F1`–`F8`) and `vol06` (`F9`–`F14`, `F10m`), fetched automatically with `--groups results` (or `--groups prior54`), indexed in [`tools/release-assets.json`](../tools/release-assets.json) and registered under `prior54/<family>/<config>` in [`configs/baselines.yaml`](../configs/baselines.yaml) and [`configs/manifests/baselines.manifest.json`](../configs/manifests/baselines.manifest.json). Alternatively, any baseline suite (`bench`, `bench54`, `prior54`, `temporal`, `oofa`, `all`) can be recomputed locally in pure Python from generated pools using [`configs/pool54.yaml`](../configs/pool54.yaml) and `python -m policykf_bench baselines` (see [reproduce.md](reproduce.md)).
 
 ## Environment Variables
 
@@ -49,7 +49,7 @@ Repository path resolution is implemented in [`src/policykf/paths.py`](../src/po
 | `POLICYKF_BASELINES_DIR` | Optional directory for locally computed pure-Python baseline `.npz` files (overrides `$POLICYKF_DATA/baselines` and `<repo>/outputs/baselines`) |
 | `POLICYKF_BASELINE_SOURCE` | Baseline lookup policy: `auto` (default, prefer verified local `.npz` and fall back to Release assets), `local` (local `.npz` only, fail if missing), or `release` (Release assets only) |
 | `POLICYKF_REPO` | Optional override for repository root (automatically detected by walking upwards for `pyproject.toml` when unset) |
-| `POLICYKF_OUTPUT_ROOT` | Optional output root for `python -m policykf eval` and `tune` (overrides `$POLICYKF_DATA/experiments` and the default `<repo>/outputs/experiments`) |
+| `POLICYKF_OUTPUT_ROOT` | Optional output root for `python -m policykf_bench eval` and `tune` (overrides `$POLICYKF_DATA/experiments` and the default `<repo>/outputs/experiments`) |
 
 CLI flags `--baselines-dir` and `--baseline-source` (and experiment YAML `compare.baselines_dir` / `compare.baseline_source`) override `POLICYKF_BASELINES_DIR` and `POLICYKF_BASELINE_SOURCE`. Firmware-specific environment variables are documented in [`firmware/README.md`](../firmware/README.md).
 

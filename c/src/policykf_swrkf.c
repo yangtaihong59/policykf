@@ -2,7 +2,7 @@
  * policykf_swrkf.c -- SWRKF single step
  *
  * Line-by-line match to swrkf.m (original statements quoted in comments) and swrkf / swrkf_shift /
- * swrkf_iterate (win=None path) plus measurement window handling in policykf/baselines/swrkf.py.
+ * swrkf_iterate (win=None path) plus measurement window handling in policykf_bench/baselines/swrkf.py.
  * Matches Python port: beta_j = 0.5*(omega + tr(F_{Q,j}*Q^-1)) and b_j = 0.5*(nu + tr(F_{R,j}*R^-1))
  * via mrdivide; F_{R,j} uses xkN prior to overwriting in the backward pass; convergence check requires i >= 2.
  */

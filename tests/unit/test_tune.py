@@ -12,12 +12,12 @@ import optuna
 import pytest
 import yaml
 
-from policykf.bench.pools import CONFIGS, file_sha256
-from policykf.bench.stats import paired_bootstrap
 from policykf.datagen.model import trackset
-from policykf.tune import run, sampler_seed, select, stopped, valid, warm_starts
-from policykf.tune.cli import main, plan
-from policykf.tune.evaluators import evaluate
+from policykf_bench.pools import CONFIGS, file_sha256
+from policykf_bench.stats import paired_bootstrap
+from policykf_bench.tune import run, sampler_seed, select, stopped, valid, warm_starts
+from policykf_bench.tune.cli import main, plan
+from policykf_bench.tune.evaluators import evaluate
 from tests import _assets as P
 
 
@@ -96,7 +96,7 @@ def test_asha_promotion_and_pruning():
 
 
 def test_cost_benchmark_full_population_and_resume(tiny, tmp_path):
-    from policykf.tune.benchmark import benchmark
+    from policykf_bench.tune.benchmark import benchmark
 
     spec, space, method, cell = tiny
     space = dict(space, method=method)
@@ -122,7 +122,7 @@ def test_cost_benchmark_full_population_and_resume(tiny, tmp_path):
 
 
 def test_independent_tune_pool_uses_native_layout(tiny):
-    from policykf.tune.evaluators import _batch
+    from policykf_bench.tune.evaluators import _batch
 
     _, _, method, native = tiny
     tuning = dict(native, kind="tune", format="native")
@@ -137,7 +137,7 @@ def test_independent_tune_pool_uses_native_layout(tiny):
 
 
 def test_cost_benchmark_restart_references_verified_batches(tiny, tmp_path):
-    from policykf.tune.benchmark import benchmark
+    from policykf_bench.tune.benchmark import benchmark
 
     spec, space, method, cell = tiny
     spec = dict(
@@ -188,8 +188,8 @@ def test_cost_benchmark_restart_references_verified_batches(tiny, tmp_path):
 
 
 def test_modelbased_contract_actual_updates_initial_covariance_and_failure(tiny, monkeypatch):
-    from policykf.tune import modelbased
-    from policykf.tune.evaluators import _batch
+    from policykf_bench.tune import modelbased
+    from policykf_bench.tune.evaluators import _batch
 
     _, _, _, cell = tiny
     batch = _batch(cell, [0, 1])
@@ -233,7 +233,7 @@ def test_full_speed_uses_python_baseline_for_modelbased(tiny):
 
 
 def test_bootstrap_independent_pools_do_not_pair_ids():
-    from policykf.bench.stats import independent_bootstrap
+    from policykf_bench.stats import independent_bootstrap
 
     a = np.arange(1.0, 9.0).reshape(4, 2)
     left, right = independent_bootstrap([a], [a], seed_parts=(17,))
@@ -281,7 +281,7 @@ def test_tie_break_and_mse(tiny):
 
 
 def test_determinism_resume_and_spawn(tiny, tmp_path, monkeypatch):
-    import policykf.tune as tune
+    import policykf_bench.tune as tune
 
     spec, space, method, cell = tiny
     direct = tmp_path / "direct"
@@ -357,11 +357,11 @@ def test_missing_input_and_forbidden_fail(tiny):
 
 
 def test_real_policykf_arm(tmp_path, monkeypatch):
-    from policykf.bench.metrics import fixed_errors
-    from policykf.bench.model_adapter import load_checkpoint
-    from policykf.bench.model_adapter import run as infer
-    from policykf.bench.pools import get_model
-    from policykf.tune.evaluators import _batch, pool_cell
+    from policykf_bench.metrics import fixed_errors
+    from policykf_bench.model_adapter import load_checkpoint
+    from policykf_bench.model_adapter import run as infer
+    from policykf_bench.pools import get_model
+    from policykf_bench.tune.evaluators import _batch, pool_cell
 
     space = yaml.safe_load((CONFIGS / "experiments/tuning/spaces.yaml").read_text())["PolicyKF-c"]
     P.checkpoint(space["method"]["model"])
@@ -381,6 +381,6 @@ def test_real_policykf_arm(tmp_path, monkeypatch):
     provenance = json.loads((out / "provenance.json").read_text())
     model = get_model(space["method"]["model"])
     assert provenance["method"]["checkpoint"]["sha256"] == model["sha256"]
-    monkeypatch.setattr("policykf.tune.get_model", lambda _: dict(model, sha256="1" * 64))
+    monkeypatch.setattr("policykf_bench.tune.get_model", lambda _: dict(model, sha256="1" * 64))
     with pytest.raises(ValueError, match="changed"):
         run(spec, space, space["method"], cell, cell, out)

@@ -1,6 +1,6 @@
 /**
  * SSMKF-S (Huang et al.: SSM separated iteration, author default parameters; mirrors
- * c/src/policykf_ssmkf.c and policykf/baselines/ssmkf.py new_ssmkf_1_run).
+ * c/src/policykf_ssmkf.c and policykf_bench/baselines/ssmkf.py new_ssmkf_1_run).
  */
 
 import { indexFaults, normalizeZ } from '../model.js';

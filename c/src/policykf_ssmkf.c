@@ -2,7 +2,7 @@
  * policykf_ssmkf.c -- SSMKF-S single step (new_ssmkf_1.m)
  *
  * Line-by-line match to new_ssmkf_1.m (original statements quoted in comments) and new_ssmkf_1_update
- * in policykf/baselines/ssmkf.py. Matches Python port: gamma2 = tr(R^-1 * D2) and
+ * in policykf_bench/baselines/ssmkf.py. Matches Python port: gamma2 = tr(R^-1 * D2) and
  * gamma1 = tr(P-^-1 * D1) (original trace(D*inv(.)), identical trace).
  */
 #include "policykf_ssmkf.h"

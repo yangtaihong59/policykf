@@ -1,7 +1,7 @@
 /*
  * policykf_kf.c -- Two-phase kf.m equations and nominal KF
  *
- * Reference: kf() in policykf/baselines/kf.py; operation order (including matrix multiply
+ * Reference: kf() in policykf_bench/baselines/kf.py; operation order (including matrix multiply
  * associativity) matches the Python port: F @ Pkk @ F.T as (F*P)*F^T, Kk @ H @ Pk1k as (K*H)*P-.
  */
 #include "policykf_kf.h"

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.baselines.learned import adaptive_kalmannet, kalmannet
+from policykf_bench.baselines.learned import adaptive_kalmannet, kalmannet
 from tests import _assets as P
 
 

@@ -9,8 +9,8 @@ import pytest
 import torch
 
 from policykf.core.checkpoint import load_checkpoint
-from policykf.train.pool import load_pool, train_pool
-from policykf.train.pool_group import train_group
+from policykf_bench.finetune.group import train_group
+from policykf_bench.finetune.pool import load_pool, train_pool
 from tests.unit import test_train_pool as pool_fixtures
 
 
@@ -22,8 +22,8 @@ def group_case(tmp_path):
 def prepare(pool_case, monkeypatch):
     root, recipe, _ = pool_case
     model, data, cell = load_pool("tiny", root)
-    import policykf.train.pool as single
-    import policykf.train.pool_group as group
+    import policykf_bench.finetune.group as group
+    import policykf_bench.finetune.pool as single
 
     monkeypatch.setattr(single, "load_pool", lambda name: (model, data, cell))
     monkeypatch.setattr(group, "load_pool", lambda name: (model, data, cell))
@@ -37,7 +37,7 @@ def prepare(pool_case, monkeypatch):
 
 
 def test_grouped_training_matches_each_curve_checkpoint_and_update_budget(group_case, monkeypatch):
-    from policykf.train.pool import verify_stop
+    from policykf_bench.finetune.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     train_group(rows, root / "group")
@@ -63,11 +63,11 @@ def test_grouped_training_matches_each_curve_checkpoint_and_update_budget(group_
 
 
 def test_epoch_checkpoint_resumes_exactly_with_independent_stopping(group_case, monkeypatch):
-    from policykf.train.pool import verify_stop
+    from policykf_bench.finetune.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     train_group(rows, root / "reference")
-    import policykf.train.pool_group as group
+    import policykf_bench.finetune.group as group
 
     original = group.group_errors
     calls = []
@@ -100,8 +100,8 @@ def test_epoch_checkpoint_resumes_exactly_with_independent_stopping(group_case, 
 def test_one_candidates_holdout_stop_does_not_advance_its_optimizer(group_case, monkeypatch):
     import numpy as np
 
-    import policykf.train.pool_group as group
-    from policykf.train.pool import verify_stop
+    import policykf_bench.finetune.group as group
+    from policykf_bench.finetune.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     for c in rows:

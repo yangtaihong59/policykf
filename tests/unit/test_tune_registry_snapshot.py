@@ -9,7 +9,7 @@ import pytest
 import yaml
 from scripts.pools.freeze_pool_registry import freeze
 
-from policykf.bench.pools import check_forbidden, get_pool, verify_file
+from policykf_bench.pools import check_forbidden, get_pool, verify_file
 
 
 def test_snapshot_survives_incomplete_registry_publication(tmp_path, monkeypatch):
@@ -39,7 +39,7 @@ def test_snapshot_survives_incomplete_registry_publication(tmp_path, monkeypatch
         get_pool("stable", live)
     assert get_pool("stable", frozen) == original
     # Default guard entry also uses the frozen snapshot without bypassing verification.
-    monkeypatch.setattr("policykf.bench.pools.CONFIGS", frozen)
+    monkeypatch.setattr("policykf_bench.pools.CONFIGS", frozen)
     assert verify_file(data, record["sha256"]) == data
     with pytest.raises(ValueError, match="SHA-256"):
         verify_file(data, "0" * 64)

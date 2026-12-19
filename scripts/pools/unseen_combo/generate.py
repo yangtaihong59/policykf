@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 from preview import FORMAL
 
-from policykf.baselines.bayes_ref import oof
 from policykf.datagen.noise import NoiseSpec, noisegen
+from policykf_bench.baselines.bayes_ref import oof
 
 CONDITIONS = {
     "U1_seq_t_corr_turn": {"parts": ("O1a_t_meas_nu3", "O2a_corr07", "O3a_turn_mild")},

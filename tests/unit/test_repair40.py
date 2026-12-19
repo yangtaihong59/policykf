@@ -4,10 +4,10 @@ import pytest
 import torch
 
 from policykf.core.net import net_from_config
-from policykf.datagen.lorenz import training
-from policykf.l96.diagnose import Actions
-from policykf.l96.model import CAP, D, chunk, initial, loss_terms, model, prepare, run_window
-from policykf.l96.repair import improves, key, passes, period
+from policykf_bench.l96.diagnose import Actions
+from policykf_bench.l96.lorenz import training
+from policykf_bench.l96.model import CAP, D, chunk, initial, loss_terms, model, prepare, run_window
+from policykf_bench.l96.repair import improves, key, passes, period
 
 
 def sample():
@@ -114,8 +114,8 @@ def test_leaky_selection():
 
 
 def test_paired_filter_initialization():
-    from policykf.l96.filters import track
-    from policykf.l96.policy import predict
+    from policykf_bench.l96.filters import track
+    from policykf_bench.l96.policy import predict
 
     data, d = sample()
     data["x0"].fill_(0.3)

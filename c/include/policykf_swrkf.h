@@ -1,7 +1,7 @@
 /*
  * policykf_swrkf.h -- Sliding-window variational Student-t robust KF (SWRKF, swrkf.m)
  *
- * Reference: policykf/baselines/swrkf.py (swrkf, swrkf_shift, win=None path of swrkf_iterate),
+ * Reference: policykf_bench/baselines/swrkf.py (swrkf, swrkf_shift, win=None path of swrkf_iterate),
  * originally swrkf.m (Y. Huang et al., "A Sliding Window Variational Outlier-Robust Kalman Filter
  * based on Student's t Noise Modelling").
  * Each step runs up to N iterations over a window of length M = min(t, L): forward M-step KF ->

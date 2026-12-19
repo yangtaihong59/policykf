@@ -61,7 +61,7 @@ def lib_methods() -> list[dict]:
 
 
 def cmd_gen() -> None:
-    from policykf.baselines.bayes_ref import oof
+    from policykf_bench.baselines.bayes_ref import oof
 
     if shutil.disk_usage(OUT).free / 2**30 < 10:
         raise SystemExit("Insufficient disk space")
@@ -130,7 +130,7 @@ def py_job(item: dict) -> dict:
 
 
 def _py_job_locked(item: dict, dest) -> dict:
-    from policykf.baselines.bayes_ref import api, inputs, oof
+    from policykf_bench.baselines.bayes_ref import api, inputs, oof
 
     pool, cell, cfg, k, ch = item["pool"], item["cell"], item["cfg"], item["chunk"], item["size"]
     rec = _manifest(pool)[cell]

@@ -1,7 +1,7 @@
 /*
  * policykf_aorkf.h -- Adaptive outlier-robust KF based on statistical similarity (AORKF)
  *
- * Reference: policykf/baselines/aorkf.py (aorkf_update, fun_ap), originally aorkf.m / fun_ap.m
+ * Reference: policykf_bench/baselines/aorkf.py (aorkf_update, fun_ap), originally aorkf.m / fun_ap.m
  * (M. Bai, Y. Huang, Y. Zhang, J. Chambers, IEEE TAC; demo code by Mingming Bai).
  * Author defaults (main.m): sigma=5, v=5, tau_P=tau_R=2, N=50, epsilon=1e-8, flag=3.
  */

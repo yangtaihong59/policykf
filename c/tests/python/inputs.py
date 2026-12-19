@@ -21,8 +21,8 @@ from pathlib import Path
 
 import numpy as np
 
-from policykf.baselines.bayes_ref.inputs import load_filter_input, load_truth
 from policykf.paths import resource_path
+from policykf_bench.baselines.bayes_ref.inputs import load_filter_input, load_truth
 
 OUT = Path(os.environ.get("POLICYKF_DATA", "$POLICYKF_DATA")) / "outputs"
 SEL_MANIFEST = OUT / "evaluations/bayes_reference_20260929/selection/inputs-manifest.json"

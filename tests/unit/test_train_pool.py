@@ -21,8 +21,14 @@ from policykf.core.checkpoint import (
 from policykf.core.net import PolicyKFNet
 from policykf.core.run import RunConfig, run
 from policykf.datagen.model import trackset
-from policykf.train.pool import effective_weights, initialize, load_pool, split_indices, train_pool
 from policykf.train.recipe import load_recipe
+from policykf_bench.finetune.pool import (
+    effective_weights,
+    initialize,
+    load_pool,
+    split_indices,
+    train_pool,
+)
 
 RECIPE = Path(__file__).resolve().parents[2] / "configs/recipes/finetune-pool.yaml"
 
@@ -145,7 +151,7 @@ def test_microbatch_preserves_full_batch_loss_and_gradient(pool_case):
 def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, monkeypatch):
     root, recipe, parent = pool_case
     model, data, cell = load_pool("tiny", root)
-    import policykf.train.pool as pool
+    import policykf_bench.finetune.pool as pool
 
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     warm, _ = initialize(recipe)
@@ -170,8 +176,8 @@ def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, mon
 def test_holdout_stop_saves_best_and_replays(pool_case, monkeypatch):
     root, recipe, _ = pool_case
     model, data, cell = load_pool("tiny", root)
-    import policykf.train.pool as pool
-    from policykf.train.pool import verify_stop
+    import policykf_bench.finetune.pool as pool
+    from policykf_bench.finetune.pool import verify_stop
 
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     # epoch 0=3m, epoch 1=2m, epoch 2=4m; final value saves the best holdout error.
@@ -224,7 +230,7 @@ def test_pool_recipe_contract_and_init_mismatch(pool_case):
 def test_pool_missing_labels_disable_supervision(pool_case, monkeypatch):
     root, recipe, _ = pool_case
     model, data, cell = load_pool("tiny", root)
-    import policykf.train.pool as pool
+    import policykf_bench.finetune.pool as pool
 
     data = {k: v for k, v in data.items() if k in ("z", "x_true", "x0_hat")}
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))

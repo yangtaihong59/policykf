@@ -33,10 +33,10 @@ from tests.matlab_compare.alignment import (
     resolve_algorithm_key,
 )
 
-from policykf.baselines import BaselineResult
 from policykf.datagen.model import trackset
 from policykf.datagen.noise import NoiseSpec
 from policykf.datagen.sim import trajsim
+from policykf_bench.baselines import BaselineResult
 
 FAMILIES_15 = tuple([f"F{i}" for i in range(1, 15)] + ["F10m"])
 

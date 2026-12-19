@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy import integrate
 
-from policykf.baselines.bayes_ref import prior
+from policykf_bench.baselines.bayes_ref import prior
 
 ROOT = Path(__file__).resolve().parents[2]
 

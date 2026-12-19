@@ -30,7 +30,7 @@ python -m http.server -d web 8000
 
 - **Unchanged analytic KF/EKF with bounded actions**: A small GRU policy outputs bounded controls (`λ`, `α >= 1`, `b`, `s`, `γ`) over an unchanged analytic KF/EKF ([`src/policykf/core/step.py`](src/policykf/core/step.py)), matching the nominal filter bitwise at zero initialization with an optional inference-time influence guard ([`docs/influence-guard.md`](docs/influence-guard.md)).
 - **Single parameter set across 15 training noise families**: Supervised, amortized training ([`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)) covers 15 noise families (`F1`–`F14`, `F10m`), evaluated across eight published benchmarks (`B1`–`B8`), out-of-family (`OOF-A`), and temporal pools.
-- **Nonlinear and high-dimensional extensions**: Embeds the same policy framework into an EKF for 7-D coordinated-turn radar tracking ([`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)) and 40-D Lorenz-96 assimilation ([`src/policykf/l96/`](src/policykf/l96/)).
+- **Nonlinear and high-dimensional extensions**: Embeds the same policy framework into an EKF for 7-D coordinated-turn radar tracking ([`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)) and 40-D Lorenz-96 assimilation ([`src/policykf_bench/l96/`](src/policykf_bench/l96/)).
 - **Fixed per-step compute from PC to microcontrollers**: At design precision (FP32 network, FP64 recursion), `W16-L2` / `W32-L2` / `W64-L2` run in **3.95 / 8.77 / 23.91 µs/step** on Threadripper 7970X (C99 `gcc -O2`, single-threaded; [`c/`](c/)), **108 / 195 / 553 µs/step** on STM32H743 (480 MHz, Cortex-M7), and **650 / 1,289 / 3,615 µs/step** on STM32F411 (100 MHz, Cortex-M4F, all-FP32; [`firmware/`](firmware/)).
 - **Pure-Python data generators & companion materials**: Reproduces B1–B8 and 15-family pools locally with NumPy and SciPy ([`docs/datagen.md`](docs/datagen.md)), alongside aligned classical/VB/Bayesian/learned baselines and the companion [extended results PDF](docs/paper/extended_results.pdf).
 
@@ -86,10 +86,10 @@ python -m policykf train \
 
 # 3. Evaluation, statistics, and reporting (requires $POLICYKF_ASSETS populated via fetch_assets + pools;
 #    pass --extra-ckpt NAME=PATH --only-extra-ckpts to evaluate your own checkpoint directly)
-python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml --dry-run
-python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml
-python -m policykf stats  --exp configs/experiments/paper/demo-lamcap.yaml
-python -m policykf report --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml --dry-run
+python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench stats  --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench report --exp configs/experiments/paper/demo-lamcap.yaml
 ```
 
 Minimal Python inference API (see [`docs/architecture.md`](docs/architecture.md)):
@@ -121,9 +121,9 @@ python tools/fetch_assets.py --list
 python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
 
 # Generate all data pools locally and verify against manifests (whole-file SHA-256, falling back to per-array content checks when CPU round-off changes the archive hash)
-python -m policykf pools --kind all   --out "$POLICYKF_ASSETS" --check
-python -m policykf pools --kind bench --out "$POLICYKF_ASSETS" --check
-python -m policykf datagen --bench B5 --split confirm --check
+python -m policykf_bench pools --kind all   --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench pools --kind bench --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench datagen --bench B5 --split confirm --check
 ```
 
 ## Tests
@@ -131,7 +131,7 @@ python -m policykf datagen --bench B5 --split confirm --check
 Run all suites from the repository root:
 
 ```bash
-pip install -e ".[dev,tune,bayes]"
+pip install -e ".[bench,dev]"
 
 # Full test suite including CUDA tests (skips CUDA automatically on CPU-only hosts, plus Octave/missing assets)
 pytest -q
@@ -157,7 +157,7 @@ See [`docs/reproduce.md`](docs/reproduce.md) for the complete section-by-section
 
 The baseline numbers reported in the paper were computed using the **original authors' MATLAB code under GNU Octave (10.3.0)** for classical and variational-Bayesian (VB) filters, together with our **C99 reference library** for `NUV-OIKF` and `MCKF`. Those precomputed reference results remain distributed in the GitHub Release assets (`--groups results`).
 
-In addition, this repository provides **independent, aligned pure-Python (vectorized NumPy/FP64) implementations** of all 26 algorithm keys covering all 54 frozen baseline configurations in [`configs/pool54.yaml`](configs/pool54.yaml), alongside in-repo Bayesian references (`GPB1`/`GPB2`/`R-prior`/`R-gen`), learned baselines, and nonlinear baselines. Combined with `python -m policykf pools` / `datagen`, all data pools and baseline results can be generated from scratch without MATLAB, Octave, or external C shared libraries.
+In addition, this repository provides **independent, aligned pure-Python (vectorized NumPy/FP64) implementations** of all 26 algorithm keys covering all 54 frozen baseline configurations in [`configs/pool54.yaml`](configs/pool54.yaml), alongside in-repo Bayesian references (`GPB1`/`GPB2`/`R-prior`/`R-gen`), learned baselines, and nonlinear baselines. Combined with `python -m policykf_bench pools` / `datagen`, all data pools and baseline results can be generated from scratch without MATLAB, Octave, or external C shared libraries.
 
 ### Computing Baselines from Scratch (`policykf baselines`)
 
@@ -166,20 +166,20 @@ Three presets (`--profile`) separate fast checks from expensive exact-Bayesian b
 ```bash
 # 1. quick (~1 core-h; ~5-10 min on 8 cores; measured 38.3 s on 24 cores for B1/B2 + 15-family 54 configs)
 #    Deterministic n=64 prefix per pool; classic/VB/model-based + GPB1 (skips R-gen/R-prior & bench54)
-python -m policykf baselines --suite bench prior54 --profile quick --workers 16
+python -m policykf_bench baselines --suite bench prior54 --profile quick --workers 16
 
 # 2. paper-core (default; ~25 core-h; ~45-60 min on 32 cores / ~3 h on 8 cores)
 #    Full pools (B1-B8 n=1000, 15 families n=1024, temporal/OOF-A n=256); all classic/VB/model-based + GPB1
 #    Measured: prior54 (54x15x1024) = 3.85 core-h (8.6 min on 30 cores, 25.1x faster than Octave);
 #              bench54 confirm (54xB1-B8) = 4.26 core-h (10.1 min on 30 cores)
-python -m policykf baselines --suite all --profile paper-core --workers 16
+python -m policykf_bench baselines --suite all --profile paper-core --workers 16
 
 # 3. paper-full (~125 core-h; ~4-4.5 h on 32 cores / ~15-17 h on 8 cores)
 #    Adds expensive Bayesian references R-gen (B1-B8) and R-prior (B1-B5) plus bench54
-python -m policykf baselines --suite all --profile paper-full --workers 16
+python -m policykf_bench baselines --suite all --profile paper-full --workers 16
 
 # Targeted runs: compute only the compare.baselines keys needed by an experiment YAML
-python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml --profile paper-core --workers 16
+python -m policykf_bench baselines --exp configs/experiments/paper/paper-seeds5.yaml --profile paper-core --workers 16
 ```
 
 `eval`, `stats`, `report`, and `tools/prior15_table.py` support `--baselines-dir DIR` and `--baseline-source {auto,local,release}` (`auto` is default and prefers verified local `.npz` outputs before falling back to Release assets; pass `--vb-tuned-variant legacy` when matching historical dev `VB_tuned` `.npy` archives instead of the paper main-table `:new` configs).
@@ -192,8 +192,8 @@ All **26 / 26** `pool54` algorithms are tested in CI against static GNU Octave /
 - **Tight tolerance (`rtol=1e-6, atol=1e-9`)**: All contractive VB and model-based filters pass full-trajectory checks on static fixtures. Across the full 15-family pool (`54 x 15 x 1,024 = 810` cells, 331.8M trajectory-steps), **763 / 765 (99.74%)** Tier 1/2 cells match Octave/C to two decimal places in ARMSE and **764 / 765 (99.87%)** match divergence counts exactly (`Δ = 0`). On `15-fam. tuned` (`10 x 15 x 1,024`), all 9 non-ASTF algorithms match **135 / 135** cells to two decimals with zero divergence differences (`armse_rel <= 2.11e-10`), and all **15 / 15** reported table values match. On `OOF-A` (24 pools), **24 / 24** cells match to two decimals.
 - **Un-symmetrized / rounding-amplified filters**: In the original MATLAB formulations of `ASTF@YH10` (`new_stkf`) and `SWVAKF` (`new_aprivbkf`), covariance updates are not symmetrized; over long horizons (`T = 200..5000`), 1-ULP BLAS/LAPACK rounding differences can amplify into slightly different blow-up timings. A few heavy-tailed trajectories of `RSTKF_fixed@YH09:new` and `SSMKF-S@YH22:new` exhibit similar 1-ULP chaotic sensitivity (verified by running the exact same `.m` files under GNU Octave 6.4.0 vs. 10.3.0, which produces equal or larger trajectory shifts). Teacher-forced single-step checks (`rtol=1e-6, atol=1e-9`) confirm zero porting error.
 - **Intentional numerical robustness improvements**:
-  1. `mixture_STKF@YH12` ([`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py)) uses `slogdet` and shifted log-sum-exp (`softmax`) for the 12 process-noise mixture weights, avoiding `exp(>709.78)` overflow at extreme `pik >= 50` while matching Octave across all paper configs (`pik ∈ {0.18, 5.0, 11.67}`, 30/30 cells `max_rel_err2 <= 5.80e-8`, `armse_rel <= 4.03e-14`, 0 divergence diff).
-  2. The six `YH07` GSM filters ([`gsm.py`](src/policykf/baselines/gsm.py)) use mathematically equivalent rationalized quadratic roots to avoid catastrophic cancellation in large-dof limits (`w, v -> 1e12`), passing 180/180 cells at Tier 2 (`max_rel_err2 <= 1.07e-9`, `armse_rel <= 3.45e-15`).
+  1. `mixture_STKF@YH12` ([`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py)) uses `slogdet` and shifted log-sum-exp (`softmax`) for the 12 process-noise mixture weights, avoiding `exp(>709.78)` overflow at extreme `pik >= 50` while matching Octave across all paper configs (`pik ∈ {0.18, 5.0, 11.67}`, 30/30 cells `max_rel_err2 <= 5.80e-8`, `armse_rel <= 4.03e-14`, 0 divergence diff).
+  2. The six `YH07` GSM filters ([`gsm.py`](src/policykf_bench/baselines/gsm.py)) use mathematically equivalent rationalized quadratic roots to avoid catastrophic cancellation in large-dof limits (`w, v -> 1e12`), passing 180/180 cells at Tier 2 (`max_rel_err2 <= 1.07e-9`, `armse_rel <= 3.45e-15`).
   3. Batched LAPACK solves (`np.linalg.solve` / Cholesky) replace explicit `inv` and hand-written LU (introducing 1–2 ULP rounding-order differences).
   4. Invalid hyperparameters raise explicit `ValueError`, and per-trajectory failures in `NUV-OIKF` / `MCKF` are isolated via `NaN` propagation (matching the C reference failure masks 100%).
 
@@ -216,23 +216,23 @@ To reproduce every baseline number in the paper identically (including the 8 rou
 
 | Method(s) (`pool54` / Baselines) | Python Module | Original Paper / Reference |
 |---|---|---|
-| `KF-nominal` | [`kf.py`](src/policykf/baselines/kf.py) | Standard Kalman filter reference |
-| `Huber-KF` | [`huber.py`](src/policykf/baselines/huber.py) | Regression-form Huber-KF (Karlgaard, 2007); Huber weight from M. Bai, Y. Huang, Y. Zhang, J. Chambers, IEEE TAC 2022 (`doi:10.1109/TAC.2022.3176837`) |
-| `ASTF@YH10`, `RSTKF@YH10` (B1) | [`stkf.py`](src/policykf/baselines/stkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., *"A Novel Kullback–Leibler Divergence Minimization-Based Adaptive Student's t-Filter"*, IEEE TSP 2019 (`doi:10.1109/TSP.2019.2939079`) |
-| `SSMKF@YH22`, `SSMKF-S@YH22` (B2) | [`ssmkf.py`](src/policykf/baselines/ssmkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, *"A Novel Outlier-Robust Kalman Filtering Framework Based on Statistical Similarity Measure"*, IEEE TAC 2020 (`doi:10.1109/TAC.2020.3011443`) |
-| `AORKF@YH16` (B3) | [`aorkf.py`](src/policykf/baselines/aorkf.py) | M. Bai, Y. Huang, Y. Zhang, J. Chambers, *"Statistical Similarity Measure-based Adaptive Outlier-Robust State Estimator With Applications"*, IEEE TAC 2022 (`doi:10.1109/TAC.2022.3176837`) |
-| `RSTKF_adaptive@YH09`, `RSTKF_fixed@YH09` (B4), `RSTKF@YH07` | [`rstkf.py`](src/policykf/baselines/rstkf.py) | Y. Huang et al., robust Student's t Kalman filter, IEEE TAES 2017 (ResearchGate publication 312299203) |
-| `SWRKF@YH21` (B5) | [`swrkf.py`](src/policykf/baselines/swrkf.py) | Y. Huang et al., *"A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling"*, IEEE TAES 2022 (`doi:10.1109/TAES.2022.3164012`) |
-| `MORKF@YH13` (B6) | [`ssmkf_multi.py`](src/policykf/baselines/ssmkf_multi.py) | Y. Huang et al., *"A novel multiple-outlier-robust Kalman filter"*, FITEE 2020 (`doi:10.1631/FITEE.2000642`) |
-| `STKF@YH12` (B7 companion) | [`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py) | Y. Huang et al., adaptive Gamma-dof Student's t VB filter, IEEE/ASME Trans. Mechatronics 2017 (companion baseline in B7) |
-| `mixture_STKF@YH12` (B7) | [`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, heavy-tailed mixture robust KF for cooperative localization, IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021 (`doi:10.1109/TII.2020.3015001`) |
-| `{sl,st,vg}_{ghsst,ghvg}@YH07` (B8, 6 GSM filters) | [`gsm.py`](src/policykf/baselines/gsm.py) | Y. Huang et al., Gaussian scale mixture robust Kalman filters, IEEE TSMC: Systems 2021 (ResearchGate publication 321841282) |
-| `IVBKF` | [`ivbkf.py`](src/policykf/baselines/ivbkf.py) | Y. Huang et al., *"A New Robust Kalman Filter with Adaptive Estimate of Time-Varying Measurement Bias"* |
-| `VBAKF-PR` | [`vakf.py`](src/policykf/baselines/vakf.py) | Y. Huang et al., inverse-Wishart variational Bayesian adaptive Kalman filter for jointly inaccurate predicted error and measurement noise covariances, IEEE TAC 2018 |
-| `SWVAKF` | [`vakf.py`](src/policykf/baselines/vakf.py) | Y. Huang et al., sliding-window variational adaptive Kalman filter, IEEE TSP 2020 |
-| `NUV-OIKF` (AM / EM) | [`modelbased.py`](src/policykf/baselines/modelbased.py) | Truzman et al., NUV-OIKF (Alternating Minimization / Expectation-Maximization outlier-insensitive Kalman filter) |
-| `MCKF` | [`modelbased.py`](src/policykf/baselines/modelbased.py) | Chen et al., Maximum Correntropy Kalman Filter, Automatica 2017 |
-| Learned & nonlinear baselines (`KalmanNet`, `AKNet`, `RKN`, `MA-UKF`, `WoLF-EKF`) | [`learned/`](src/policykf/baselines/learned/), [`wolf.py`](src/policykf/baselines/wolf.py) | Revach et al. (2022), Ni et al. (2024), Mortada et al. (2025), Majewski et al. (`arXiv:2603.04360v1`), Duran-Martin et al. (ICML 2024, PMLR 235) |
+| `KF-nominal` | [`kf.py`](src/policykf_bench/baselines/kf.py) | Standard Kalman filter reference |
+| `Huber-KF` | [`huber.py`](src/policykf_bench/baselines/huber.py) | Regression-form Huber-KF (Karlgaard, 2007); Huber weight from M. Bai, Y. Huang, Y. Zhang, J. Chambers, IEEE TAC 2022 (`doi:10.1109/TAC.2022.3176837`) |
+| `ASTF@YH10`, `RSTKF@YH10` (B1) | [`stkf.py`](src/policykf_bench/baselines/stkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., *"A Novel Kullback–Leibler Divergence Minimization-Based Adaptive Student's t-Filter"*, IEEE TSP 2019 (`doi:10.1109/TSP.2019.2939079`) |
+| `SSMKF@YH22`, `SSMKF-S@YH22` (B2) | [`ssmkf.py`](src/policykf_bench/baselines/ssmkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, *"A Novel Outlier-Robust Kalman Filtering Framework Based on Statistical Similarity Measure"*, IEEE TAC 2020 (`doi:10.1109/TAC.2020.3011443`) |
+| `AORKF@YH16` (B3) | [`aorkf.py`](src/policykf_bench/baselines/aorkf.py) | M. Bai, Y. Huang, Y. Zhang, J. Chambers, *"Statistical Similarity Measure-based Adaptive Outlier-Robust State Estimator With Applications"*, IEEE TAC 2022 (`doi:10.1109/TAC.2022.3176837`) |
+| `RSTKF_adaptive@YH09`, `RSTKF_fixed@YH09` (B4), `RSTKF@YH07` | [`rstkf.py`](src/policykf_bench/baselines/rstkf.py) | Y. Huang et al., robust Student's t Kalman filter, IEEE TAES 2017 (ResearchGate publication 312299203) |
+| `SWRKF@YH21` (B5) | [`swrkf.py`](src/policykf_bench/baselines/swrkf.py) | Y. Huang et al., *"A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling"*, IEEE TAES 2022 (`doi:10.1109/TAES.2022.3164012`) |
+| `MORKF@YH13` (B6) | [`ssmkf_multi.py`](src/policykf_bench/baselines/ssmkf_multi.py) | Y. Huang et al., *"A novel multiple-outlier-robust Kalman filter"*, FITEE 2020 (`doi:10.1631/FITEE.2000642`) |
+| `STKF@YH12` (B7 companion) | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | Y. Huang et al., adaptive Gamma-dof Student's t VB filter, IEEE/ASME Trans. Mechatronics 2017 (companion baseline in B7) |
+| `mixture_STKF@YH12` (B7) | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, heavy-tailed mixture robust KF for cooperative localization, IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021 (`doi:10.1109/TII.2020.3015001`) |
+| `{sl,st,vg}_{ghsst,ghvg}@YH07` (B8, 6 GSM filters) | [`gsm.py`](src/policykf_bench/baselines/gsm.py) | Y. Huang et al., Gaussian scale mixture robust Kalman filters, IEEE TSMC: Systems 2021 (ResearchGate publication 321841282) |
+| `IVBKF` | [`ivbkf.py`](src/policykf_bench/baselines/ivbkf.py) | Y. Huang et al., *"A New Robust Kalman Filter with Adaptive Estimate of Time-Varying Measurement Bias"* |
+| `VBAKF-PR` | [`vakf.py`](src/policykf_bench/baselines/vakf.py) | Y. Huang et al., inverse-Wishart variational Bayesian adaptive Kalman filter for jointly inaccurate predicted error and measurement noise covariances, IEEE TAC 2018 |
+| `SWVAKF` | [`vakf.py`](src/policykf_bench/baselines/vakf.py) | Y. Huang et al., sliding-window variational adaptive Kalman filter, IEEE TSP 2020 |
+| `NUV-OIKF` (AM / EM) | [`modelbased.py`](src/policykf_bench/baselines/modelbased.py) | Truzman et al., NUV-OIKF (Alternating Minimization / Expectation-Maximization outlier-insensitive Kalman filter) |
+| `MCKF` | [`modelbased.py`](src/policykf_bench/baselines/modelbased.py) | Chen et al., Maximum Correntropy Kalman Filter, Automatica 2017 |
+| Learned & nonlinear baselines (`KalmanNet`, `AKNet`, `RKN`, `MA-UKF`, `WoLF-EKF`) | [`learned/`](src/policykf_bench/baselines/learned/), [`wolf.py`](src/policykf_bench/baselines/wolf.py) | Revach et al. (2022), Ni et al. (2024), Mortada et al. (2025), Majewski et al. (`arXiv:2603.04360v1`), Duran-Martin et al. (ICML 2024, PMLR 235) |
 
 ## Results Summary
 

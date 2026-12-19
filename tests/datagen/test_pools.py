@@ -1,4 +1,4 @@
-"""Reference digests for `python -m policykf pools`: format and coverage of configs/l96-pools.sha256.
+"""Reference digests for `python -m policykf_bench pools`: format and coverage of configs/l96-pools.sha256.
 
 Reads configuration files only; does not generate data.
 """
@@ -9,10 +9,10 @@ import json
 import re
 from pathlib import Path
 
-from policykf.bench import content_check
-from policykf.datagen import pools
-from policykf.l96 import holdout as holdout40
-from policykf.l96.splits import SPLITS
+from policykf_bench import content_check
+from policykf_bench.datagen import pools
+from policykf_bench.l96 import holdout as holdout40
+from policykf_bench.l96.splits import SPLITS
 
 SHA_FILE = Path(__file__).resolve().parents[2] / "configs" / "l96-pools.sha256"
 LINE = re.compile(r"[0-9a-f]{64}  (data-l96-\S+\.npz)")

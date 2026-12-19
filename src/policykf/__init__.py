@@ -1,13 +1,9 @@
-"""Fixed framework for learned noise-adaptive Kalman filtering.
+"""PolicyKF: learned noise-adaptive Kalman filtering.
 
-core: canonical reference math and active network; train: full recipe and optimization loop;
-accel: fused/captured implementations of the same reference step.
-bench: fixed-denominator evaluation, statistics, and numerical ledger;
-datagen: tracking models and NumPy/CUDA prior generation;
-baselines: classical and Bayesian reference methods.
-tune: TPE+ASHA hyperparameter tuning, paired final selection, and trajectory regression.
-Active public package for PolicyKF.
-Entry point: python -m policykf; resource resolution is provided by the sibling policykf_resources package.
+core: reference math and policy network; train: recipe and optimization loop;
+accel: fused/captured implementations of the same reference step;
+datagen: tracking models and the 15-family training prior (NumPy and CUDA).
+Entry point: python -m policykf train. Benchmarks live in the separate policykf_bench package.
 """
 
 from __future__ import annotations

@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.bench import model_adapter
-from policykf.bench.arms import ARMS, get_arm, intervene
-from policykf.bench.pools import get_pool
-from policykf.bench.rollout import (
+from policykf_bench import model_adapter
+from policykf_bench.arms import ARMS, get_arm, intervene
+from policykf_bench.pools import get_pool
+from policykf_bench.rollout import (
     available_memory_bytes,
     calculate_shard,
     code_record,
@@ -65,7 +65,7 @@ def test_model_source_audit_uses_adapter(monkeypatch):
     monkeypatch.setattr(model_adapter, "implementation_sources", lambda: [])
     sources = code_record()["sources"]
     assert "filter.py" not in sources and "net.py" not in sources
-    assert "bench/model_adapter.py" in sources
+    assert "policykf_bench/model_adapter.py" in sources
 
 
 def test_available_memory_counts_reclaimable_cache_and_cgroup(tmp_path):
@@ -98,7 +98,7 @@ def test_spawn_serial_resume_and_corruption(tmp_path):
     P.checkpoint("W16-L2-resln-push03-2026311101")
     P.pool_files(
         "OOFA-O1b_t_nu15_proc_t3_T200",
-        "run python -m policykf pools --kind oofa to generate data pools",
+        "run python -m policykf_bench pools --kind oofa to generate data pools",
     )
     spec = _spec(tmp_path)
     records = evaluate(spec)
@@ -136,7 +136,7 @@ def test_spawn_serial_resume_and_corruption(tmp_path):
 def test_dry_run_and_config_validation(tmp_path, capsys):
     import yaml
 
-    from policykf.__main__ import main
+    from policykf_bench.__main__ import main
 
     config = tmp_path / "spec.yaml"
     config.write_text(
@@ -164,7 +164,7 @@ def test_dry_run_and_config_validation(tmp_path, capsys):
 
 def test_e8_pool_and_bias_pairing():
     for name in ("P0/P3", "P0/P1b", "bias-step-50"):
-        P.pool_files(name, "run: python -m policykf pools --kind perturb")
+        P.pool_files(name, "run: python -m policykf_bench pools --kind perturb")
     p = get_pool("P0/P3")
     a = load_batch(p, 0, 64)
     b = load_batch(p, 0, 64, unperturbed=True)

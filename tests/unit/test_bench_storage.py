@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 import yaml
 
-from policykf.bench.rollout import load_experiment
-from policykf.bench.storage import array_digest, write_shard
+from policykf_bench.rollout import load_experiment
+from policykf_bench.storage import array_digest, write_shard
 
 
 def test_digest_framing_layout_dtype_shape_and_raw_bits():

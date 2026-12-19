@@ -1,6 +1,6 @@
 /**
  * GPB1 (static hyperparameter bank x per-label GPB-L, default p3k3 L1; mirrors
- * c/src/policykf_gpb.c and policykf/baselines/bayes_ref/kernels.py, prior.py).
+ * c/src/policykf_gpb.c and policykf_bench/baselines/bayes_ref/kernels.py, prior.py).
  *
  * The label bank is constructed under the balanced_persistence prior: p ~ U[0.01, 0.20],
  * kappa ~ logU[50, 2000], using Gauss-Legendre quadrature nodes; each label has 4 branches

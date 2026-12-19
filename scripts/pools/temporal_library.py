@@ -46,7 +46,7 @@ LIB_CONFIGS = [
 
 
 def job(item: dict) -> dict:
-    from policykf.baselines.bayes_ref import api, inputs
+    from policykf_bench.baselines.bayes_ref import api, inputs
 
     cell, cfg, k = item["cell"], item["cfg"], item["chunk"]
     dest = TC.DEV / "results" / cell / cfg["id"] / f"c{k:02d}.npz"
@@ -143,7 +143,7 @@ def run(workers: int) -> None:
 
 
 def time_b1() -> None:
-    from policykf.baselines.bayes_ref import api, inputs
+    from policykf_bench.baselines.bayes_ref import api, inputs
 
     aff = sorted(os.sched_getaffinity(0))
     if len(aff) != 1 or aff[0] == 31 or not 16 <= aff[0] <= 55:

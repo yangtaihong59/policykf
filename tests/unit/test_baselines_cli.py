@@ -1,4 +1,4 @@
-"""Unit and integration tests for configs/pool54.yaml, `python -m policykf baselines`, and local baseline wiring."""
+"""Unit and integration tests for configs/pool54.yaml, `python -m policykf_bench baselines`, and local baseline wiring."""
 
 from __future__ import annotations
 
@@ -9,9 +9,13 @@ import numpy as np
 import pytest
 import yaml
 
-from policykf.__main__ import main as cli_main
-from policykf.baselines import BASELINES
-from policykf.baselines.pool54 import (
+from policykf.datagen.model import trackset
+from policykf.datagen.noise import NoiseSpec
+from policykf.datagen.sim import trajsim
+from policykf_bench.__main__ import main as cli_main
+from policykf_bench.aggregate import _compare, baseline_errors
+from policykf_bench.baselines import BASELINES
+from policykf_bench.baselines.pool54 import (
     PROFILES,
     completed_baseline,
     config_slug,
@@ -21,12 +25,8 @@ from policykf.baselines.pool54 import (
     resolve_config_spec,
     run_baselines,
 )
-from policykf.bench.aggregate import _compare, baseline_errors
-from policykf.bench.pools import get_baseline, load_registry
-from policykf.bench.report import SCHEMAS
-from policykf.datagen.model import trackset
-from policykf.datagen.noise import NoiseSpec
-from policykf.datagen.sim import trajsim
+from policykf_bench.pools import get_baseline, load_registry
+from policykf_bench.report import SCHEMAS
 
 
 def test_pool54_yaml_invariants_and_registry_match():
@@ -286,8 +286,8 @@ def test_confirm_check_baseline_options(tmp_path):
     scratch = tmp_path / "scratch-repo"
     (scratch / "configs/experiments/paper").mkdir(parents=True)
     (scratch / "configs/manifests").mkdir(parents=True)
-    (scratch / "src/policykf/datagen/seeds/B1").mkdir(parents=True)
-    (scratch / "src/policykf/datagen/seeds/B1/sha256-confirm.txt").write_text(
+    (scratch / "src/policykf_bench/datagen/seeds/B1").mkdir(parents=True)
+    (scratch / "src/policykf_bench/datagen/seeds/B1/sha256-confirm.txt").write_text(
         "0" * 64 + "  traj_0000.npz\n", encoding="utf-8"
     )
     manifest_src = tmp_path / "pools.manifest.json"

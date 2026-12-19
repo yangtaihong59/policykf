@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from policykf.tune import cohort
+from policykf_bench.tune import cohort
 
 
 def _answer(method, params, cell, ids):
@@ -64,7 +64,7 @@ def test_boundary_preserves_legal_domain():
 
 
 def test_prefix_adapter_keeps_original_reader_contract(monkeypatch):
-    from policykf.tune import evaluators
+    from policykf_bench.tune import evaluators
 
     batch = dict(z=np.arange(20).reshape(1, 10, 2), truth=np.arange(40).reshape(1, 10, 4))
     monkeypatch.setattr(evaluators, "_batch", lambda c, ids: batch)
@@ -74,7 +74,7 @@ def test_prefix_adapter_keeps_original_reader_contract(monkeypatch):
 
 
 def test_regular_entry_metadata_keeps_registered_population(monkeypatch):
-    from policykf.tune import evaluators
+    from policykf_bench.tune import evaluators
 
     original = dict(n=1000, T=100, records=[{"sha256": "unchanged"}])
     monkeypatch.setattr(evaluators, "get_pool", lambda name: original)

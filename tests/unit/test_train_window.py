@@ -6,9 +6,9 @@ from copy import deepcopy
 import numpy as np
 import pytest
 
-from policykf.train.pool import load_pool, train_pool
-from policykf.train.pool_group import train_group
-from policykf.train.window import training_windows
+from policykf_bench.finetune.group import train_group
+from policykf_bench.finetune.pool import load_pool, train_pool
+from policykf_bench.finetune.window import training_windows
 from tests.unit import test_train_pool as fixtures
 
 
@@ -63,8 +63,8 @@ def test_start_zero_keeps_original_prior_and_invalid_length_rejected(case):
 def test_window_group_matches_single_and_holdout_stays_full_length(case, monkeypatch):
     root, recipe, _ = case
     model, data, cell = load_pool("tiny", root)
-    import policykf.train.pool as single
-    import policykf.train.pool_group as group
+    import policykf_bench.finetune.group as group
+    import policykf_bench.finetune.pool as single
 
     monkeypatch.setattr(single, "load_pool", lambda _: (model, data, cell))
     monkeypatch.setattr(group, "load_pool", lambda _: (model, data, cell))

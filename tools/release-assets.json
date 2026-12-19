@@ -1,6 +1,6 @@
 {
  "schema": "policykf-release-assets/1",
- "note": "Index of the GitHub Release assets (six .tar.zst volumes, each below 2 GiB). All volume, archive, and per-file SHA-256 values are final. Data pools are not release assets: generate them with `python -m policykf pools` (see README, 'Release Assets and Data Pools').",
+ "note": "Index of the GitHub Release assets (six .tar.zst volumes, each below 2 GiB). All volume, archive, and per-file SHA-256 values are final. Data pools are not release assets: generate them with `python -m policykf_bench pools` (see README, 'Release Assets and Data Pools').",
  "volumes": [
   {
    "name": "policykf-assets-vol01-models+results.tar.zst",

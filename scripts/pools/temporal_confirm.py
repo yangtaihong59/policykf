@@ -41,7 +41,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from native_home_common import ROOT, read, save, sha, terms, write
 
-from policykf.baselines.bayes_ref import api, inputs, temporal
+from policykf_bench.baselines.bayes_ref import api, inputs, temporal
 
 BASE = resource_path(ROOT / "outputs/evaluations/temporal_confirm_20260930")
 DEV = BASE / "dev"
@@ -55,7 +55,7 @@ N_DEV, N_CONF = 256, 1000
 CHUNK = 32
 ALLOWED = set(os.sched_getaffinity(0))
 SOURCES = [
-    ROOT / "src/policykf/baselines/bayes_ref" / n
+    ROOT / "src/policykf_bench/baselines/bayes_ref" / n
     for n in (
         "__init__.py",
         "inputs.py",
@@ -288,8 +288,8 @@ def job(item: dict) -> dict:
     allin = inputs.load_evalset_inputs(rec["path"], N_DEV)
     xs, Ps, secs = [], [], []
     if cfg["kind"] == "swrkf":
-        from policykf.baselines.swrkf import swrkf_run
         from policykf.datagen.model import trackset
+        from policykf_bench.baselines.swrkf import swrkf_run
 
         z = np.stack([allin[i].z for i in ids])
         x0 = np.stack([allin[i].x0_hat for i in ids])

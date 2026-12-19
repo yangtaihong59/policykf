@@ -11,7 +11,7 @@ from matplotlib import ticker
 from matplotlib.patches import Patch
 from preview import OUT
 
-from policykf.baselines.kf import kf
+from policykf_bench.baselines.kf import kf
 
 FIGS = OUT / "figs"
 INK = "#142F48"

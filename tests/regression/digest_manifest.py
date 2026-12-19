@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 
-from policykf.bench.pools import check_forbidden, file_sha256
-from policykf.bench.rollout import default_experiment, load_experiment, plan
-from policykf.bench.storage import array_digest
+from policykf_bench.pools import check_forbidden, file_sha256
+from policykf_bench.rollout import default_experiment, load_experiment, plan
+from policykf_bench.storage import array_digest
 
 from .archive import FOLLOWUP
 

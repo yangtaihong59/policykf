@@ -7,8 +7,8 @@ import dataclasses
 import numpy as np
 import pytest
 
-from policykf.baselines.bayes_ref import api, inputs
-from policykf.baselines.bayes_ref.homes import HOMES, _q0
+from policykf_bench.baselines.bayes_ref import api, inputs
+from policykf_bench.baselines.bayes_ref.homes import HOMES, _q0
 
 F = np.block([[np.eye(2), np.eye(2)], [np.zeros((2, 2)), np.eye(2)]])
 H = np.hstack([np.eye(2), np.zeros((2, 2))])

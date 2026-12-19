@@ -24,7 +24,7 @@ Notes:
 - "54 configs" is the pool of 54 baseline configurations; VB columns compare only the filters published with each scenario.
 - †: 95% interval of the ratio to the per-scenario best includes 1. *: mismatched reference; –: undefined reference. Bold: best entry among methods without noise-family knowledge.
 - The better of NUV-OIKF and MCKF equals KF except on B2 (27.22). Nominal KF diverges on 32, 1, and 103 runs on B1–B3. The guardrail never triggers on B1–B8.
-- Baseline values in the paper were computed using the original authors' MATLAB code under GNU Octave 10.3.0 (and our C99 reference library for NUV-OIKF/MCKF). Pure-Python recomputation via `python -m policykf baselines --suite bench54 --split confirm --profile paper-core` reproduces 54/56 B1–B8 baseline entries to two decimal places (the only two differences are `54 configs, Min.` on B3 `16.93` vs. `17.09 m` and `54 configs, Med.` on B5 `25.94` vs. `25.99 m`, both caused by `ASTF@YH10:new` un-symmetrized covariance rounding amplification; see [`README.md`](../README.md)).
+- Baseline values in the paper were computed using the original authors' MATLAB code under GNU Octave 10.3.0 (and our C99 reference library for NUV-OIKF/MCKF). Pure-Python recomputation via `python -m policykf_bench baselines --suite bench54 --split confirm --profile paper-core` reproduces 54/56 B1–B8 baseline entries to two decimal places (the only two differences are `54 configs, Min.` on B3 `16.93` vs. `17.09 m` and `54 configs, Med.` on B5 `25.94` vs. `25.99 m`, both caused by `ASTF@YH10:new` un-symmetrized covariance rounding amplification; see [`README.md`](../README.md)).
 
 Three-decimal verification from Python-generated confirmation pools (`tools/confirm_check.py`):
 
@@ -80,18 +80,18 @@ With `POLICYKF_ASSETS` containing the unpacked `models` and `manifests` groups a
 ```bash
 export POLICYKF_ASSETS=/path/to/policykf-assets
 python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
-python -m policykf pools --kind prior --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench pools --kind prior --out "$POLICYKF_ASSETS" --check
 
 # Option A: Verify the 54-baseline columns from released Octave/C results (exact match)
 python tools/prior15_table.py --baseline-source release
 
 # Option B: Recompute all 54 baselines locally in pure Python (3.85 core-h; ~8.6 min on 30 cores)
-python -m policykf baselines --suite prior54 --profile paper-core --workers 16
+python -m policykf_bench baselines --suite prior54 --profile paper-core --workers 16
 python tools/prior15_table.py --baseline-source local
 # (or in one step: python tools/prior15_table.py --run-missing --baseline-source local --workers 16)
 
 # Run PolicyKF W16/W32/W64 five-seed evaluation on the 15 sealed prior pools and rebuild the full table
-python -m policykf eval --exp configs/experiments/paper/paper-prior15.yaml
+python -m policykf_bench eval --exp configs/experiments/paper/paper-prior15.yaml
 python tools/prior15_table.py --eval-dir outputs/experiments/paper-prior15 --baseline-source release
 ```
 

@@ -1,6 +1,6 @@
 /**
  * SWRKF (Huang et al.: sliding-window variational robust KF, author default parameters; mirrors
- * c/src/policykf_swrkf.c and policykf/baselines/swrkf.py).
+ * c/src/policykf_swrkf.c and policykf_bench/baselines/swrkf.py).
  */
 
 import { indexFaults, normalizeZ } from '../model.js';

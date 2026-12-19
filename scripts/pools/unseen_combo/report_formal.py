@@ -10,7 +10,7 @@ from preview import U678 as OUT
 from report import GPB, MODELS, Preview, agg, reduce_cell
 from report_u678 import CELLS, breakdown, short, summary, table, tables
 
-from policykf.bench.stats import paired_bootstrap, ratio_interval
+from policykf_bench.stats import paired_bootstrap, ratio_interval
 
 REFS = {"best54": "best54", "default_vb": "Best default VB", "GPB2": "GPB2"}
 VERDICTS = ("significantly better", "tie", "significantly worse")
@@ -184,7 +184,7 @@ Models are ordered W16 / W32 / W64. A trajectory is divergent if non-finite or t
 
 ### W64 Ratios and 95% Confidence Intervals
 
-Within each cell, 1,000 full trajectories are resampled with replacement using shared trajectory weights across all methods and seeds. Holding the two per-cell reference configs and five model seeds fixed, ARMSE, 5-seed means, and ratios are recomputed for each resample via `policykf.bench.stats.paired_bootstrap` and `ratio_interval` (8 blocks x 250 resamples; linear 2.5% and 97.5% quantiles). Seeds follow `SeedSequence([20261212, cell_idx, block_idx])` with `cell_idx` starting at 0 in main-table order and `block_idx` in 0-7. Intervals reflect trajectory sampling variability only, not re-selection or retraining variance.
+Within each cell, 1,000 full trajectories are resampled with replacement using shared trajectory weights across all methods and seeds. Holding the two per-cell reference configs and five model seeds fixed, ARMSE, 5-seed means, and ratios are recomputed for each resample via `policykf_bench.stats.paired_bootstrap` and `ratio_interval` (8 blocks x 250 resamples; linear 2.5% and 97.5% quantiles). Seeds follow `SeedSequence([20261212, cell_idx, block_idx])` with `cell_idx` starting at 0 in main-table order and `block_idx` in 0-7. Intervals reflect trajectory sampling variability only, not re-selection or retraining variance.
 
 {ci_table}
 

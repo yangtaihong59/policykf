@@ -6,14 +6,14 @@ Examples::
     # Baseline-only summary using Release assets (or local baselines if present):
     python tools/prior15_table.py
 
-    # Explicit local baselines computed via `python -m policykf baselines --suite prior54`:
+    # Explicit local baselines computed via `python -m policykf_bench baselines --suite prior54`:
     python tools/prior15_table.py --baselines-dir outputs/baselines --baseline-source local
 
     # Compute missing local prior54 baselines on the fly (e.g. quick n=64 preset):
     python tools/prior15_table.py --baselines-dir outputs/baselines --run-missing --profile quick
 
     # Full table with PolicyKF W16/W32/W64 five-seed evaluation:
-    python -m policykf eval --exp configs/experiments/paper/paper-prior15.yaml
+    python -m policykf_bench eval --exp configs/experiments/paper/paper-prior15.yaml
     python tools/prior15_table.py --eval-dir outputs/experiments/paper-prior15
 """
 
@@ -28,9 +28,9 @@ import statistics
 import sys
 from pathlib import Path
 
-from policykf.bench.aggregate import baseline_errors
-from policykf.bench.metrics import position_metrics
-from policykf.bench.pools import BASELINE_SOURCES, get_baseline, load_registry
+from policykf_bench.aggregate import baseline_errors
+from policykf_bench.metrics import position_metrics
+from policykf_bench.pools import BASELINE_SOURCES, get_baseline, load_registry
 
 FAMILIES = tuple([f"F{i}" for i in range(1, 15)] + ["F10m"])
 WIDTHS = (16, 32, 64)
@@ -93,7 +93,7 @@ def load_policykf_cells(
     cells_csv = eval_dir / "csv" / "cells.csv"
     if not cells_csv.is_file():
         raise FileNotFoundError(
-            f"Missing {cells_csv}; run `python -m policykf eval --exp ...` first"
+            f"Missing {cells_csv}; run `python -m policykf_bench eval --exp ...` first"
         )
     data: dict[str, dict[int, dict[str, dict[str, float]]]] = {}
     with cells_csv.open(encoding="utf-8") as stream:
@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
 
     eff_source = args.baseline_source
     if args.run_missing:
-        from policykf.baselines.pool54 import plan_baselines, run_baselines
+        from policykf_bench.baselines.pool54 import plan_baselines, run_baselines
 
         jobs, out_root = plan_baselines(
             suites=("prior54",),

@@ -1,7 +1,7 @@
 /*
  * policykf_ssmkf.h -- Statistical-similarity robust KF, separated-iteration variant (SSMKF-S, new_ssmkf_1.m)
  *
- * Reference: policykf/baselines/ssmkf.py (new_ssmkf_1_update, fun_lamda, _update), originally
+ * Reference: policykf_bench/baselines/ssmkf.py (new_ssmkf_1_update, fun_lamda, _update), originally
  * new_ssmkf_1.m (Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, "A Novel Outlier-Robust Kalman
  * Filtering Framework based on Statistical Similarity Measure").
  * First holds lambda1=1 and iterates measurement-side lambda2, then holds lambda2 and iterates

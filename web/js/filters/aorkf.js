@@ -1,6 +1,6 @@
 /**
  * AORKF (Huang et al.: SSM adaptive robust KF, author default parameters; mirrors
- * c/src/policykf_aorkf.c and policykf/baselines/aorkf.py).
+ * c/src/policykf_aorkf.c and policykf_bench/baselines/aorkf.py).
  */
 
 import { indexFaults, normalizeZ } from '../model.js';

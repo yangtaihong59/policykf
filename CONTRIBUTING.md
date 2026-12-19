@@ -8,7 +8,7 @@ Python 3.10+ is required. From the repository root:
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev,tune,bayes]"
+pip install -e ".[bench,dev]"
 ```
 
 ## Code Quality and Tests

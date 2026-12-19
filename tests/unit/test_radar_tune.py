@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("optuna")
-from policykf.tune import radar as r  # noqa: E402
+from policykf_bench.tune import radar as r  # noqa: E402
 
 
 def test_paired_score():
@@ -54,7 +54,7 @@ def test_deterministic_study(tmp_path):
 
 
 def test_report():
-    from policykf.tune.radar_report import combine, paired, summary
+    from policykf_bench.tune.radar_report import combine, paired, summary
 
     ep = np.full((3, 105), 9.0)
     ep[1, -50:] = 9.01
@@ -71,7 +71,7 @@ def test_report():
 
 
 def test_requires_all_markers(tmp_path):
-    from policykf.tune.radar_report import summarize
+    from policykf_bench.tune.radar_report import summarize
 
     for s in (2, 3):
         (tmp_path / f"DONE-s{s}").touch()

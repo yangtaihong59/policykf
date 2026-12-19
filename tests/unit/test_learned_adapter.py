@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from policykf.baselines import learned
-from policykf.bench import model_adapter as adapter
+from policykf_bench import model_adapter as adapter
+from policykf_bench.baselines import learned
 
 
 @pytest.mark.parametrize("kind", learned.KINDS)

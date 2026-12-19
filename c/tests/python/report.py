@@ -54,7 +54,7 @@ def main(d: Path):
     )
     L.append(
         "Criterion: full-tensor L2 relative diff <= 1e-10 for x and P (over mutually finite entries, "
-        "with identical non-finite positions). References: policykf.baselines (NumPy, author defaults) "
+        "with identical non-finite positions). References: policykf_bench.baselines (NumPy, author defaults) "
         "for Huang et al. methods, numba gpb_bank for GPB1/R-prior, and kf_run (kf.m port) for KF.\n"
     )
 

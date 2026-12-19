@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from policykf.bench.metrics import (
+from policykf_bench.metrics import (
     consistency_arrays,
     consistency_metrics,
     nees,
@@ -16,16 +16,16 @@ from policykf.bench.metrics import (
     recovery_step,
     recovery_steps,
 )
-from policykf.bench.numbers import (
+from policykf_bench.numbers import (
     check_ledger_sources,
     csv_sources,
     make_entry,
     read_ledger,
     write_ledger,
 )
-from policykf.bench.pools import check_forbidden, get_baseline, get_model, get_pool, load_registry
-from policykf.bench.report import SCHEMAS, cell_rows, read_csv, write_csv
-from policykf.bench.stats import (
+from policykf_bench.pools import check_forbidden, get_baseline, get_model, get_pool, load_registry
+from policykf_bench.report import SCHEMAS, cell_rows, read_csv, write_csv
+from policykf_bench.stats import (
     bootstrap_block,
     paired_bootstrap,
     ratio_interval,
@@ -169,7 +169,7 @@ def test_retention_keeps_negative_denominator_and_averages_before_ratio():
 
 
 def test_registry_and_guard_cover_lexical_mapped_and_symlink_paths(tmp_path, monkeypatch):
-    from policykf.bench.pools import MissingManifestError, load_forbidden
+    from policykf_bench.pools import MissingManifestError, load_forbidden
 
     rules = load_forbidden()
     assert rules and all(set(rule) == {"label", "pattern"} for rule in rules)
@@ -209,9 +209,9 @@ def test_static_registry_readers_preserve_original_paths(tmp_path, monkeypatch):
 def test_get_baseline_dual_source_local_first_and_explicit(tmp_path, monkeypatch):
     import json
 
-    from policykf.bench.aggregate import baseline_errors
-    from policykf.bench.pools import file_sha256
-    from policykf.bench.storage import write_shard
+    from policykf_bench.aggregate import baseline_errors
+    from policykf_bench.pools import file_sha256
+    from policykf_bench.storage import write_shard
 
     local_root = tmp_path / "local-baselines"
     monkeypatch.setenv("POLICYKF_BASELINES_DIR", str(local_root))
@@ -221,7 +221,7 @@ def test_get_baseline_dual_source_local_first_and_explicit(tmp_path, monkeypatch
     rel = get_baseline("B7/VB_tuned")
     assert rel["baseline_source"] == "release"
     assert rel["storage"] == "npy"
-    with pytest.raises(FileNotFoundError, match="python -m policykf baselines"):
+    with pytest.raises(FileNotFoundError, match="python -m policykf_bench baselines"):
         get_baseline("B7/VB_tuned", source="local")
 
     # 2. Write a verified local baseline artifact for B7/VB_tuned.

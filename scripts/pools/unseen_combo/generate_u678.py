@@ -9,8 +9,8 @@ from generate import CONDITIONS as EARLIER
 from generate import OOF_CONDITIONS, POOL_CODE, N, propagate
 from preview import FORMAL, U678, run_batch
 
-from policykf.baselines.bayes_ref import oof
 from policykf.datagen.noise import _temporal_markov_mask, noisegen, noiseset
+from policykf_bench.baselines.bayes_ref import oof
 
 S = ("F1", "F2", "F5", "F6", "F7", "F8", "F13", "F14")
 O = {

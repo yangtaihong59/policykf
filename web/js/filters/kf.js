@@ -1,5 +1,5 @@
 /**
- * Nominal Kalman filter (mirrors c/src/policykf_kf.c and policykf.baselines.bayes_ref kf_nominal).
+ * Nominal Kalman filter (mirrors c/src/policykf_kf.c and policykf_bench.baselines.bayes_ref kf_nominal).
  */
 
 import { indexFaults, normalizeZ } from '../model.js';

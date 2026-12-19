@@ -142,7 +142,7 @@ def verify_unchanged() -> None:
     """Recompute one completed chunk (C1a T200 rprior_ref_L2 chunk 0); must match stored result bit-for-bit."""
     import numpy as np
 
-    from policykf.baselines.bayes_ref import api, inputs
+    from policykf_bench.baselines.bayes_ref import api, inputs
 
     cell, cond = "C1a_meas_d20_k1000_T200", "C1a_meas_d20_k1000"
     rec = TC.read(TC.DEV / "plan.json")["cells"][cell]

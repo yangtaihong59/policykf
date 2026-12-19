@@ -5,7 +5,7 @@
  *     xk1k = F*xkk;            Pk1k = F*Pkk*F' + Q;
  *     Pzzk1k = H*Pk1k*H' + R;  Pxzk1k = Pk1k*H';  Kk = Pxzk1k*inv(Pzzk1k);
  *     xkk = xk1k + Kk*(z - H*xk1k);  Pkk = Pk1k - Kk*H*Pk1k;
- * Corresponds to kf() in policykf/baselines/kf.py. kf_time_update and kf_meas_update are also
+ * Corresponds to kf() in policykf_bench/baselines/kf.py. kf_time_update and kf_meas_update are also
  * reused by AORKF, SSMKF-S, SWRKF, and RSTKF (whose measurement updates are kf.m with modified P- and R).
  */
 #ifndef POLICYKF_KF_H

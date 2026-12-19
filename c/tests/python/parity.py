@@ -197,7 +197,7 @@ def work(job, out_dir: str):
 
     # ---- Reference ----
     if method in ("GPB1", "R-prior"):
-        from policykf.baselines.bayes_ref import prior
+        from policykf_bench.baselines.bayes_ref import prior
 
         Kp, Kk, L = pyref.GPB_CFG[method]
         bank = prior.build_bank(Kp, Kk)
@@ -206,13 +206,15 @@ def work(job, out_dir: str):
         par = GPB1 if method == "GPB1" else RPRIOR
         cmethod = "GPB"
         res["reference"] = (
-            f"policykf.baselines.bayes_ref.kernels.gpb_bank (numba) Kp={Kp} Kk={Kk} L={L}"
+            f"policykf_bench.baselines.bayes_ref.kernels.gpb_bank (numba) Kp={Kp} Kk={Kk} L={L}"
         )
     else:
         x_ref, P_ref, it_ref = pyref.run_baseline(method, it)
         par = None
         cmethod = method
-        res["reference"] = f"policykf.baselines {pyref.PY_NAME[method]} (NumPy, author defaults)"
+        res["reference"] = (
+            f"policykf_bench.baselines {pyref.PY_NAME[method]} (NumPy, author defaults)"
+        )
 
     # ---- C FP64 ----
     x64, P64, d64 = c64.run(cmethod, model, it.z, par=par)

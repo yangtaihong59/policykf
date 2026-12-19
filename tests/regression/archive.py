@@ -11,15 +11,15 @@ from multiprocessing import get_context
 
 import numpy as np
 
-from policykf.bench.metrics import (
+from policykf_bench.metrics import (
     consistency_metrics,
     fixed_errors,
     position_metrics,
     recovery_metrics,
     recovery_steps,
 )
-from policykf.bench.pools import check_forbidden, get_pool
-from policykf.bench.stats import bootstrap_block
+from policykf_bench.pools import check_forbidden, get_pool
+from policykf_bench.stats import bootstrap_block
 
 FOLLOWUP = "evaluation-archive"
 HOMES = ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]

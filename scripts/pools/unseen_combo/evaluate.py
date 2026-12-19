@@ -9,8 +9,8 @@ import yaml
 from generate import CELLS, N
 from preview import OUT, P3, ROOT, SCRATCH, run_batch
 
-from policykf.bench import rollout
-from policykf.bench.pools import file_sha256
+from policykf_bench import rollout
+from policykf_bench.pools import file_sha256
 
 sys.path[:0] = [str(P3 / "code" / name) for name in ("vb", "bayes")]
 import bayes_eval  # noqa: E402  (sys.path points to P3 code first)

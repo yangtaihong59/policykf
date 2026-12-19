@@ -1,7 +1,7 @@
 schema_version: 1
 description: Frozen hyperparameter specification for the 54 classic/VB/model-based
   baseline configurations (pool54), B1-B8 benchmark home comparators, and temporal/OOF-A
-  best_VB candidate grids. Used by `python -m policykf baselines`.
+  best_VB candidate grids. Used by `python -m policykf_bench baselines`.
 gpb1:
   kind: gpb_rprior
   Kp: 3

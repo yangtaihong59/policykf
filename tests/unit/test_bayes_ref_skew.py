@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from policykf.baselines.bayes_ref import skew
+from policykf_bench.baselines.bayes_ref import skew
 
 
 def test_exact_density_normalized_and_moments():

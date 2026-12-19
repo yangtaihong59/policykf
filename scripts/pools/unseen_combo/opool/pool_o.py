@@ -10,7 +10,7 @@ import generate_u678 as base
 import numpy as np
 import preview
 
-from policykf.baselines.bayes_ref import oof
+from policykf_bench.baselines.bayes_ref import oof
 
 ROOT = preview.ROOT
 FORMAL = preview.FORMAL

@@ -1,7 +1,7 @@
 /*
  * policykf_astf.h -- KL-divergence-minimization adaptive Student-t filter (ASTF, new_stkf.m + match_1.m)
  *
- * Reference: policykf/baselines/stkf.py (new_stkf, new_stkf_update, match_1), originally new_stkf.m /
+ * Reference: policykf_bench/baselines/stkf.py (new_stkf, new_stkf_update, match_1), originally new_stkf.m /
  * match_1.m (Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., "A Novel Kullback-Leibler Divergence
  * Minimization-Based Adaptive Student's t-Filter").
  * Author defaults (main.m): v=5, N=50, tau=lambda=0.15; KL matching up to 100 iterations.

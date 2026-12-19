@@ -13,7 +13,7 @@ import json
 import numpy as np
 import pytest
 
-from policykf.datagen import native_recipe as nr
+from policykf_bench.datagen import native_recipe as nr
 
 
 def _sha(b: bytes) -> str:
@@ -189,7 +189,7 @@ TUNE_COUNTS = {"B1": 10, "B2": 10, "B3": 10, "B4": 10, "B5": 5, "B6": 5, "B7": 5
 @pytest.mark.parametrize("bench", nr.BENCHES)
 def test_tune_seed_files_cover_registry(bench):
     """Each tuning/reserve pool has 1000 records matching pools.manifest.json."""
-    from policykf.bench.pools import MissingManifestError
+    from policykf_bench.pools import MissingManifestError
 
     recipe = nr.load_recipe(bench)
     pools = nr.load_tune(bench)["pools"]
@@ -213,7 +213,7 @@ def test_tune_seed_files_cover_registry(bench):
 )
 def test_python_engine_tune_head_bitwise(bench, split, tmp_path, capsys):
     """First two records of tuning/reserve pools match Octave 10.3.0 digests bitwise."""
-    from policykf.bench.pools import MissingManifestError
+    from policykf_bench.pools import MissingManifestError
 
     try:
         nr.pools_manifest_path()
@@ -275,7 +275,7 @@ def test_python_engine_known_ulp_record(tmp_path, capsys):
 
 def test_known_ulp_records_have_python_digest():
     """Every python_known_ulp record has a sha256_python digest registered in pools.manifest.json."""
-    from policykf.bench.pools import MissingManifestError, record_digests
+    from policykf_bench.pools import MissingManifestError, record_digests
 
     try:
         man_path = nr.pools_manifest_path()

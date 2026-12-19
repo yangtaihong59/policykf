@@ -1,7 +1,7 @@
 """Python reference runners with per-step iteration count instrumentation (without modifying repo files).
 
-Huang et al. methods: *_run in policykf.baselines (NumPy ports verified against Octave, author defaults).
-GPB1 / R-prior: policykf.baselines.bayes_ref.kernels.gpb_bank (numba, same call as api.run gpb_rprior),
+Huang et al. methods: *_run in policykf_bench.baselines (NumPy ports verified against Octave, author defaults).
+GPB1 / R-prior: policykf_bench.baselines.bayes_ref.kernels.gpb_bank (numba, same call as api.run gpb_rprior),
 additionally returning per-step surviving label counts. Nominal KF: baselines.kf_run (kf.m port), plus bayes_ref kf_nominal.
 
 Iteration counting: wraps module-level functions in-process only -- each iteration calls norm twice
@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from policykf.baselines import BASELINES
-from policykf.baselines import aorkf as _aorkf
-from policykf.baselines import ssmkf as _ssmkf
-from policykf.baselines import stkf as _stkf
-from policykf.baselines import swrkf as _swrkf
-from policykf.baselines.bayes_ref import api, kernels, prior
-from policykf.baselines.bayes_ref.inputs import FilterInput
 from policykf.datagen.model import TrackModel
+from policykf_bench.baselines import BASELINES
+from policykf_bench.baselines import aorkf as _aorkf
+from policykf_bench.baselines import ssmkf as _ssmkf
+from policykf_bench.baselines import stkf as _stkf
+from policykf_bench.baselines import swrkf as _swrkf
+from policykf_bench.baselines.bayes_ref import api, kernels, prior
+from policykf_bench.baselines.bayes_ref.inputs import FilterInput
 
 PY_NAME = {
     "KF": "KF-nominal",

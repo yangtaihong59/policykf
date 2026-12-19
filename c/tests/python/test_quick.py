@@ -60,7 +60,7 @@ def test_astf_teacher_forced(lib, items):
 
 
 def test_gpb1(lib, items):
-    from policykf.baselines.bayes_ref import prior
+    from policykf_bench.baselines.bayes_ref import prior
 
     bank = prior.build_bank(3, 3)
     for it in items:
@@ -83,7 +83,7 @@ def test_rprior_short(lib, items):
 
 
 def test_bank(lib):
-    from policykf.baselines.bayes_ref import prior
+    from policykf_bench.baselines.bayes_ref import prior
 
     for Kp, Kk in ((3, 3), (5, 5)):
         pb = bank_from_python(prior.build_bank(Kp, Kk))

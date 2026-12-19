@@ -106,7 +106,7 @@ def main():
         deploy=dict(kind="t_lib", level="deploy", L=dep_L),
         ref=dict(kind="t_lib", level="ref", L=ref_L),
         rule=__doc__,
-        grids="See policykf.baselines.bayes_ref.temporal.LIB_GRIDS",
+        grids="See policykf_bench.baselines.bayes_ref.temporal.LIB_GRIDS",
         sources={
             p: sha(p)
             for p in (

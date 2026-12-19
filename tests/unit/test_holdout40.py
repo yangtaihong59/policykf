@@ -1,9 +1,9 @@
 import numpy as np
 
-from policykf.l96.compare import BOUNDS, TRIALS
-from policykf.l96.families import CONTROLS, NAMES
-from policykf.l96.filters import DEFAULT, track
-from policykf.l96.holdout import PRIOR, SETS, grids, rank
+from policykf_bench.l96.compare import BOUNDS, TRIALS
+from policykf_bench.l96.families import CONTROLS, NAMES
+from policykf_bench.l96.filters import DEFAULT, track
+from policykf_bench.l96.holdout import PRIOR, SETS, grids, rank
 
 
 def test_tuning_objective():
@@ -42,7 +42,7 @@ def test_seed_separation():
 
 
 def test_report_keeps_failed_trajectories_and_ties():
-    from policykf.l96.report_holdout import stats
+    from policykf_bench.l96.report_holdout import stats
 
     row = dict(
         rmse=np.array([1.0, 3.0, 5.0]),

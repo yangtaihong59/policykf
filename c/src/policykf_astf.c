@@ -2,7 +2,7 @@
  * policykf_astf.c -- ASTF single step (new_stkf.m + match_1.m)
  *
  * Line-by-line match to new_stkf.m / match_1.m (original statements quoted in comments) and
- * new_stkf_update / match_1 in policykf/baselines/stkf.py. Conventions matching the Python port:
+ * new_stkf_update / match_1 in policykf_bench/baselines/stkf.py. Conventions matching the Python port:
  *   (vvv/(vvv-2))*(H*Pkk*H^T) in Bk (scalar multiply after matrix product); Wk via mrdivide;
  *   deta2 = (nu^T * inv(Pzz)) * nu.
  * Early exit in match_1: the original norm(Sigma2-Sigma20)<1e-98 holds only at an exact fixed

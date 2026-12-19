@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from policykf.bench.pools import CONFIGS, check_forbidden, get_pool, load_registry
+from policykf_bench.pools import CONFIGS, check_forbidden, get_pool, load_registry
 
 
 def freeze(targets: list[str], destination: Path, config_dir: Path = CONFIGS) -> dict:

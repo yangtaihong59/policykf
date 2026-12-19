@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.baselines import kf_run
 from policykf.core import PolicyKFNet, run
 from policykf.core.net import net_from_config
 from policykf.datagen.data import sample_batch
@@ -13,6 +12,7 @@ from policykf.datagen.model import radar_model
 from policykf.datagen.noise import NoiseSpec
 from policykf.datagen.sim import trajsim
 from policykf.datagen.turn import turn, visible
+from policykf_bench.baselines import kf_run
 
 
 @pytest.mark.parametrize("rate", [0.0, 1e-11, -1e-8, 0.00049, -0.00051, np.pi / 60, -0.15])
@@ -85,7 +85,7 @@ def test_nominal():
 
 
 def test_ckf_and_baselines_at_cut():
-    from policykf.bench.radar import BASELINES
+    from policykf_bench.radar import BASELINES
 
     m = radar_model()
     # Points of one cubature set lie on both sides of ±π.
@@ -101,7 +101,7 @@ def test_ckf_and_baselines_at_cut():
 
 
 def test_metrics():
-    from policykf.bench.radar import metrics
+    from policykf_bench.radar import metrics
 
     a = np.full((4, 105), 100.0**2)
     a[1, -50:] = 150.0**2

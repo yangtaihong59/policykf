@@ -204,7 +204,6 @@ def family_batch(
     rng: np.random.Generator,
     *,
     with_rates: bool = False,
-    with_oracle: bool = False,
     iid_only: bool = False,
 ) -> Batch:
     """B trajectories from a single family: calls noiseset per trajectory if given a family name,
@@ -212,8 +211,6 @@ def family_batch(
 
     When with_rates=True, also populates rate_true [B,2] (consumes no RNG; other fields unchanged).
     """
-    if with_oracle and model.measurement is not Measurement.LINEAR:
-        raise ValueError("oracle_full requires a linear sensor")
     if isinstance(family, NoiseSpec):
         spec: NoiseSpec | list[NoiseSpec] = family
     else:
@@ -222,22 +219,7 @@ def family_batch(
             if iid_only
             else [noiseset(family, rng, model, T) for _ in range(B)]
         )
-    tb = (
-        trajsim(model, spec, T, B, rng, with_latents=True)
-        if with_oracle
-        else trajsim(model, spec, T, B, rng)
-    )
-    oracle_fields = {}
-    if with_oracle:
-        from policykf.datagen.oracle_full import oracle_full_run
-
-        xo = oracle_full_run(tb).x
-        mse = np.square(tb.x_true[..., :2] - xo[..., :2]).sum(-1)
-        oracle_fields = dict(
-            oracle_x=xo,
-            oracle_mse=mse.mean(1),
-            oracle_tail_mse=(mse[:, 19:].mean(1) if T >= 20 else np.zeros(B)),
-        )
+    tb = trajsim(model, spec, T, B, rng)
     n = tb.noise
     rate_true = None
     if with_rates:
@@ -257,7 +239,6 @@ def family_batch(
         q_scale=n.q_scale,
         r_scale=n.r_scale,
         rate_true=rate_true,
-        **oracle_fields,
     )
 
 
@@ -271,7 +252,6 @@ def sample_batch(
     mix: str = "v1",
     with_rates: bool = False,
     p0_profile: str = "fixed",
-    with_oracle: bool = False,
     push_prob: float = 0.0,
     bias_step_prob: float = 0.0,
 ) -> Batch:
@@ -294,7 +274,6 @@ def sample_batch(
                 T,
                 rng,
                 with_rates=with_rates,
-                with_oracle=with_oracle,
                 iid_only=iid,
             )
             for (f, iid, _), n in zip(components, counts, strict=True)
@@ -313,7 +292,6 @@ def sample_batch(
                 T,
                 rng,
                 with_rates=with_rates,
-                with_oracle=with_oracle,
                 iid_only=(mix == "rprior_iid_v1" and f == "F10"),
             )
             for f, n in zip(fams, counts, strict=True)
@@ -336,17 +314,12 @@ def fixed_set(
     *,
     with_rates: bool = False,
     p0_profile: str = "fixed",
-    with_oracle: bool = False,
 ) -> Batch:
     """Fixed validation set: per_family trajectories per family, stream SeedSequence([seed, family_id, T])."""
     parts = []
     for f in families:
         rng = np.random.default_rng(np.random.SeedSequence([seed, FAMILY_IDS[f], T]))
-        parts.append(
-            family_batch(
-                model, f, per_family, T, rng, with_rates=with_rates, with_oracle=with_oracle
-            )
-        )
+        parts.append(family_batch(model, f, per_family, T, rng, with_rates=with_rates))
     return with_initial_covariance(_concat(parts), model, [seed, T], p0_profile)
 
 

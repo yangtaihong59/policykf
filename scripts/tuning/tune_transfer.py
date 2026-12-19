@@ -22,10 +22,10 @@ from pathlib import Path
 import numpy as np
 from scipy.io import savemat
 
-from policykf.bench.metrics import position_metrics
-from policykf.bench.pools import get_pool, verify_file
-from policykf.bench.rollout import available_memory_bytes, load_batch, write_json
-from policykf.tune.evaluators import evaluate
+from policykf_bench.metrics import position_metrics
+from policykf_bench.pools import get_pool, verify_file
+from policykf_bench.rollout import available_memory_bytes, load_batch, write_json
+from policykf_bench.tune.evaluators import evaluate
 
 _CELLS: dict = {}
 Q_SCALES = [1, *range(5, 56, 5)]

@@ -32,18 +32,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import scenario_ref as demo_scenario  # noqa: E402
 
-from policykf.baselines.aorkf import aorkf_run, aorkf_update  # noqa: E402
-from policykf.baselines.bayes_ref import api as bayes_api  # noqa: E402
-from policykf.baselines.bayes_ref import kernels as bayes_kernels  # noqa: E402
-from policykf.baselines.kf import kf as kf_step_py  # noqa: E402
-from policykf.baselines.ssmkf import V_DEFAULT, new_ssmkf_1_run, new_ssmkf_1_update  # noqa: E402
-from policykf.baselines.stkf import new_stkf_run, new_stkf_update  # noqa: E402
-from policykf.baselines.swrkf import swrkf as swrkf_step_py  # noqa: E402
-from policykf.baselines.swrkf import swrkf_run  # noqa: E402
 from policykf.core.checkpoint import load_checkpoint  # noqa: E402
 from policykf.core.run import EvalPush  # noqa: E402
 from policykf.core.run import run as policykf_run  # noqa: E402
 from policykf.core.state import RunConfig  # noqa: E402
+from policykf_bench.baselines.aorkf import aorkf_run, aorkf_update  # noqa: E402
+from policykf_bench.baselines.bayes_ref import api as bayes_api  # noqa: E402
+from policykf_bench.baselines.bayes_ref import kernels as bayes_kernels  # noqa: E402
+from policykf_bench.baselines.kf import kf as kf_step_py  # noqa: E402
+from policykf_bench.baselines.ssmkf import (  # noqa: E402
+    V_DEFAULT,
+    new_ssmkf_1_run,
+    new_ssmkf_1_update,
+)
+from policykf_bench.baselines.stkf import new_stkf_run, new_stkf_update  # noqa: E402
+from policykf_bench.baselines.swrkf import swrkf as swrkf_step_py  # noqa: E402
+from policykf_bench.baselines.swrkf import swrkf_run  # noqa: E402
 
 CKPTS = {
     "w16": "model-W16-L2-resln-push03-2026311101.pt",

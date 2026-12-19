@@ -1,6 +1,6 @@
 /**
  * ASTF (Huang et al.: KL adaptive Student-t filter new_stkf + match_1, author default parameters;
- * mirrors c/src/policykf_astf.c and policykf/baselines/stkf.py).
+ * mirrors c/src/policykf_astf.c and policykf_bench/baselines/stkf.py).
  */
 
 import { indexFaults, normalizeZ } from '../model.js';

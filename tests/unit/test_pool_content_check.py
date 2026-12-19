@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from policykf.bench import content_check
-from policykf.bench import pools as bench_pools
-from policykf.datagen import pools as datagen_pools
+from policykf_bench import content_check
+from policykf_bench import pools as bench_pools
+from policykf_bench.datagen import pools as datagen_pools
 
 
 def _save_npz(path: Path, arrays: dict[str, np.ndarray], *, compressed: bool = True) -> str:

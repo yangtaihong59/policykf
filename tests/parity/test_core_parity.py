@@ -1,7 +1,7 @@
 """Zero-initialized network is bitwise identical to nominal KF (CPU, FP64).
 
 Reads the first 16 trajectories of B3 (YH16) dev pool; skips if the pool is missing,
-with a hint to generate it via ``python -m policykf pools --kind bench``.
+with a hint to generate it via ``python -m policykf_bench pools --kind bench``.
 """
 
 from __future__ import annotations

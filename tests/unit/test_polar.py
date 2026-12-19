@@ -6,8 +6,6 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.baselines import apivbkf_1_run, hkf_run, kf_run
-from policykf.bench.polar_preview import BASELINES, MIX, score
 from policykf.core import PolicyKFNet, RunConfig, run, train_push
 from policykf.datagen.data import fixed_set, train_mix
 from policykf.datagen.measurement import Measurement, wrap
@@ -15,6 +13,8 @@ from policykf.datagen.model import trackset
 from policykf.datagen.noise import NoiseSpec
 from policykf.datagen.sim import TrajBatch, trajsim
 from policykf.train.loss import cal_loss, nll_terms
+from policykf_bench.baselines import apivbkf_1_run, hkf_run, kf_run
+from policykf_bench.polar_preview import BASELINES, MIX, score
 
 M = trackset(r=36.0, polar={"x0": [-1800.0, -4.0, -300.0, 4.0], "sigma_theta": 0.02})
 OBS = M.measurement

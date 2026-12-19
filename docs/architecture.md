@@ -50,11 +50,14 @@ Starting from $(\hat{x}^+_{k-1}, P^+_{k-1})$, step $k$ predicts and then updates
 
 ## Module Dependencies
 
+The repository ships two Python packages. `policykf` is the method (`core/`, `accel/`, `train/`, and the training-prior `datagen/`) and depends only on NumPy, SciPy, PyTorch, and PyYAML. `policykf_bench` is the benchmark suite (evaluation, statistics, reports, B1–B8 data and pools, baselines, tuning, fixed-pool fine-tuning, Lorenz-96). `policykf_bench` imports `policykf`; the reverse is forbidden and enforced by `tests/unit/test_import_direction.py`.
+
 - `core/` depends only on `datagen/measurement.py` and `datagen/turn.py` (for nonlinear measurement charts).
 - `accel/` wraps `core/` without duplicating filter math.
-- Online training (`train/loop.py`) depends on `core/` and `datagen/`. Fixed-pool fine-tuning (`train/pool.py`, `train/pool_group.py`, `train/window.py`) intentionally depends on `bench/` for the SHA-verified pool registry, forbidden-split anti-leakage gate, batch loader, and holdout ARMSE metric.
+- Online training (`policykf/train/loop.py`) depends on `core/` and `datagen/`.
+- Fixed-pool fine-tuning (`policykf_bench/finetune/`) reuses the method's training step but needs the benchmark's SHA-verified pool registry, forbidden-split anti-leakage gate, batch loader, and holdout ARMSE metric, so it lives in `policykf_bench` and runs as `python -m policykf_bench finetune`.
 
 ## Nonlinear and High-Dimensional Extensions
 
-- **7-D coordinated-turn radar (EKF)**: Implemented in `src/policykf/datagen/{turn,measurement}.py`, `src/policykf/bench/{radar,polar_preview}.py`, and recipe `configs/recipes/push03-ct7.yaml`.
-- **40-D Lorenz-96**: Implemented under `src/policykf/l96/` and `src/policykf/datagen/lorenz.py`, sharing the same bounded-action control principle in an EKF setting.
+- **7-D coordinated-turn radar (EKF)**: Implemented in `src/policykf/datagen/{turn,measurement}.py`, `src/policykf_bench/{radar,polar_preview}.py`, and recipe `configs/recipes/push03-ct7.yaml`.
+- **40-D Lorenz-96**: Implemented under `src/policykf_bench/l96/`, sharing the same bounded-action control principle in an EKF setting.

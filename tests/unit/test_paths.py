@@ -105,7 +105,7 @@ def test_native_record_sha_and_input_mapping(monkeypatch, tmp_path):
 
 
 def test_filter_input_provenance_preserves_original(monkeypatch, tmp_path):
-    from policykf.baselines.bayes_ref.inputs import load_filter_input
+    from policykf_bench.baselines.bayes_ref.inputs import load_filter_input
 
     assets = tmp_path / "assets"
     assets.mkdir()

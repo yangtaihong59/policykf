@@ -1,6 +1,6 @@
 """Shared test helpers for reading release assets and generated data pools.
 
-All asset lookups go through ``policykf.bench.pools.get_model`` and ``get_pool``.
+All asset lookups go through ``policykf_bench.pools.get_model`` and ``get_pool``.
 When a required asset or manifest is absent, tests skip with the exact command to obtain it.
 """
 
@@ -12,16 +12,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from policykf.bench.pools import MissingManifestError, get_model, get_pool
 from policykf.datagen.model import TrackModel
+from policykf_bench.pools import MissingManifestError, get_model, get_pool
 
 HERE = Path(__file__).resolve().parent
 HINT_MODEL = "run: python tools/fetch_assets.py --dest $POLICYKF_ASSETS --groups models"
 HINT_MANIFEST = "run: python tools/fetch_assets.py --dest $POLICYKF_ASSETS --groups manifests"
-HINT_POOL = "run: python -m policykf pools --kind bench (writes to POLICYKF_ASSETS)"
+HINT_POOL = "run: python -m policykf_bench pools --kind bench (writes to POLICYKF_ASSETS)"
 HINT_ASSETS = (
     "set POLICYKF_ASSETS, run python tools/fetch_assets.py --dest $POLICYKF_ASSETS, "
-    "and generate pools with python -m policykf pools"
+    "and generate pools with python -m policykf_bench pools"
 )
 
 

@@ -2,7 +2,7 @@
  * policykf_aorkf.c -- AORKF single step
  *
  * Line-by-line match to aorkf.m (original statements quoted in comments) and aorkf_update in
- * policykf/baselines/aorkf.py. Two conventions shared with the Python port: gamma1 = tr(E[P-]^-1 * D1)
+ * policykf_bench/baselines/aorkf.py. Two conventions shared with the Python port: gamma1 = tr(E[P-]^-1 * D1)
  * and gamma2 = tr(E[R]^-1 * D2) (original trace(D*inv(E)), identical trace), and Kk solved via
  * mrdivide. After convergence (break), E[P-], E[R], and lambda are not updated further.
  */

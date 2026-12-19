@@ -6,9 +6,9 @@ import itertools
 
 import numpy as np
 
-from policykf.baselines.bayes_ref import api, inputs, kernels, kernels_gsm, temporal
-from policykf.baselines.bayes_ref.homes import _q0
-from policykf.baselines.bayes_ref.inputs import FilterInput
+from policykf_bench.baselines.bayes_ref import api, inputs, kernels, kernels_gsm, temporal
+from policykf_bench.baselines.bayes_ref.homes import _q0
+from policykf_bench.baselines.bayes_ref.inputs import FilterInput
 
 F = np.block([[np.eye(2), np.eye(2)], [np.zeros((2, 2)), np.eye(2)]])
 H = np.hstack([np.eye(2), np.zeros((2, 2))])

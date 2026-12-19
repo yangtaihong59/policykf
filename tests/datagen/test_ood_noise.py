@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from policykf.datagen.data import train_mix
-from policykf.datagen.ood_noise import CASES, generate_case
+from policykf_bench.datagen.ood_noise import CASES, generate_case
 
 
 def test_cases_are_json_and_never_enter_training_mix():

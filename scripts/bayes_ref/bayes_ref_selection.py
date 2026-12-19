@@ -38,7 +38,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from native_home_common import ROOT, read, save, sha, terms, write
 
-from policykf.baselines.bayes_ref import api, homes, inputs
+from policykf_bench.baselines.bayes_ref import api, homes, inputs
 
 BASE = resource_path(ROOT / "outputs/evaluations/bayes_reference_20260929")
 SEL = BASE / "selection"
@@ -49,7 +49,7 @@ IID = ["YH10", "YH22", "YH16", "YH09", "YH21"]
 SEL_HOMES = IID + ["YH12", "YH13", "YH07"]
 CHUNK = {"sel": 40, "breadth": 32}
 SOURCES = [
-    ROOT / "src/policykf/baselines/bayes_ref" / n
+    ROOT / "src/policykf_bench/baselines/bayes_ref" / n
     for n in ("__init__.py", "inputs.py", "homes.py", "prior.py", "skew.py", "kernels.py", "api.py")
 ] + [resource_path(__file__).resolve(), HERE.parent / "pools/native_home_common.py"]
 

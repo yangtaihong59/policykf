@@ -4,18 +4,18 @@ The script edits a copy of pools.manifest.json (in --manifest or $POLICYKF_ASSET
 and writes configs/experiments/paper/confirm-check.yaml inside the checkout given by --repo.
 Run it in a separate copy (for example a ``git worktree``), never in your main checkout.
 
-Record digests come from src/policykf/datagen/seeds/<B>/sha256-confirm.txt (B4/B7/B8) or
+Record digests come from src/policykf_bench/datagen/seeds/<B>/sha256-confirm.txt (B4/B7/B8) or
 sha256-confirm-python.txt (B1/B2/B3/B5/B6), so every file is verified on load.
 
 Example::
 
-    python -m policykf datagen --bench B2 --split confirm --out $POLICYKF_ASSETS/pool-confirm-B2-native
+    python -m policykf_bench datagen --bench B2 --split confirm --out $POLICYKF_ASSETS/pool-confirm-B2-native
     git worktree add --detach ../policykf-confirm-check
     python tools/confirm_check.py --repo ../policykf-confirm-check
     cd ../policykf-confirm-check
-    python -m policykf eval   --exp configs/experiments/paper/confirm-check.yaml
-    python -m policykf stats  --exp configs/experiments/paper/confirm-check.yaml
-    python -m policykf report --exp configs/experiments/paper/confirm-check.yaml
+    python -m policykf_bench eval   --exp configs/experiments/paper/confirm-check.yaml
+    python -m policykf_bench stats  --exp configs/experiments/paper/confirm-check.yaml
+    python -m policykf_bench report --exp configs/experiments/paper/confirm-check.yaml
 
 To evaluate your own freshly trained checkpoint without manually editing ``configs/models.yaml``::
 
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest = json.loads(manifest_src.read_text(encoding="utf-8"))
     for bench in benches:
         name = f"pool-confirm-{bench}-native"
-        folder = root / f"src/policykf/datagen/seeds/{bench}"
+        folder = root / f"src/policykf_bench/datagen/seeds/{bench}"
         sha_file = folder / "sha256-confirm.txt"
         if not sha_file.exists():
             sha_file = folder / "sha256-confirm-python.txt"
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     exp["name"] = "confirm-check"
     exp["pools"] = list(benches)
     if args.extra_ckpt:
-        from policykf.bench.pools import model_record_from_checkpoint, parse_extra_ckpt
+        from policykf_bench.pools import model_record_from_checkpoint, parse_extra_ckpt
 
         models_path = root / "configs/models.yaml"
         models_reg = yaml.safe_load(models_path.read_text(encoding="utf-8"))

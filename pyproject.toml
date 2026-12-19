@@ -27,7 +27,6 @@ dependencies = [
     "torch>=2.4",
     "PyYAML>=6",
     "setuptools",  # required at runtime by torch.compile (Inductor)
-    "threadpoolctl>=3",  # deterministic single-threaded BLAS in serial bootstrap
 ]
 
 [project.urls]
@@ -37,18 +36,24 @@ Issues = "https://github.com/yangtaihong59/policykf/issues"
 
 [project.scripts]
 policykf = "policykf.__main__:main"
+policykf-bench = "policykf_bench.__main__:main"
 
 [project.optional-dependencies]
+# Benchmark suite (policykf_bench) only: tuning, plots, Bayesian reference kernels, serial bootstrap.
+bench = [
+    "optuna>=5.1,<6",  # policykf_bench.tune, policykf_bench.l96.compare
+    "matplotlib",  # tune/l96 plots, tools/tuning
+    "numba",  # tools/bayes_ref kernels, web/tools/make_golden.py
+    "threadpoolctl>=3",  # policykf_bench.stats: single-threaded BLAS in serial bootstrap
+]
 dev = ["pytest", "pytest-xdist", "ruff"]
-tune = ["optuna>=5.1,<6", "matplotlib"]
-bayes = ["numba"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["policykf*"]
+include = ["policykf", "policykf.*", "policykf_bench", "policykf_bench.*"]
 
 [tool.setuptools.package-data]
-"policykf.datagen" = ["seeds/B*/*.json", "seeds/B*/*.txt"]
+"policykf_bench.datagen" = ["seeds/B*/*.json", "seeds/B*/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

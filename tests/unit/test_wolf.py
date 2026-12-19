@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from policykf.baselines.wolf import wolf_update
+from policykf_bench.baselines.wolf import wolf_update
 
 
 @pytest.mark.parametrize("md", [False, True])

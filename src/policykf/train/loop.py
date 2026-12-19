@@ -225,9 +225,9 @@ def _make_batch_source(model, dc, seed: int, epochs: int, device: torch.device):
 
 def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
     if recipe["data"].get("source") == "pool":
-        from policykf.train.pool import train_pool
-
-        return train_pool(recipe, seed, out, max_updates)
+        raise SystemExit(
+            "data.source=pool is fixed-pool fine-tuning; use: python -m policykf_bench finetune"
+        )
     out = resource_path(out)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(
@@ -408,14 +408,7 @@ def main(argv=None) -> dict:
         description="PolicyKF training (all parameters come from recipe YAML)"
     )
     p.add_argument("--recipe", required=True)
-    p.add_argument("--seed", type=int)
-    p.add_argument(
-        "--pack",
-        help="Fixed-pool candidate manifest JSON; explicit seed/overrides per entry, packed via vmap for matching architectures",
-    )
-    p.add_argument(
-        "--resume", action="store_true", help="Packed training only: resume from group-last.pt"
-    )
+    p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", required=True)
     p.add_argument(
         "--max-updates",
@@ -429,26 +422,6 @@ def main(argv=None) -> dict:
         help="Print resolved recipe only, without writing any files",
     )
     a = p.parse_args(argv)
-    if a.pack:
-        from policykf.train.pool_group import load_candidates, train_group
-
-        if a.seed is not None:
-            p.error(
-                "Seeds for --pack come from the candidate manifest; do not pass a shared --seed"
-            )
-        rows = load_candidates(a.pack, a.recipe, a.override)
-        if a.dry_run:
-            print(
-                json.dumps(
-                    dict(candidates=rows, out=a.out, max_updates=a.max_updates, resume=a.resume),
-                    ensure_ascii=False,
-                    indent=2,
-                )
-            )
-            return rows
-        return train_group(rows, a.out, a.max_updates, a.resume)
-    if a.seed is None or a.resume:
-        p.error("Single-candidate training requires --seed; --resume is only supported with --pack")
     recipe = load_recipe(a.recipe, a.override)
     if a.dry_run:
         print(

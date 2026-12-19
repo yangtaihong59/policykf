@@ -1,7 +1,7 @@
 /*
  * policykf_rstkf.h -- Robust Student-t KF (RSTKF, apivbkf_1.m)
  *
- * Reference: apivbkf_1 / apivbkf_1_update in policykf/baselines/stkf.py, originally apivbkf_1.m
+ * Reference: apivbkf_1 / apivbkf_1_update in policykf_bench/baselines/stkf.py, originally apivbkf_1.m
  * (comparison method in the KL-divergence paper directory). Variational iteration with an
  * inverse-Wishart prior on P- and Student-t scale variables xi, lambda.
  * Author defaults (main.m): N=50, v1=v2=5, tao=4.

@@ -20,8 +20,8 @@ sys.path.insert(0, str(resource_path(__file__).resolve().parent))
 import bayes_ref_dev as dev  # noqa: E402
 from native_home_common import write  # noqa: E402
 
-from policykf.baselines.bayes_ref import api, homes, inputs, skew  # noqa: E402
-from policykf.baselines.bayes_ref.api import _run_table, _single  # noqa: E402
+from policykf_bench.baselines.bayes_ref import api, homes, inputs, skew  # noqa: E402
+from policykf_bench.baselines.bayes_ref.api import _run_table, _single  # noqa: E402
 
 
 def cmd_audit(out: Path) -> None:

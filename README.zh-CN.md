@@ -30,7 +30,7 @@ python -m http.server -d web 8000
 
 - **解析 KF/EKF 不变 + 有界控制动作**：小型 GRU 策略在不变的解析 KF/EKF 上输出有界动作（`λ`、`α >= 1`、`b`、`s`、`γ`）（[`src/policykf/core/step.py`](src/policykf/core/step.py)），零初始化时与名义滤波器逐位一致，并提供可选推理期影响护栏（[`docs/influence-guard.md`](docs/influence-guard.md)）。
 - **单一参数集覆盖 15 个训练噪声族**：有监督摊销训练配方（[`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)）覆盖 15 个噪声族（`F1`–`F14`、`F10m`），在 8 个公开基准（`B1`–`B8`）、族外（`OOF-A`）及时间相关池上统一评测。
-- **非线性与高维扩展**：同一策略框架嵌入 EKF，支持 7 维协同转弯雷达跟踪（[`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)）和 40 维 Lorenz-96 同化（[`src/policykf/l96/`](src/policykf/l96/)）。
+- **非线性与高维扩展**：同一策略框架嵌入 EKF，支持 7 维协同转弯雷达跟踪（[`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)）和 40 维 Lorenz-96 同化（[`src/policykf_bench/l96/`](src/policykf_bench/l96/)）。
 - **从 PC 到微控制器的固定单步开销**：设计精度下（FP32 网络、FP64 递推），`W16-L2` / `W32-L2` / `W64-L2` 在 Threadripper 7970X（C99 `gcc -O2` 单线程，[`c/`](c/)）上为 **3.95 / 8.77 / 23.91 µs/步**，在 STM32H743（480 MHz，Cortex-M7）上为 **108 / 195 / 553 µs/步**，在 STM32F411（100 MHz，Cortex-M4F，全 FP32，[`firmware/`](firmware/)）上为 **650 / 1,289 / 3,615 µs/步**。
 - **纯 Python 数据生成器与配套文档**：仅需 NumPy 与 SciPy 即可本地复现 B1–B8 与 15 族数据池（[`docs/datagen.md`](docs/datagen.md)），并附对齐的传统/VB/贝叶斯/学习型基线与 [扩展结果 PDF](docs/paper/extended_results.pdf)。
 
@@ -86,10 +86,10 @@ python -m policykf train \
 
 # 3. 评测、统计与汇总报告（需先通过 fetch_assets 与 pools 准备 $POLICYKF_ASSETS；
 #    评测自训权重可直接传 --extra-ckpt NAME=PATH --only-extra-ckpts）
-python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml --dry-run
-python -m policykf eval   --exp configs/experiments/paper/demo-lamcap.yaml
-python -m policykf stats  --exp configs/experiments/paper/demo-lamcap.yaml
-python -m policykf report --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml --dry-run
+python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench stats  --exp configs/experiments/paper/demo-lamcap.yaml
+python -m policykf_bench report --exp configs/experiments/paper/demo-lamcap.yaml
 ```
 
 最简 Python 推理调用（详见 [`docs/architecture.md`](docs/architecture.md)）：
@@ -121,9 +121,9 @@ python tools/fetch_assets.py --list
 python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
 
 # 本地生成全部数据池并按清单校验（优先整文件 SHA-256，若不同 CPU 的舍入差异改变了压缩包哈希，自动改为逐数组内容校验）
-python -m policykf pools --kind all   --out "$POLICYKF_ASSETS" --check
-python -m policykf pools --kind bench --out "$POLICYKF_ASSETS" --check
-python -m policykf datagen --bench B5 --split confirm --check
+python -m policykf_bench pools --kind all   --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench pools --kind bench --out "$POLICYKF_ASSETS" --check
+python -m policykf_bench datagen --bench B5 --split confirm --check
 ```
 
 ## 测试
@@ -131,7 +131,7 @@ python -m policykf datagen --bench B5 --split confirm --check
 以下测试均在仓库根目录执行：
 
 ```bash
-pip install -e ".[dev,tune,bayes]"
+pip install -e ".[bench,dev]"
 
 # 全量测试（含 CUDA 用例；无 GPU、缺 Octave 或外部资产时自动跳过对应项）
 pytest -q
@@ -157,7 +157,7 @@ node web/tests/check_scenario_stats.mjs
 
 论文中报告的传统/变分贝叶斯（VB）基线数字由**原作者 MATLAB 代码在 GNU Octave（10.3.0）下**计算，模型基方法（`NUV-OIKF` 与 `MCKF`）由我们的 **C99 参考库**计算；这些预计算参考结果仍照常随 GitHub Release 资产发布（`--groups results`）。
 
-同时，本仓库提供了覆盖 [`configs/pool54.yaml`](configs/pool54.yaml) 全部 54 套冻结基线配置（共 26 个算法键）的**独立、对齐的纯 Python（向量化 NumPy/FP64）复现实现**，并内置贝叶斯参考（`GPB1`/`GPB2`/`R-prior`/`R-gen`）、学习型基线与非线性基线。配合 `python -m policykf pools` / `datagen`，无需 MATLAB、Octave 或外部 C 共享库即可从零生成全部数据池与基线结果。
+同时，本仓库提供了覆盖 [`configs/pool54.yaml`](configs/pool54.yaml) 全部 54 套冻结基线配置（共 26 个算法键）的**独立、对齐的纯 Python（向量化 NumPy/FP64）复现实现**，并内置贝叶斯参考（`GPB1`/`GPB2`/`R-prior`/`R-gen`）、学习型基线与非线性基线。配合 `python -m policykf_bench pools` / `datagen`，无需 MATLAB、Octave 或外部 C 共享库即可从零生成全部数据池与基线结果。
 
 ### 从零运行纯 Python 基线（`policykf baselines`）
 
@@ -166,20 +166,20 @@ CLI 提供三档预设（`--profile`），将快速验真与占总算力约 75% 
 ```bash
 # 1. quick（约 1 核时；8 核约 5–10 分钟；实测 24 核运行 B1/B2 + 15 族 54 配置共 818 项仅 38.3 s）
 #    每池取确定性前 n=64 条轨迹；含经典/VB/模型基 + GPB1（跳过 R-gen/R-prior 与 bench54）
-python -m policykf baselines --suite bench prior54 --profile quick --workers 16
+python -m policykf_bench baselines --suite bench prior54 --profile quick --workers 16
 
 # 2. paper-core（默认；约 25 核时；32 核约 45–60 分钟 / 8 核约 3 小时）
 #    全量轨迹（B1–B8 n=1000，15 族 n=1024，temporal/OOF-A n=256）；全部经典/VB/模型基 + GPB1
 #    实测：prior54（54×15×1024）= 3.85 核时（30 核 8.6 分钟，较 Octave 96.8 核时快 25.1×）；
 #          bench54 confirm（54×B1–B8）= 4.26 核时（30 核 10.1 分钟）
-python -m policykf baselines --suite all --profile paper-core --workers 16
+python -m policykf_bench baselines --suite all --profile paper-core --workers 16
 
 # 3. paper-full（约 125 核时；32 核约 4–4.5 小时 / 8 核约 15–17 小时）
 #    在 paper-core 基础上追加昂贵贝叶斯参考 R-gen（B1–B8）、R-prior（B1–B5）及 bench54
-python -m policykf baselines --suite all --profile paper-full --workers 16
+python -m policykf_bench baselines --suite all --profile paper-full --workers 16
 
 # 按实验 YAML 定向计算所需的 compare.baselines 键
-python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml --profile paper-core --workers 16
+python -m policykf_bench baselines --exp configs/experiments/paper/paper-seeds5.yaml --profile paper-core --workers 16
 ```
 
 `eval`、`stats`、`report` 与 `tools/prior15_table.py` 均支持 `--baselines-dir DIR` 和 `--baseline-source {auto,local,release}`（默认 `auto` 优先读取经 SHA-256 校验的本地 `.npz`，缺失时回退至 Release 资产；若需对齐早期开发池 `VB_tuned` `.npy` 存档而非论文主表 `:new` 配置，可加 `--vb-tuned-variant legacy`）。
@@ -192,8 +192,8 @@ python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml -
 - **严格容差一致（`rtol=1e-6, atol=1e-9`）**：全部收缩型 VB 与模型基滤波器均通过静态夹具整轨检验。在全量 15 族池（`54 × 15 × 1,024 = 810` 单元格，3.318 亿轨步）中，全部 765 个 Tier 1/2 单元格有 **763 / 765（99.74%）** 两位小数 ARMSE 与 Octave/C 完全一致、**764 / 765（99.87%）** 发散计数零差异（`Δ = 0`）。在 `15-fam. tuned`（`10 × 15 × 1,024`）中，9 个非 ASTF 算法 **135 / 135** 单元格两位小数与发散数全一致（`armse_rel <= 2.11e-10`），表列 **15 / 15** 全一致；`OOF-A`（24 池）**24 / 24** 两位小数全一致。
 - **未对称化 / 舍入放大型滤波器**：原 MATLAB 公式中 `ASTF@YH10`（`new_stkf`）与 `SWVAKF`（`new_aprivbkf`）未对协方差更新做对称化，在长时域（`T = 200..5000`）上 1-ULP 的 BLAS/LAPACK 舍入差可能被放大并改变个别崩溃时机；`RSTKF_fixed@YH09:new` 与 `SSMKF-S@YH22:new` 在少数重尾轨迹上亦存在 1-ULP 混沌敏感（已通过在 GNU Octave 6.4.0 与 10.3.0 上运行同一份 `.m` 文件产生同量级甚至更大偏离予以证实）。教师强制（teacher-forced）单步检验（`rtol=1e-6, atol=1e-9`）已验证零移植误差。
 - **有意的数值稳健性改进**：
-  1. `mixture_STKF@YH12`（[`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py)）对 12 个过程噪声分量权重采用 `slogdet` 与平移 log-sum-exp（`softmax`），避免超大 `pik >= 50` 时的 `exp(>709.78)` 上溢；在全部论文配置（`pik ∈ {0.18, 5.0, 11.67}`）下 30/30 单元格与 Octave 一致（`max_rel_err2 <= 5.80e-8`、`armse_rel <= 4.03e-14`，发散数 0 差异）。
-  2. `YH07` 6 个 GSM 滤波器（[`gsm.py`](src/policykf/baselines/gsm.py)）采用数学等价的有理化求根分支，避免大自由度极限（`w, v -> 1e12`）下的灾难性有效数字抵消，180/180 单元格全部通过 Tier 2（`max_rel_err2 <= 1.07e-9`、`armse_rel <= 3.45e-15`）。
+  1. `mixture_STKF@YH12`（[`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py)）对 12 个过程噪声分量权重采用 `slogdet` 与平移 log-sum-exp（`softmax`），避免超大 `pik >= 50` 时的 `exp(>709.78)` 上溢；在全部论文配置（`pik ∈ {0.18, 5.0, 11.67}`）下 30/30 单元格与 Octave 一致（`max_rel_err2 <= 5.80e-8`、`armse_rel <= 4.03e-14`，发散数 0 差异）。
+  2. `YH07` 6 个 GSM 滤波器（[`gsm.py`](src/policykf_bench/baselines/gsm.py)）采用数学等价的有理化求根分支，避免大自由度极限（`w, v -> 1e12`）下的灾难性有效数字抵消，180/180 单元格全部通过 Tier 2（`max_rel_err2 <= 1.07e-9`、`armse_rel <= 3.45e-15`）。
   3. 批处理 LAPACK 求解（`np.linalg.solve` / Cholesky）替代显式 `inv` 与手写 LU（带来 1–2 ULP 舍入顺序差异）。
   4. 非法超参显式抛出 `ValueError`，`NUV-OIKF` / `MCKF` 按轨迹 `NaN` 隔离失败（与 C 参考实现失败掩码 100% 一致）。
 
@@ -216,23 +216,23 @@ python -m policykf baselines --exp configs/experiments/paper/paper-seeds5.yaml -
 
 | 基线方法（`pool54` / 其余基线） | Python 模块 | 对应原始论文 / 出处 |
 |---|---|---|
-| `KF-nominal` | [`kf.py`](src/policykf/baselines/kf.py) | 标准卡尔曼滤波器参考 |
-| `Huber-KF` | [`huber.py`](src/policykf/baselines/huber.py) | 回归形式 Huber-KF（Karlgaard, 2007）；Huber 权重取自 M. Bai, Y. Huang, Y. Zhang, J. Chambers, IEEE TAC 2022（`doi:10.1109/TAC.2022.3176837`） |
-| `ASTF@YH10`、`RSTKF@YH10`（B1） | [`stkf.py`](src/policykf/baselines/stkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., *"A Novel Kullback–Leibler Divergence Minimization-Based Adaptive Student's t-Filter"*, IEEE TSP 2019（`doi:10.1109/TSP.2019.2939079`） |
-| `SSMKF@YH22`、`SSMKF-S@YH22`（B2） | [`ssmkf.py`](src/policykf/baselines/ssmkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, *"A Novel Outlier-Robust Kalman Filtering Framework Based on Statistical Similarity Measure"*, IEEE TAC 2020（`doi:10.1109/TAC.2020.3011443`） |
-| `AORKF@YH16`（B3） | [`aorkf.py`](src/policykf/baselines/aorkf.py) | M. Bai, Y. Huang, Y. Zhang, J. Chambers, *"Statistical Similarity Measure-based Adaptive Outlier-Robust State Estimator With Applications"*, IEEE TAC 2022（`doi:10.1109/TAC.2022.3176837`） |
-| `RSTKF_adaptive@YH09`、`RSTKF_fixed@YH09`（B4）、`RSTKF@YH07` | [`rstkf.py`](src/policykf/baselines/rstkf.py) | Y. Huang et al., robust Student's t Kalman filter, IEEE TAES 2017（ResearchGate publication 312299203） |
-| `SWRKF@YH21`（B5） | [`swrkf.py`](src/policykf/baselines/swrkf.py) | Y. Huang et al., *"A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling"*, IEEE TAES 2022（`doi:10.1109/TAES.2022.3164012`） |
-| `MORKF@YH13`（B6） | [`ssmkf_multi.py`](src/policykf/baselines/ssmkf_multi.py) | Y. Huang et al., *"A novel multiple-outlier-robust Kalman filter"*, FITEE 2020（`doi:10.1631/FITEE.2000642`） |
-| `STKF@YH12`（B7 伴随基线） | [`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py) | Y. Huang et al., Gamma 自由度自适应 Student's t VB 滤波器，IEEE/ASME Trans. Mechatronics 2017（B7 伴随基线） |
-| `mixture_STKF@YH12`（B7） | [`stkf_yh12.py`](src/policykf/baselines/stkf_yh12.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, 协同定位重尾混合鲁棒卡尔曼滤波器，IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021（`doi:10.1109/TII.2020.3015001`） |
-| `{sl,st,vg}_{ghsst,ghvg}@YH07`（B8，6 个 GSM 滤波器） | [`gsm.py`](src/policykf/baselines/gsm.py) | Y. Huang et al., 高斯尺度混合（GSM）鲁棒卡尔曼滤波器族，IEEE TSMC: Systems 2021（ResearchGate publication 321841282） |
-| `IVBKF` | [`ivbkf.py`](src/policykf/baselines/ivbkf.py) | Y. Huang et al., *"A New Robust Kalman Filter with Adaptive Estimate of Time-Varying Measurement Bias"* |
-| `VBAKF-PR` | [`vakf.py`](src/policykf/baselines/vakf.py) | Y. Huang et al., 预测误差与量测噪声协方差联合不准确下的逆威沙特变分自适应卡尔曼滤波器，IEEE TAC 2018 |
-| `SWVAKF` | [`vakf.py`](src/policykf/baselines/vakf.py) | Y. Huang et al., 滑窗变分自适应卡尔曼滤波器，IEEE TSP 2020 |
-| `NUV-OIKF`（AM / EM） | [`modelbased.py`](src/policykf/baselines/modelbased.py) | Truzman et al., NUV-OIKF（交替最小化 / EM 抗离群卡尔曼滤波器） |
-| `MCKF` | [`modelbased.py`](src/policykf/baselines/modelbased.py) | Chen et al., Maximum Correntropy Kalman Filter, Automatica 2017 |
-| 学习型与非线性基线（`KalmanNet`、`AKNet`、`RKN`、`MA-UKF`、`WoLF-EKF`） | [`learned/`](src/policykf/baselines/learned/)、[`wolf.py`](src/policykf/baselines/wolf.py) | Revach et al. (2022)、Ni et al. (2024)、Mortada et al. (2025)、Majewski et al.（`arXiv:2603.04360v1`）、Duran-Martin et al.（ICML 2024, PMLR 235） |
+| `KF-nominal` | [`kf.py`](src/policykf_bench/baselines/kf.py) | 标准卡尔曼滤波器参考 |
+| `Huber-KF` | [`huber.py`](src/policykf_bench/baselines/huber.py) | 回归形式 Huber-KF（Karlgaard, 2007）；Huber 权重取自 M. Bai, Y. Huang, Y. Zhang, J. Chambers, IEEE TAC 2022（`doi:10.1109/TAC.2022.3176837`） |
+| `ASTF@YH10`、`RSTKF@YH10`（B1） | [`stkf.py`](src/policykf_bench/baselines/stkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers et al., *"A Novel Kullback–Leibler Divergence Minimization-Based Adaptive Student's t-Filter"*, IEEE TSP 2019（`doi:10.1109/TSP.2019.2939079`） |
+| `SSMKF@YH22`、`SSMKF-S@YH22`（B2） | [`ssmkf.py`](src/policykf_bench/baselines/ssmkf.py) | Y. Huang, Y. Zhang, Y. Zhao, J. Chambers, *"A Novel Outlier-Robust Kalman Filtering Framework Based on Statistical Similarity Measure"*, IEEE TAC 2020（`doi:10.1109/TAC.2020.3011443`） |
+| `AORKF@YH16`（B3） | [`aorkf.py`](src/policykf_bench/baselines/aorkf.py) | M. Bai, Y. Huang, Y. Zhang, J. Chambers, *"Statistical Similarity Measure-based Adaptive Outlier-Robust State Estimator With Applications"*, IEEE TAC 2022（`doi:10.1109/TAC.2022.3176837`） |
+| `RSTKF_adaptive@YH09`、`RSTKF_fixed@YH09`（B4）、`RSTKF@YH07` | [`rstkf.py`](src/policykf_bench/baselines/rstkf.py) | Y. Huang et al., robust Student's t Kalman filter, IEEE TAES 2017（ResearchGate publication 312299203） |
+| `SWRKF@YH21`（B5） | [`swrkf.py`](src/policykf_bench/baselines/swrkf.py) | Y. Huang et al., *"A Sliding Window Variational Outlier-Robust Kalman Filter based on Student's t Noise Modelling"*, IEEE TAES 2022（`doi:10.1109/TAES.2022.3164012`） |
+| `MORKF@YH13`（B6） | [`ssmkf_multi.py`](src/policykf_bench/baselines/ssmkf_multi.py) | Y. Huang et al., *"A novel multiple-outlier-robust Kalman filter"*, FITEE 2020（`doi:10.1631/FITEE.2000642`） |
+| `STKF@YH12`（B7 伴随基线） | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | Y. Huang et al., Gamma 自由度自适应 Student's t VB 滤波器，IEEE/ASME Trans. Mechatronics 2017（B7 伴随基线） |
+| `mixture_STKF@YH12`（B7） | [`stkf_yh12.py`](src/policykf_bench/baselines/stkf_yh12.py) | M. Bai, Y. Huang, Y. Zhang, B. Chen, 协同定位重尾混合鲁棒卡尔曼滤波器，IEEE TII, vol. 17, no. 5, pp. 3671–3681, May 2021（`doi:10.1109/TII.2020.3015001`） |
+| `{sl,st,vg}_{ghsst,ghvg}@YH07`（B8，6 个 GSM 滤波器） | [`gsm.py`](src/policykf_bench/baselines/gsm.py) | Y. Huang et al., 高斯尺度混合（GSM）鲁棒卡尔曼滤波器族，IEEE TSMC: Systems 2021（ResearchGate publication 321841282） |
+| `IVBKF` | [`ivbkf.py`](src/policykf_bench/baselines/ivbkf.py) | Y. Huang et al., *"A New Robust Kalman Filter with Adaptive Estimate of Time-Varying Measurement Bias"* |
+| `VBAKF-PR` | [`vakf.py`](src/policykf_bench/baselines/vakf.py) | Y. Huang et al., 预测误差与量测噪声协方差联合不准确下的逆威沙特变分自适应卡尔曼滤波器，IEEE TAC 2018 |
+| `SWVAKF` | [`vakf.py`](src/policykf_bench/baselines/vakf.py) | Y. Huang et al., 滑窗变分自适应卡尔曼滤波器，IEEE TSP 2020 |
+| `NUV-OIKF`（AM / EM） | [`modelbased.py`](src/policykf_bench/baselines/modelbased.py) | Truzman et al., NUV-OIKF（交替最小化 / EM 抗离群卡尔曼滤波器） |
+| `MCKF` | [`modelbased.py`](src/policykf_bench/baselines/modelbased.py) | Chen et al., Maximum Correntropy Kalman Filter, Automatica 2017 |
+| 学习型与非线性基线（`KalmanNet`、`AKNet`、`RKN`、`MA-UKF`、`WoLF-EKF`） | [`learned/`](src/policykf_bench/baselines/learned/)、[`wolf.py`](src/policykf_bench/baselines/wolf.py) | Revach et al. (2022)、Ni et al. (2024)、Mortada et al. (2025)、Majewski et al.（`arXiv:2603.04360v1`）、Duran-Martin et al.（ICML 2024, PMLR 235） |
 
 ## 核心结果摘要
 

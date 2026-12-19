@@ -4,13 +4,14 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.baselines.huber import hkf_update
-from policykf.baselines.stkf import apivbkf_1_update
 from policykf.core.net import net_from_config
-from policykf.datagen.lorenz import evaluation, training
-from policykf.l96.filters import DEFAULT, iterative, track
-from policykf.l96.fit import plan
-from policykf.l96.model import (
+from policykf.train.loss import LossWeights, policykf_loss
+from policykf_bench.baselines.huber import hkf_update
+from policykf_bench.baselines.stkf import apivbkf_1_update
+from policykf_bench.l96.filters import DEFAULT, iterative, track
+from policykf_bench.l96.fit import plan
+from policykf_bench.l96.lorenz import evaluation, training
+from policykf_bench.l96.model import (
     CAP,
     D,
     chunk,
@@ -21,8 +22,7 @@ from policykf.l96.model import (
     protect,
     run_window,
 )
-from policykf.l96.splits import SPLITS
-from policykf.train.loss import LossWeights, policykf_loss
+from policykf_bench.l96.splits import SPLITS
 
 
 def test_splits():

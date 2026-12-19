@@ -3,7 +3,7 @@
 Degeneracy: turning off robust/adaptive mechanisms (gamma->inf, nu->inf, inverse-Wishart prior strength->inf,
 bias covariance 0, forgetting step 0), every baseline must agree with standard KF within 1e-10 on clean F9 data
 (most bitwise identical).
-Trends: on the P_KL eval set (same seed as policykf.datagen.evalset, first 200 trajectories, T=100), compare
+Trends: on the P_KL eval set (same seed as policykf_bench.datagen.evalset, first 200 trajectories, T=100), compare
 median RMSE_pos against KF-nominal; RSTKF and IVBKF directions follow the papers and upstream code behavior,
 as noted in each test.
 """
@@ -13,7 +13,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from policykf.baselines import (
+from policykf.datagen.model import trackset
+from policykf.datagen.noise import FAMILY_IDS, NoiseSpec, paper_specs, utchol
+from policykf.datagen.sim import TrajBatch, trajsim
+from policykf_bench.baselines import (
     BASELINES,
     aorkf_run,
     apivbkf_1_run,
@@ -42,13 +45,10 @@ from policykf.baselines import (
     vg_ghsst_run,
     vg_ghvg_run,
 )
-from policykf.baselines._common import utchol as utchol_b
-from policykf.baselines.gsm import gsm_run
-from policykf.baselines.vakf import swvakf
-from policykf.datagen.evalset import DEFAULT_SEED
-from policykf.datagen.model import trackset
-from policykf.datagen.noise import FAMILY_IDS, NoiseSpec, paper_specs, utchol
-from policykf.datagen.sim import TrajBatch, trajsim
+from policykf_bench.baselines._common import utchol as utchol_b
+from policykf_bench.baselines.gsm import gsm_run
+from policykf_bench.baselines.vakf import swvakf
+from policykf_bench.datagen.evalset import DEFAULT_SEED
 
 M = trackset()
 BIG = 1e300  # nu, v -> inf: (nu+n)/(nu+gamma) is exactly 1 in FP64
@@ -56,7 +56,7 @@ TAO = 1e20  # Inverse-Wishart prior strength -> inf: pins E[P^-] and E[R] to nom
 
 
 def _evalbatch(family: str, T: int, B: int) -> TrajBatch:
-    """Reconstruct paper eval file (B=1000) in memory using policykf.datagen.evalset RNG stream and take the first B trajectories."""
+    """Reconstruct paper eval file (B=1000) in memory using policykf_bench.datagen.evalset RNG stream and take the first B trajectories."""
     ss = np.random.SeedSequence([DEFAULT_SEED, FAMILY_IDS[family], T])
     _, noise_ss = ss.spawn(2)
     tb = trajsim(M, paper_specs()[family], T, 1000, np.random.default_rng(noise_ss))

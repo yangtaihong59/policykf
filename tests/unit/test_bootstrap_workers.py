@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from policykf.bench.stats import independent_bootstrap, paired_bootstrap
+from policykf_bench.stats import independent_bootstrap, paired_bootstrap
 
 
 @pytest.mark.parametrize("statistic", ["armse", "mse"])

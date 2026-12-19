@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from scipy import integrate
 
-from policykf.baselines.bayes_ref import api, kernels, prior
-from policykf.baselines.bayes_ref.homes import HOMES, _q0, _stationary, _yh13
-from policykf.baselines.bayes_ref.inputs import FilterInput
+from policykf_bench.baselines.bayes_ref import api, kernels, prior
+from policykf_bench.baselines.bayes_ref.homes import HOMES, _q0, _stationary, _yh13
+from policykf_bench.baselines.bayes_ref.inputs import FilterInput
 
 F = np.block([[np.eye(2), np.eye(2)], [np.zeros((2, 2)), np.eye(2)]])
 H = np.hstack([np.eye(2), np.zeros((2, 2))])

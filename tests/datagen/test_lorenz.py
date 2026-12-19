@@ -1,10 +1,10 @@
 import numpy as np
 import torch
 
-from policykf.bench.lorenz import track
 from policykf.core.net import PolicyKFNet, net_from_config
-from policykf.datagen.lorenz import MIX, D, evaluation, rk4
-from policykf.train.lorenz import initial, window
+from policykf_bench.l96.lorenz import MIX, D, evaluation, rk4
+from policykf_bench.l96.track_full import track
+from policykf_bench.l96.train_full import initial, window
 
 
 def test_dynamics():

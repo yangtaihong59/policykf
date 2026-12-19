@@ -21,7 +21,8 @@ from typing import Any
 
 import numpy as np
 
-from policykf.baselines import (
+from policykf.datagen.model import TrackModel
+from policykf_bench.baselines import (
     BaselineResult,
     aorkf_run,
     apivbkf_1_run,
@@ -49,8 +50,7 @@ from policykf.baselines import (
     vg_ghsst_run,
     vg_ghvg_run,
 )
-from policykf.bench.metrics import fixed_errors, position_metrics
-from policykf.datagen.model import TrackModel
+from policykf_bench.metrics import fixed_errors, position_metrics
 
 RTOL_DEFAULT = 1e-6
 ATOL_DEFAULT = 1e-9

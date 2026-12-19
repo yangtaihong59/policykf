@@ -10,8 +10,8 @@ import torch
 from tests.unit import test_train_group as group_fixtures
 
 from policykf.core.checkpoint import load_checkpoint
-from policykf.train.pool import train_pool
-from policykf.train.pool_group import train_group
+from policykf_bench.finetune.group import train_group
+from policykf_bench.finetune.pool import train_pool
 
 pytestmark = pytest.mark.cuda
 

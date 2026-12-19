@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 import torch
 
-from policykf.baselines.learned.ma_ukf import (
+from policykf.datagen.model import trackset
+from policykf_bench.baselines.learned.ma_ukf import (
     MAUKFNet,
     NominalUTPolicy,
     ct_transition,
@@ -19,7 +20,6 @@ from policykf.baselines.learned.ma_ukf import (
     sigma_points,
     ukf_update,
 )
-from policykf.datagen.model import trackset
 
 
 def test_algorithm1_matches_numpy_scalar_reference():
