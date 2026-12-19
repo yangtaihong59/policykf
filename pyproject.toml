@@ -46,6 +46,8 @@ bench = [
     "numba",  # tools/bayes_ref kernels, web/tools/make_golden.py
     "threadpoolctl>=3",  # policykf_bench.stats: single-threaded BLAS in serial bootstrap
 ]
+# Training-curve plots (python -m policykf plot-train) only.
+plot = ["matplotlib"]
 dev = ["pytest", "pytest-xdist", "ruff"]
 
 [tool.setuptools.packages.find]
