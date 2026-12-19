@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from scripts.tuning import tune_transfer as transfer
+from tools.tuning import tune_transfer as transfer
 
 
 def fixture_values():

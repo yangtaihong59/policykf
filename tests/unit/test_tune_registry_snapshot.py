@@ -7,7 +7,7 @@ import json
 
 import pytest
 import yaml
-from scripts.pools.freeze_pool_registry import freeze
+from tools.pools.freeze_pool_registry import freeze
 
 from policykf_bench.pools import check_forbidden, get_pool, verify_file
 
