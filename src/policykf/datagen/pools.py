@@ -289,52 +289,32 @@ def _manifest_digests(require_pools_manifest: bool = True) -> dict[str, set[str]
     return out
 
 
-def _check_detailed(out: Path, names: list[str]) -> tuple[list[str], int]:
-    """Compare generated files against manifests (Level-1 SHA-256, Level-2 array content)."""
-    from policykf.bench.content_check import (
-        lookup_content_spec,
-        notify_content_fallback,
-        verify_npz_content,
-    )
+def check(out: Path, names: list[str]) -> tuple[list[str], int]:
+    """Compare generated files with the manifests.
+
+    Returns the names that fail and how many passed only through the array-content check.
+    """
+    from policykf.bench.content_check import verify_content
 
     known = _manifest_digests()
     bad: list[str] = []
-    content_ok = 0
+    by_content = 0
     for name in names:
         exp = known.get(name)
         target = out / name
-        got = hashlib.sha256(target.read_bytes()).hexdigest()
         if exp is None:
             print(f"  no reference sha256: {name}", file=sys.stderr)
-        elif got in exp:
-            continue
-        else:
-            hit = lookup_content_spec(exp) if target.suffix == ".npz" else None
-            if hit is not None:
-                pool_name, spec, header = hit
-                try:
-                    result = verify_npz_content(
-                        target,
-                        pool_name,
-                        spec,
-                        block_size=header["sketch_block_size"],
-                        n_proj=header["sketch_n_proj"],
-                        default_rtol=header["default_rtol"],
-                    )
-                except ValueError as exc:
-                    print(f"  {exc}", file=sys.stderr)
-                    bad.append(name)
-                else:
-                    notify_content_fallback(target, result)
-                    content_ok += 1
+        elif hashlib.sha256(target.read_bytes()).hexdigest() not in exp:
+            try:
+                ok = target.suffix == ".npz" and verify_content(target, exp)
+            except ValueError as exc:
+                print(f"  {exc}", file=sys.stderr)
+                ok = False
+            if ok:
+                by_content += 1
             else:
                 bad.append(name)
-    return bad, content_ok
-
-
-def check(out: Path, names: list[str]) -> list[str]:
-    bad, _ = _check_detailed(out, names)
-    return bad
+    return bad, by_content
 
 
 def main(argv=None) -> int:
@@ -370,19 +350,12 @@ def main(argv=None) -> int:
             with ProcessPoolExecutor(max(1, min(a.workers, len(jobs)))) as ex:
                 names = list(ex.map(_call, jobs))
         if a.check:
-            bad, content_ok = _check_detailed(out, names)
-            if content_ok:
-                exact_ok = len(names) - len(bad) - content_ok
-                print(
-                    f"  {kind}: {len(names) - len(bad)}/{len(names)} verified "
-                    f"({exact_ok} SHA-256 exact, {content_ok} array-content ULP match)",
-                    file=sys.stderr,
-                )
-            else:
-                print(
-                    f"  {kind}: {len(names) - len(bad)}/{len(names)} match the manifest",
-                    file=sys.stderr,
-                )
+            bad, by_content = check(out, names)
+            note = f" ({by_content} by array content)" if by_content else ""
+            print(
+                f"  {kind}: {len(names) - len(bad)}/{len(names)} match the manifest{note}",
+                file=sys.stderr,
+            )
             rc |= bool(bad)
     return rc
 

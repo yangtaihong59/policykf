@@ -1,17 +1,18 @@
-"""Array-level fallback verification for locally generated .npz data pools.
+"""Array-content verification for locally generated .npz data pools.
 
-Whole-file SHA-256 verification (Level 1) is the fast path and succeeds whenever the host
-matches the reference AVX-512 NumPy SIMD dispatch and zlib build. On CPUs without AVX-512
-(e.g. AVX2 or ARM64), ``np.exp`` / ``np.log`` in a small set of pool generators can differ
-by 1-2 ULP, which changes the compressed ``.npz`` SHA-256 while leaving all filter outcomes
-scientifically equivalent.
+The whole-file SHA-256 in the manifests is checked first. It matches on CPUs with the same
+NumPy SIMD dispatch as the reference build (AVX-512). Elsewhere (e.g. AVX2 or ARM64),
+``np.exp`` / ``np.log`` can return results a few ULP apart; in a handful of generators these
+values feed later arithmetic, so a few float arrays differ at round-off level and the
+compressed archive gets a different SHA-256.
 
-Level 2 verifies the archive contents against ``configs/manifests/pools.content.json``:
-- Exact key set, shape, and dtype for every array in the archive.
-- Exact raw-byte SHA-256 for every integer, boolean, model-constant, and non-transcendental
-  float array.
-- Tolerance-bounded deterministic linear-projection + moment sketches (``rtol = 1e-12``)
-  only for the explicitly registered transcendental-affected float arrays.
+When that happens, the archive is checked against ``configs/manifests/pools.content.json``:
+
+- the key set, and every array's shape and dtype, must match exactly;
+- every array must match its raw-byte SHA-256, except the arrays registered in
+  ``APPROX_ARRAYS_BY_POOL``;
+- a registered array that differs must be finite and match a deterministic sketch (sum, L1,
+  L2, min, max and 32 random-sign projections) to a relative tolerance of ``1e-12``.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from dataclasses import dataclass
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -50,18 +51,6 @@ APPROX_ARRAYS_BY_POOL: dict[str, tuple[str, ...]] = {
     "data-l96-40d-test.npz": ("x0", "var0", "z"),
 }
 
-_NOTIFIED: set[tuple[str, tuple[str, ...]]] = set()
-
-
-@dataclass(frozen=True)
-class ContentCheckResult:
-    """Outcome of Level-2 .npz content verification."""
-
-    pool_name: str
-    ulp_arrays: tuple[str, ...]
-    max_rel_diff: float
-    rtol: float
-
 
 def array_sha256(arr: np.ndarray) -> str:
     """SHA-256 of an array's contiguous raw bytes."""
@@ -77,9 +66,9 @@ def array_sketch(
     """Compute a compact, deterministic moment + random-sign projection sketch of a float array.
 
     Uses only exact ``{-1.0, +1.0}`` weights (no transcendental functions) folded across
-    fixed blocks so elementwise ULP differences stay O(1e-15) relative to the L2 norm while
-    wrong seeds, wrong families, permutations, truncations, or localized corruptions cause
-    large projection discrepancies.
+    fixed blocks. Round-off differences move every statistic by far less than ``1e-12`` of the
+    array's L2 norm; a wrong seed or family, a permutation, a truncation, or any change larger
+    than that bound does not.
     """
     flat = np.ascontiguousarray(arr, dtype=np.float64).ravel()
     n = flat.size
@@ -144,165 +133,98 @@ def content_manifest_path(config_dir: str | Path | None = None) -> Path:
 
 
 @lru_cache(maxsize=4)
-def _load_manifest_by_sha(
-    path: Path, mtime_ns: int
-) -> dict[str, tuple[str, dict[str, Any], dict[str, Any]]]:
+def _specs_by_sha(path: Path) -> dict[str, dict[str, Any]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
-    if raw.get("schema_version") != 1 or raw.get("sketch_version") != SKETCH_VERSION:
-        raise ValueError(f"Unsupported pools.content.json schema in {path}")
-    header = {
-        "sketch_block_size": int(raw.get("sketch_block_size", SKETCH_BLOCK_SIZE)),
-        "sketch_n_proj": int(raw.get("sketch_n_proj", SKETCH_N_PROJ)),
-        "default_rtol": float(raw.get("default_rtol", DEFAULT_RTOL)),
-    }
-    by_sha: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {}
-    for name, entry in raw["files"].items():
-        by_sha[entry["sha256"]] = (name, entry, header)
-    return by_sha
+    header = (
+        raw.get("schema_version"),
+        raw.get("sketch_version"),
+        raw.get("sketch_block_size"),
+        raw.get("sketch_n_proj"),
+    )
+    if header != (1, SKETCH_VERSION, SKETCH_BLOCK_SIZE, SKETCH_N_PROJ):
+        raise ValueError(f"Unsupported content manifest header {header} in {path}")
+    return {entry["sha256"]: entry for entry in raw["files"].values()}
 
 
-def lookup_content_spec(
-    allowed_digests: tuple[str, ...] | set[str],
-    config_dir: str | Path | None = None,
-) -> tuple[str, dict[str, Any], dict[str, Any]] | None:
-    """Look up a pool content spec by any of its registered whole-file SHA-256 digests."""
-    try:
-        path = content_manifest_path(config_dir)
-    except FileNotFoundError:
-        return None
-    if not path.is_file():
-        return None
-    by_sha = _load_manifest_by_sha(path, path.stat().st_mtime_ns)
-    for digest in allowed_digests:
-        hit = by_sha.get(digest)
-        if hit is not None:
-            return hit
-    return None
+def _fail(path: Path, message: str) -> ValueError:
+    return ValueError(f"Content verification failed for {path}: {message}")
 
 
-def verify_npz_content(
-    path: Path,
-    pool_name: str,
-    spec: dict[str, Any],
-    *,
-    block_size: int = SKETCH_BLOCK_SIZE,
-    n_proj: int = SKETCH_N_PROJ,
-    default_rtol: float = DEFAULT_RTOL,
-) -> ContentCheckResult:
-    """Verify an .npz file's arrays against a registered content spec; raise ValueError on mismatch."""
-    expected_arrays: dict[str, dict[str, Any]] = spec["arrays"]
-    ulp_arrays: list[str] = []
-    max_rel_diff = 0.0
-    eff_rtol = default_rtol
+def verify_npz_content(path: Path, spec: dict[str, Any]) -> list[str]:
+    """Check an .npz archive against one content record.
 
+    Returns the registered approx arrays whose bytes differ but whose sketches agree within
+    ``rtol``; raises ``ValueError`` on any other difference.
+    """
     try:
         archive = np.load(path, allow_pickle=False)
     except Exception as exc:
-        raise ValueError(
-            f"Content verification failed for {path}: cannot read .npz ({exc})"
-        ) from exc
-
+        raise _fail(path, f"cannot read .npz ({exc})") from exc
+    expected: dict[str, dict[str, Any]] = spec["arrays"]
+    near: list[str] = []
     with archive as data:
-        got_keys = set(data.files)
-        exp_keys = set(expected_arrays)
-        if got_keys != exp_keys:
-            missing = sorted(exp_keys - got_keys)
-            extra = sorted(got_keys - exp_keys)
-            raise ValueError(
-                f"Content verification failed for {path}: key mismatch "
-                f"(missing={missing}, extra={extra})"
-            )
-
-        for key, meta in expected_arrays.items():
+        if set(data.files) != set(expected):
+            missing = sorted(set(expected) - set(data.files))
+            extra = sorted(set(data.files) - set(expected))
+            raise _fail(path, f"key mismatch (missing={missing}, extra={extra})")
+        for key, meta in expected.items():
             arr = data[key]
             if list(arr.shape) != meta["shape"]:
-                raise ValueError(
-                    f"Content verification failed for {path}: array {key!r} shape "
-                    f"{list(arr.shape)} != expected {meta['shape']}"
-                )
+                raise _fail(path, f"array {key!r} shape {list(arr.shape)} != {meta['shape']}")
             if str(arr.dtype) != meta["dtype"]:
-                raise ValueError(
-                    f"Content verification failed for {path}: array {key!r} dtype "
-                    f"{arr.dtype} != expected {meta['dtype']}"
-                )
-
-            got_sha = array_sha256(arr)
-            if got_sha == meta["sha256"]:
+                raise _fail(path, f"array {key!r} dtype {arr.dtype} != {meta['dtype']}")
+            if array_sha256(arr) == meta["sha256"]:
                 continue
-
             if meta["mode"] != "approx":
-                raise ValueError(
-                    f"Content verification failed for {path}: exact array {key!r} SHA-256 mismatch"
-                )
-
-            if not np.issubdtype(arr.dtype, np.floating) or not bool(np.isfinite(arr).all()):
-                raise ValueError(
-                    f"Content verification failed for {path}: approx array {key!r} has non-finite values"
-                )
-
-            rtol = float(meta.get("rtol", default_rtol))
-            eff_rtol = max(eff_rtol, rtol)
+                raise _fail(path, f"exact array {key!r} SHA-256 mismatch")
+            if not np.isfinite(arr).all():
+                raise _fail(path, f"approx array {key!r} has non-finite values")
+            rtol = float(meta["rtol"])
             exp = meta["sketch"]
-            got = array_sketch(arr, block_size=block_size, n_proj=n_proj)
-
-            l2_scale = max(float(exp["l2"]), 1.0)
-            l1_scale = max(float(exp["l1"]), 1.0)
-            mm_scale = max(abs(float(exp["min"])), abs(float(exp["max"])), 1.0)
-
-            checks = (
-                ("l2", abs(got["l2"] - exp["l2"]) / l2_scale),
-                ("l1", abs(got["l1"] - exp["l1"]) / l1_scale),
-                ("sum", abs(got["sum"] - exp["sum"]) / l1_scale),
-                ("min", abs(got["min"] - exp["min"]) / mm_scale),
-                ("max", abs(got["max"] - exp["max"]) / mm_scale),
-            )
-            for metric, rel in checks:
+            got = array_sketch(arr)
+            l2 = max(exp["l2"], 1.0)
+            l1 = max(exp["l1"], 1.0)
+            mm = max(abs(exp["min"]), abs(exp["max"]), 1.0)
+            checks = {
+                "l2": abs(got["l2"] - exp["l2"]) / l2,
+                "l1": abs(got["l1"] - exp["l1"]) / l1,
+                "sum": abs(got["sum"] - exp["sum"]) / l1,
+                "min": abs(got["min"] - exp["min"]) / mm,
+                "max": abs(got["max"] - exp["max"]) / mm,
+                "projection": max(abs(g - e) for g, e in zip(got["proj"], exp["proj"])) / l2,
+            }
+            for metric, rel in checks.items():
                 if rel > rtol:
-                    raise ValueError(
-                        f"Content verification failed for {path}: array {key!r} {metric} "
-                        f"rel diff {rel:.3e} > rtol {rtol:.1e}"
+                    raise _fail(
+                        path, f"array {key!r} {metric} rel diff {rel:.3e} > rtol {rtol:.1e}"
                     )
-                max_rel_diff = max(max_rel_diff, rel)
+            near.append(key)
+    return near
 
-            exp_proj = exp["proj"]
-            got_proj = got["proj"]
-            if len(got_proj) != len(exp_proj):
-                raise ValueError(
-                    f"Content verification failed for {path}: projection length mismatch for {key!r}"
-                )
-            proj_rel = max(abs(g - e) / l2_scale for g, e in zip(got_proj, exp_proj))
-            if proj_rel > rtol:
-                raise ValueError(
-                    f"Content verification failed for {path}: array {key!r} projection "
-                    f"rel diff {proj_rel:.3e} > rtol {rtol:.1e}"
-                )
-            max_rel_diff = max(max_rel_diff, proj_rel)
-            ulp_arrays.append(key)
 
-    return ContentCheckResult(
-        pool_name=pool_name,
-        ulp_arrays=tuple(ulp_arrays),
-        max_rel_diff=max_rel_diff,
-        rtol=eff_rtol,
+def verify_content(path: Path, allowed_digests: Iterable[str]) -> bool:
+    """Second-level check for an .npz whose whole-file SHA-256 is not in ``allowed_digests``.
+
+    Returns ``False`` when ``pools.content.json`` has no record for any allowed digest, so the
+    caller reports a plain SHA-256 mismatch. Raises ``ValueError`` when a record exists but the
+    content differs beyond the registered tolerance. Returns ``True`` and prints a notice on
+    stderr when the content matches.
+    """
+    try:
+        manifest = content_manifest_path()
+    except FileNotFoundError:
+        return False
+    if not manifest.is_file():
+        return False
+    specs = _specs_by_sha(manifest)
+    spec = next((specs[d] for d in allowed_digests if d in specs), None)
+    if spec is None:
+        return False
+    near = verify_npz_content(path, spec)
+    detail = f"round-off differences in {', '.join(near)}" if near else "all arrays bit-identical"
+    print(
+        f"[policykf] {path.name}: file SHA-256 differs from the manifest; array content verified "
+        f"({detail}).",
+        file=sys.stderr,
     )
-
-
-def notify_content_fallback(path: Path, result: ContentCheckResult) -> None:
-    """Emit a one-time stderr notice when a pool passes via Level-2 content verification."""
-    key = (str(path.resolve()), result.ulp_arrays)
-    if key in _NOTIFIED:
-        return
-    _NOTIFIED.add(key)
-    if result.ulp_arrays:
-        cols = ", ".join(result.ulp_arrays)
-        print(
-            f"[policykf] ULP-level float difference in {path.name} ({cols}; "
-            f"max rel diff {result.max_rel_diff:.2e} <= {result.rtol:.0e}); "
-            "passed array-content verification.",
-            file=sys.stderr,
-        )
-    else:
-        print(
-            f"[policykf] Archive SHA-256 differs for {path.name}; all arrays verified bit-for-bit.",
-            file=sys.stderr,
-        )
+    return True

@@ -59,11 +59,9 @@ def _make_fixture(tmp_path: Path):
 
 @pytest.fixture(autouse=True)
 def _clear_caches():
-    content_check._load_manifest_by_sha.cache_clear()
-    content_check._NOTIFIED.clear()
+    content_check._specs_by_sha.cache_clear()
     yield
-    content_check._load_manifest_by_sha.cache_clear()
-    content_check._NOTIFIED.clear()
+    content_check._specs_by_sha.cache_clear()
 
 
 def test_fast_path_exact_sha_skips_content_check(tmp_path, monkeypatch):
@@ -73,7 +71,7 @@ def test_fast_path_exact_sha_skips_content_check(tmp_path, monkeypatch):
     def _boom(*args, **kwargs):
         raise AssertionError("Level-2 content check must not run on SHA-256 fast path")
 
-    monkeypatch.setattr(bench_pools, "verify_npz_content", _boom)
+    monkeypatch.setattr(bench_pools, "verify_content", _boom)
     assert bench_pools.verify_file(ref_path, ref_sha) == ref_path
 
 
@@ -90,7 +88,7 @@ def test_ulp_difference_on_approx_arrays_passes_with_notice(tmp_path, monkeypatc
 
     assert bench_pools.verify_file(alt_path, ref_sha) == alt_path
     err = capsys.readouterr().err
-    assert "ULP-level float difference" in err
+    assert "round-off differences" in err
     assert "P0_filter" in err and "x0_hat" in err
 
 
@@ -104,7 +102,7 @@ def test_container_only_difference_passes_bit_exact(tmp_path, monkeypatch, capsy
 
     assert bench_pools.verify_file(uncompressed, ref_sha) == uncompressed
     err = capsys.readouterr().err
-    assert "all arrays verified bit-for-bit" in err
+    assert "all arrays bit-identical" in err
 
 
 def test_exact_array_ulp_flip_is_rejected(tmp_path, monkeypatch):
@@ -139,6 +137,14 @@ def test_exact_array_ulp_flip_is_rejected(tmp_path, monkeypatch):
 def test_approx_array_real_errors_are_rejected(tmp_path, monkeypatch):
     _, ref_sha, arrays, cfg_dir, _ = _make_fixture(tmp_path)
     monkeypatch.setattr(content_check, "configs_dir", lambda start=None: cfg_dir)
+
+    # 0. Whole archive from another seed (wrong seed or wrong family): exact arrays differ
+    other = {k: v.copy() for k, v in arrays.items()}
+    other["z"] = np.random.default_rng(1).standard_normal(arrays["z"].shape)
+    p0 = tmp_path / "other-seed.npz"
+    _save_npz(p0, other)
+    with pytest.raises(ValueError, match="exact array 'z'"):
+        bench_pools.verify_file(p0, ref_sha)
 
     # 1. Wrong seed on approx array
     wrong_seed = {k: v.copy() for k, v in arrays.items()}
@@ -224,13 +230,13 @@ def test_datagen_pools_check_uses_content_fallback(tmp_path, monkeypatch):
     ulp["P0_filter"][1, 2, 2] = np.nextafter(ulp["P0_filter"][1, 2, 2], np.inf)
     _save_npz(out_dir / "pool-prior-F1.npz", ulp)
 
-    bad, content_ok = datagen_pools._check_detailed(out_dir, ["pool-prior-F1.npz"])
+    bad, content_ok = datagen_pools.check(out_dir, ["pool-prior-F1.npz"])
     assert bad == []
     assert content_ok == 1
 
     # Corrupt exact array -> must fail check
     ulp["z"][0, 0, 0] += 1.0
     _save_npz(out_dir / "pool-prior-F1.npz", ulp)
-    bad2, content_ok2 = datagen_pools._check_detailed(out_dir, ["pool-prior-F1.npz"])
+    bad2, content_ok2 = datagen_pools.check(out_dir, ["pool-prior-F1.npz"])
     assert bad2 == ["pool-prior-F1.npz"]
     assert content_ok2 == 0
