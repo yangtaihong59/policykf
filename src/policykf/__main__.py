@@ -1,4 +1,4 @@
-"""Fixed CLI entry point: train / polar-preview / eval / stats / report / numbers / remote / tune / datagen / pools / baselines (static dispatch)."""
+"""Fixed CLI entry point: train / polar-preview / eval / stats / report / numbers / tune / datagen / pools / baselines (static dispatch)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ def main(argv=None):
             "stats",
             "report",
             "numbers",
-            "remote",
             "tune",
             "datagen",
             "pools",
@@ -54,10 +53,6 @@ def main(argv=None):
 
         train(rest)
         return 0
-    if args.command == "remote":
-        from policykf.remote.__main__ import main as remote
-
-        return remote(rest)
     if args.command == "numbers":
         from policykf.bench.numbers import check_ledger_sources, read_ledger
 

@@ -14,7 +14,6 @@ All commands are run from the repository root and reference paths under `configs
 | `recipes/*.yaml` | Training and fine-tuning recipes (`policykf train --recipe ...`) |
 | `experiments/paper/*.yaml` | Paper evaluation and regression experiment specs |
 | `experiments/tuning/*.yaml` | Baseline tuning search spaces and experiment specs |
-| `hosts.example.yaml` | Template for remote execution hosts |
 
 The full per-file pool manifest (`pools.manifest.json`, ~39 MB) is distributed as
 a release asset (`python tools/fetch_assets.py --dest $POLICYKF_ASSETS --groups manifests`).

@@ -38,11 +38,11 @@ python -m http.server -d web 8000
 
 | 路径 | 说明 |
 |---|---|
-| [`src/policykf/`](src/policykf/) | Python 核心包（`core`、`train`、`accel`、`bench`、`datagen`、`baselines`、`tune`、`l96`、`remote`、`paths.py`） |
+| [`src/policykf/`](src/policykf/) | Python 核心包（`core`、`train`、`accel`、`bench`、`datagen`、`baselines`、`tune`、`l96`、`paths.py`） |
 | [`configs/`](configs/) | 模型/数据池/基线注册表、训练配方、论文与调参实验配置（[`configs/README.md`](configs/README.md)） |
 | [`scripts/`](scripts/) | 族外/时间相关池生成、贝叶斯参考辅助与参数迁移脚本 |
 | [`tools/`](tools/) | Release 资产下载脚本（`fetch_assets.py`、`release-assets.json`）、确认池核对工具（`confirm_check.py`）与 15 族表复算脚本（`prior15_table.py`） |
-| [`tests/`](tests/) | 统一 pytest 套件（`unit`、`parity`、`regression`、`matlab_compare`、`datagen`、`remote`、`gpu`、`fixtures`） |
+| [`tests/`](tests/) | 统一 pytest 套件（`unit`、`parity`、`regression`、`matlab_compare`、`datagen`、`gpu`、`fixtures`） |
 | [`c/`](c/) | 可移植独立 C99 库、`.pkfnet` 权重导出工具、ctypes 一致性测试与 PC 计时套件（[`c/README.md`](c/README.md)） |
 | [`firmware/`](firmware/) | STM32H743 与 STM32F411 裸机固件、QEMU 校验、主机测试与上板采集包（[`firmware/README.md`](firmware/README.md)） |
 | [`web/`](web/) | 浏览器端静态 Float64 交互演示（GitHub Pages 源目录）与 Node.js golden 校验 |

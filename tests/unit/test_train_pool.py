@@ -167,11 +167,11 @@ def test_zero_updates_preserve_all_parameters_and_outputs_bitwise(pool_case, mon
         assert torch.equal(getattr(a, name), getattr(b, name)), name
 
 
-def test_holdout_stop_saves_best_and_remote_replays(pool_case, monkeypatch):
+def test_holdout_stop_saves_best_and_replays(pool_case, monkeypatch):
     root, recipe, _ = pool_case
     model, data, cell = load_pool("tiny", root)
     import policykf.train.pool as pool
-    from policykf.remote.controller import verify_pool_stop
+    from policykf.train.pool import verify_stop
 
     monkeypatch.setattr(pool, "load_pool", lambda name: (model, data, cell))
     # epoch 0=3m, epoch 1=2m, epoch 2=4m; final value saves the best holdout error.
@@ -185,14 +185,14 @@ def test_holdout_stop_saves_best_and_remote_replays(pool_case, monkeypatch):
     with np.load(out / "holdout_summary.npz") as a, np.load(out / "holdout.npz") as b:
         np.testing.assert_array_equal(a["trajectory_rmse_m"], np.sqrt(b["err2_pos"].mean(1)))
         assert np.sqrt(a["mean_err2_by_step"]).mean() == summary["best_holdout_armse_m"]
-    assert verify_pool_stop(dict(expected_updates=6), out, summary) == 3
+    assert verify_stop(dict(expected_updates=6), out, summary) == 3
     wrong = dict(summary, best_update=6)
     with pytest.raises(ValueError, match="selection"):
-        verify_pool_stop(dict(expected_updates=6), out, wrong)
+        verify_stop(dict(expected_updates=6), out, wrong)
     # Must not pass off the last epoch before interruption as patience-based early stopping.
     wrong = dict(summary, updates=3, epochs_completed=1)
     with pytest.raises(ValueError):
-        verify_pool_stop(dict(expected_updates=6), out, wrong)
+        verify_stop(dict(expected_updates=6), out, wrong)
 
 
 def test_training_rejects_development_or_reserve_pools(pool_case):

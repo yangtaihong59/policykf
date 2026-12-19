@@ -3,8 +3,8 @@
 import pytest
 import torch
 
+from policykf.accel.smoke import SEED, checks
 from policykf.core import PolicyKFNet
-from policykf.remote.smoke import SEED, checks
 
 pytestmark = pytest.mark.cuda
 

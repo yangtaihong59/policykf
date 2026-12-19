@@ -3,7 +3,6 @@
 core: canonical reference math and active network; train: full recipe and optimization loop;
 accel: fused/captured implementations of the same reference step.
 bench: fixed-denominator evaluation, statistics, and numerical ledger;
-remote: deployment, GPU execution, and artifact retrieval.
 datagen: tracking models and NumPy/CUDA prior generation;
 baselines: classical and Bayesian reference methods.
 tune: TPE+ASHA hyperparameter tuning, paired final selection, and trajectory regression.

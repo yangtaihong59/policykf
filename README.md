@@ -38,11 +38,11 @@ python -m http.server -d web 8000
 
 | Path | Description |
 |---|---|
-| [`src/policykf/`](src/policykf/) | Python package (`core`, `train`, `accel`, `bench`, `datagen`, `baselines`, `tune`, `l96`, `remote`, `paths.py`) |
+| [`src/policykf/`](src/policykf/) | Python package (`core`, `train`, `accel`, `bench`, `datagen`, `baselines`, `tune`, `l96`, `paths.py`) |
 | [`configs/`](configs/) | Model/pool/baseline registries, training recipes, paper & tuning experiment YAMLs ([`configs/README.md`](configs/README.md)) |
 | [`scripts/`](scripts/) | Out-of-family / temporal pool generation, Bayesian-reference helpers, and tuning-transfer scripts |
 | [`tools/`](tools/) | Release asset downloader (`fetch_assets.py`, `release-assets.json`), confirmation-pool checker (`confirm_check.py`), and 15-family table builder (`prior15_table.py`) |
-| [`tests/`](tests/) | Unified pytest suite (`unit`, `parity`, `regression`, `matlab_compare`, `datagen`, `remote`, `gpu`, `fixtures`) |
+| [`tests/`](tests/) | Unified pytest suite (`unit`, `parity`, `regression`, `matlab_compare`, `datagen`, `gpu`, `fixtures`) |
 | [`c/`](c/) | Portable standalone C99 library, `.pkfnet` weight exporter, ctypes parity tests, and PC timing suite ([`c/README.md`](c/README.md)) |
 | [`firmware/`](firmware/) | Bare-metal STM32H743 & STM32F411 firmware, QEMU verification, host checks, and capture kits ([`firmware/README.md`](firmware/README.md)) |
 | [`web/`](web/) | Static client-side Float64 interactive web demo (GitHub Pages source) and Node.js golden tests |

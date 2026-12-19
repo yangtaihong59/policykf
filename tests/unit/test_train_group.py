@@ -37,7 +37,7 @@ def prepare(pool_case, monkeypatch):
 
 
 def test_grouped_training_matches_each_curve_checkpoint_and_update_budget(group_case, monkeypatch):
-    from policykf.remote.controller import verify_pool_stop
+    from policykf.train.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     train_group(rows, root / "group")
@@ -46,7 +46,7 @@ def test_grouped_training_matches_each_curve_checkpoint_and_update_budget(group_
         directory = root / "group" / c["name"]
         summary = json.loads((directory / "summary.json").read_text())
         cap = c["recipe"]["optim"]["epochs"] * 3
-        verify_pool_stop(dict(expected_updates=cap), directory, summary)
+        verify_stop(dict(expected_updates=cap), directory, summary)
         assert summary["updates"] == cap
         a = [json.loads(x) for x in (directory / "train_log.jsonl").read_text().splitlines()]
         b = [json.loads(x) for x in (root / c["name"] / "train_log.jsonl").read_text().splitlines()]
@@ -63,7 +63,7 @@ def test_grouped_training_matches_each_curve_checkpoint_and_update_budget(group_
 
 
 def test_epoch_checkpoint_resumes_exactly_with_independent_stopping(group_case, monkeypatch):
-    from policykf.remote.controller import verify_pool_stop
+    from policykf.train.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     train_group(rows, root / "reference")
@@ -93,7 +93,7 @@ def test_epoch_checkpoint_resumes_exactly_with_independent_stopping(group_case, 
     for c in rows:
         d = root / "resumed" / c["name"]
         summary = json.loads((d / "summary.json").read_text())
-        verify_pool_stop(dict(expected_updates=c["recipe"]["optim"]["epochs"] * 3), d, summary)
+        verify_stop(dict(expected_updates=c["recipe"]["optim"]["epochs"] * 3), d, summary)
     assert [s["updates"] for s in b["states"]] == [6, 9]
 
 
@@ -101,7 +101,7 @@ def test_one_candidates_holdout_stop_does_not_advance_its_optimizer(group_case, 
     import numpy as np
 
     import policykf.train.pool_group as group
-    from policykf.remote.controller import verify_pool_stop
+    from policykf.train.pool import verify_stop
 
     root, rows = prepare(group_case, monkeypatch)
     for c in rows:
@@ -123,5 +123,5 @@ def test_one_candidates_holdout_stop_does_not_advance_its_optimizer(group_case, 
     for i, c in enumerate(rows):
         path = root / "stopped" / c["name"]
         s = json.loads((path / "summary.json").read_text())
-        verify_pool_stop(dict(expected_updates=9), path, s)
+        verify_stop(dict(expected_updates=9), path, s)
         assert s["early_stopped"] == (i == 0)

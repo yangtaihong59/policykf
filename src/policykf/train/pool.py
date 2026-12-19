@@ -156,9 +156,7 @@ def train_pool(recipe: dict, seed: int, out: str | Path, max_updates: int | None
             f"Training output directory is non-empty; refusing to overwrite: {out}"
         )
     out.mkdir(parents=True, exist_ok=True)
-    write = (
-        loop.atomic_write_json
-    )  # Remote observer also hooks this single progress-writing entry point.
+    write = loop.atomic_write_json
     tensor = {k: torch.as_tensor(v, device=recipe["device"]) for k, v in arrays.items()}
     holdout = {k: v[ho] for k, v in tensor.items()}
     from policykf.train.window import training_windows
@@ -366,3 +364,55 @@ def train_pool(recipe: dict, seed: int, out: str | Path, max_updates: int | None
     )
     write(out / "summary.json", summary)
     return summary
+
+
+def verify_stop(job: dict, out: Path, summary: dict) -> int:
+    """Replay fixed-pool early stopping and best selection so truncated/interrupted runs cannot masquerade as completed."""
+    config = json.loads((out / "config.json").read_text())
+    recipe = config["recipe"]
+    if recipe["data"].get("source") != "pool":
+        raise ValueError("holdout completion requires pool recipe")
+    stop = recipe["early_stop"]
+    if stop["metric"] != "armse_m" or stop["arm"] != "c100_fb":
+        raise ValueError("holdout completion requires c100_fb ARMSE")
+    maximum = job["expected_updates"]
+    steps = recipe["data"]["steps_per_epoch"]
+    if (
+        summary["max_updates"] != maximum
+        or summary["recipe_updates"] != maximum
+        or recipe["optim"]["epochs"] * steps != maximum
+    ):
+        raise ValueError("pool training budget mismatch")
+    best, best_update, stale = summary["initial_holdout"]["armse_m"], 0, 0
+    rows = [json.loads(x) for x in (out / "train_log.jsonl").read_text().splitlines()]
+    if not rows:
+        raise ValueError("pool training needs completed epochs")
+    for epoch, row in enumerate(rows, 1):
+        if stale >= stop["patience"]:
+            raise ValueError("pool training continued past early stop")
+        if row["epoch"] != epoch or row["updates"] != epoch * steps:
+            raise ValueError("pool training epoch/update sequence mismatch")
+        armse = row["holdout"]["armse_m"]
+        improved = armse < best - stop["min_delta"]
+        if armse < best:
+            best, best_update = armse, row["updates"]
+        stale = 0 if improved else stale + 1
+        if (
+            row["best_armse_m"] != best
+            or row["best_update"] != best_update
+            or row["stale_epochs"] != stale
+        ):
+            raise ValueError("pool training best/stale replay mismatch")
+    early = stale >= stop["patience"]
+    if (
+        summary["updates"] != len(rows) * steps
+        or summary["updates"] > maximum
+        or summary["epochs_completed"] != len(rows)
+        or summary["early_stopped"] != early
+        or (not early and summary["updates"] != maximum)
+        or summary["stop_reason"] != ("holdout_patience" if early else "max_updates")
+        or summary["best_holdout_armse_m"] != best
+        or summary["best_update"] != best_update
+    ):
+        raise ValueError("pool training stop/selection mismatch")
+    return best_update

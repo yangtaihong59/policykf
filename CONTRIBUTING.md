@@ -35,5 +35,5 @@ node web/tests/check_scenario_stats.mjs
 
 - Keep all code, comments, CLI help strings, error messages, configuration comments, and documentation in English (Chinese translations belong in `README.zh-CN.md` or `web/js/i18n.js`).
 - Preserve bit-exact reproducibility for data generators (`src/policykf/datagen/`), reference filter steps (`src/policykf/core/step.py`), and C/Web parity suites.
-- Do not commit large data artifacts (> 1 MB), trained checkpoints, or local machine/device configuration files (`device.json`, `hosts.yaml`).
+- Do not commit large data artifacts (> 1 MB), trained checkpoints, or local machine/device configuration files (`device.json`).
 - Follow the repository's `src/` package layout and keep tests under `tests/`.
