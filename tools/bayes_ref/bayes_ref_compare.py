@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """selection1000 paired comparison and breadth diagnostic summary (all primary metrics via native_home_common.stats()).
 
-    python scripts/bayes_ref_compare.py sel       # -> selection/summary.json, selection/tables.md
-    python scripts/bayes_ref_compare.py breadth   # -> breadth_diag/summary.json, tables.md
+    python tools/bayes_ref/bayes_ref_compare.py sel       # -> selection/summary.json, selection/tables.md
+    python tools/bayes_ref/bayes_ref_compare.py breadth   # -> breadth_diag/summary.json, tables.md
 
 Pairing: 4 Fast identities x each reference/deployable baseline, per home; per-trajectory bootstrap
 (2000 resamples, fixed seed, shared resample for both sides of a pair) gives 95% CIs for ARMSE

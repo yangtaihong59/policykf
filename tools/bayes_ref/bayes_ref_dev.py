@@ -6,10 +6,10 @@ Filter inputs are loaded via policykf_bench.baselines.bayes_ref.inputs.load_filt
 loaded only after filtering to compute fixed-protocol metrics via native_home_common.
 
 Usage:
-    python scripts/bayes_ref/bayes_ref_dev.py plan
-    python scripts/bayes_ref/bayes_ref_dev.py run --workers 8
-    python scripts/bayes_ref/bayes_ref_dev.py audit --workers 8
-    python scripts/bayes_ref/bayes_ref_dev.py report
+    python tools/bayes_ref/bayes_ref_dev.py plan
+    python tools/bayes_ref/bayes_ref_dev.py run --workers 8
+    python tools/bayes_ref/bayes_ref_dev.py audit --workers 8
+    python tools/bayes_ref/bayes_ref_dev.py report
 """
 
 from __future__ import annotations

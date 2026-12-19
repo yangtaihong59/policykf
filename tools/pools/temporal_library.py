@@ -2,8 +2,8 @@
 """Family-agnostic multi-model library: design, convergence checks, and timing on the 20 temporal dev cells.
 
 Usage:
-    python scripts/pools/temporal_library.py run 20
-    python scripts/pools/temporal_library.py time
+    python tools/pools/temporal_library.py run 20
+    python tools/pools/temporal_library.py time
 
 The library does not take condition names; all cells share one library with priors from the training mix.
 """

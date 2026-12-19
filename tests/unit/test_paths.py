@@ -69,7 +69,7 @@ def test_provenance_keeps_original(monkeypatch, tmp_path):
 
 
 def test_native_record_sha_and_input_mapping(monkeypatch, tmp_path):
-    mod_path = Path(__file__).resolve().parents[2] / "scripts/pools/native_home_common.py"
+    mod_path = Path(__file__).resolve().parents[2] / "tools/pools/native_home_common.py"
     spec = importlib.util.spec_from_file_location("native_home_common", mod_path)
     common = importlib.util.module_from_spec(spec)
     assert spec.loader is not None

@@ -2,8 +2,8 @@
 """Out-of-family evaluation summary: preselect best Huang et al. method on OOF-A (blind to OOF-B),
 and generate full method tables and preregistered primary comparisons on OOF-B.
 
-    python scripts/out_of_family_report.py preselect   # reads OOF-A only, writes preselect-A.json
-    python scripts/out_of_family_report.py report      # OOF-B: summary-B.json and tables-B.md
+    python tools/pools/out_of_family_report.py preselect   # reads OOF-A only, writes preselect-A.json
+    python tools/pools/out_of_family_report.py report      # OOF-B: summary-B.json and tables-B.md
 """
 
 from __future__ import annotations

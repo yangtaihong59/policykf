@@ -10,7 +10,7 @@ export CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 export XDG_CACHE_HOME="$root/scratch/cache" NUMBA_CACHE_DIR="$root/scratch/numba"
 export MPLCONFIGDIR="$root/scratch/matplotlib" TMPDIR="$root/scratch/tmp"
-export PYTHONPATH="$repo/src:$repo/scripts/pools:$here"
+export PYTHONPATH="$repo/src:$repo/tools/pools:$here"
 PY=${PYTHON:-python}
 mkdir -p "$TMPDIR"
 date -u +%FT%TZ

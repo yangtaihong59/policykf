@@ -1,4 +1,5 @@
 # Pool fine-tuning recipe on B1-tune1000 (same network/loss as push03).
+# Run with: python -m policykf_bench finetune --recipe configs/recipes/finetune-pool.yaml --seed SEED --out DIR
 schema: policykf.recipe.v1
 name: finetune-pool
 compile: fused-kf

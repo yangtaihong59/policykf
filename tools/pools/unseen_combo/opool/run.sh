@@ -22,7 +22,7 @@ export CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 export XDG_CACHE_HOME="$out/scratch/cache" NUMBA_CACHE_DIR="$out/scratch/numba"
 export MPLCONFIGDIR="$out/scratch/matplotlib" TMPDIR="$out/scratch/tmp"
-export PYTHONPATH="$uc:$here:$repo/src:$repo/scripts/pools"
+export PYTHONPATH="$uc:$here:$repo/src:$repo/tools/pools"
 PY=${PYTHON:-python}
 "$PY" "$here/pool_o.py" "${args[@]}"
 "$PY" "$here/eval_o.py" "${args[@]}"

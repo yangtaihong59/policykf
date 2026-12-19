@@ -19,7 +19,7 @@ All commands below are executed from the **repository root** with `POLICYKF_ASSE
 | Nonlinear: 7-D coordinated-turn radar (EKF) | `configs/recipes/push03-ct7.yaml`, `src/policykf_bench/radar.py`, `src/policykf_bench/tune/radar.py` | — |
 | High-dimensional: 40-D Lorenz-96 | `src/policykf_bench/l96/`, `python -m policykf_bench.l96.report_holdout` | `l96` + `pools --kind l96c l96d` |
 | Learned baselines (KalmanNet / AKNet / RKN / MA-UKF) | `src/policykf_bench/baselines/learned/` | `kn-v2` |
-| Bayesian references (GPB2 & R-prior) | `src/policykf_bench/baselines/bayes_ref/`, `scripts/bayes_ref/` | `p3-tables`, `p3-gpb2-*`, `rprior` |
+| Bayesian references (GPB2 & R-prior) | `src/policykf_bench/baselines/bayes_ref/`, `tools/bayes_ref/` | `p3-tables`, `p3-gpb2-*`, `rprior` |
 | Compute cost: PC C99 & MAC counts | `make -C c`, `c/bench/run_bench.py`, `c/bench/macs.py`, `c/bench/pc_timing/` ([hardware.md](hardware.md)) | External timing inputs (see below) |
 | Compute cost: STM32H743 & STM32F411 | [`firmware/`](../firmware/) ([hardware.md](hardware.md), [`firmware/README.md`](../firmware/README.md)) | External MCU SDKs & toolchain |
 | Extended results companion PDF | [`docs/paper/extended_results.pdf`](paper/extended_results.pdf) | In repo |
@@ -89,7 +89,7 @@ python -m policykf_bench eval \
   --out-name my-w32-prior15
 ```
 
-(`policykf eval` runs shard evaluation, `stats`, and `report` in one pass, writing `csv/cells.csv`, `seed-summary.json`, and `REPORT.md` under `$POLICYKF_OUTPUT_ROOT/my-w32-prior15`.) To evaluate your checkpoint on the B1–B8 confirmation pools, pass `--extra-ckpt` to `tools/confirm_check.py` as shown in Section 4 below, or register it in a scratch worktree's `configs/models.yaml` with `status: local`.
+(`policykf-bench eval` runs shard evaluation, `stats`, and `report` in one pass, writing `csv/cells.csv`, `seed-summary.json`, and `REPORT.md` under `$POLICYKF_OUTPUT_ROOT/my-w32-prior15`.) To evaluate your checkpoint on the B1–B8 confirmation pools, pass `--extra-ckpt` to `tools/confirm_check.py` as shown in Section 4 below, or register it in a scratch worktree's `configs/models.yaml` with `status: local`.
 
 ## 3. Computing Baselines Locally in Pure Python
 

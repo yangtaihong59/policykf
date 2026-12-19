@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """High-precision Bayesian reference dev pool: audit and report (kept separate from the runner so it can be edited without changing runner source fingerprints).
 
-python scripts/bayes_ref_dev_report.py audit     # KF accuracy cross-check and YH07 noise-spec audit
-python scripts/bayes_ref_dev_report.py report    # Convergence judgment, figures, summary.json, REPORT.md
+python tools/bayes_ref/bayes_ref_dev_report.py audit     # KF accuracy cross-check and YH07 noise-spec audit
+python tools/bayes_ref/bayes_ref_dev_report.py report    # Convergence judgment, figures, summary.json, REPORT.md
 """
 
 from __future__ import annotations

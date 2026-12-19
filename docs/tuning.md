@@ -37,7 +37,7 @@ All tuning experiment YAML files live in [`configs/experiments/tuning/`](../conf
 - `smoke-huber-b1.yaml`: Lightweight Huber-KF smoke test on B1.
 - `tune-b{1..8}-{mckf,nuv-oikf}.yaml`: Per-benchmark tuning specs for MCKF and NUV-OIKF across B1–B8.
 - `cost-speed-{mckf,nuvoikf}-b{1..8}.yaml` and `full-speed.yaml`: Timing/cost-benchmark configs (`--benchmark` flag).
-- Cross-scenario transfer evaluation: `scripts/tuning/tune_transfer.py` evaluates frozen source hyperparameters on target pools using `policykf_bench.tune.evaluators.evaluate`.
+- Cross-scenario transfer evaluation: `tools/tuning/tune_transfer.py` evaluates frozen source hyperparameters on target pools using `policykf_bench.tune.evaluators.evaluate`.
 
 ## 7-D Coordinated-Turn Radar Tuning
 

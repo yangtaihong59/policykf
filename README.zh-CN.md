@@ -38,10 +38,10 @@ python -m http.server -d web 8000
 
 | 路径 | 说明 |
 |---|---|
-| [`src/policykf/`](src/policykf/) | Python 核心包（`core`、`train`、`accel`、`bench`、`datagen`、`baselines`、`tune`、`l96`、`paths.py`） |
+| [`src/policykf/`](src/policykf/) | 方法包：策略滤波器（`core`）、训练（`train`，15 族训练数据在 `datagen`）、GPU 加速（`accel`）；只依赖 PyTorch、NumPy、SciPy、PyYAML |
+| [`src/policykf_bench/`](src/policykf_bench/) | 基于 `policykf` 的评测包：B1–B8 生成器与数据池（`datagen`）、基线、评测/统计/报告、调参、固定池微调（`finetune`）、Lorenz-96（`l96`） |
 | [`configs/`](configs/) | 模型/数据池/基线注册表、训练配方、论文与调参实验配置（[`configs/README.md`](configs/README.md)） |
-| [`scripts/`](scripts/) | 族外/时间相关池生成、贝叶斯参考辅助与参数迁移脚本 |
-| [`tools/`](tools/) | Release 资产下载脚本（`fetch_assets.py`、`release-assets.json`）、确认池核对工具（`confirm_check.py`）与 15 族表复算脚本（`prior15_table.py`） |
+| [`tools/`](tools/) | Release 资产下载脚本（`fetch_assets.py`、`release-assets.json`）、确认池核对工具（`confirm_check.py`）、15 族表复算脚本（`prior15_table.py`）；族外/时间相关池脚本（`pools/`）、贝叶斯参考辅助（`bayes_ref/`）与参数迁移（`tuning/`） |
 | [`tests/`](tests/) | 统一 pytest 套件（`unit`、`parity`、`regression`、`matlab_compare`、`datagen`、`gpu`、`fixtures`） |
 | [`c/`](c/) | 可移植独立 C99 库、`.pkfnet` 权重导出工具、ctypes 一致性测试与 PC 计时套件（[`c/README.md`](c/README.md)） |
 | [`firmware/`](firmware/) | STM32H743 与 STM32F411 裸机固件、QEMU 校验、主机测试与上板采集包（[`firmware/README.md`](firmware/README.md)） |
@@ -57,14 +57,14 @@ python -m venv .venv && . .venv/bin/activate
 # 可按需先安装对应平台的 PyTorch（如纯 CPU 或匹配本机驱动的 CUDA 版本，例如 cu128）：
 # pip install torch --index-url https://download.pytorch.org/whl/cpu
 # pip install torch --index-url https://download.pytorch.org/whl/cu128
-pip install -e ".[dev]"
+pip install -e ".[bench,dev]"
 ```
 
-可选依赖分组：`[tune]`（`optuna`、`matplotlib`）与 `[bayes]`（`numba`）。
+只执行 `pip install .` 时安装方法包 `policykf`（训练与推理，依赖 PyTorch、NumPy、SciPy、PyYAML）。`[bench]` 补充仅 `policykf_bench` 需要的依赖：`optuna` 与 `matplotlib`（调参、Lorenz-96 对比与绘图）、`numba`（贝叶斯参考核函数）、`threadpoolctl`（统计）。`[dev]` 补充 `pytest`、`pytest-xdist` 与 `ruff`。
 
 ## 快速上手
 
-所有命令行入口统一为 `policykf`（或 `python -m policykf`），均在仓库根目录执行，并支持零写入的 `--dry-run`：
+训练使用 `policykf train`（或 `python -m policykf train`）；评测、统计、报告、调参、数据池、数据生成、基线与固定池微调使用 `policykf-bench <cmd>`（或 `python -m policykf_bench <cmd>`）。均在仓库根目录执行，并支持零写入的 `--dry-run`：
 
 ```bash
 # 1. 检查主训练配方（不写文件）
@@ -159,7 +159,7 @@ node web/tests/check_scenario_stats.mjs
 
 同时，本仓库提供了覆盖 [`configs/pool54.yaml`](configs/pool54.yaml) 全部 54 套冻结基线配置（共 26 个算法键）的**独立、对齐的纯 Python（向量化 NumPy/FP64）复现实现**，并内置贝叶斯参考（`GPB1`/`GPB2`/`R-prior`/`R-gen`）、学习型基线与非线性基线。配合 `python -m policykf_bench pools` / `datagen`，无需 MATLAB、Octave 或外部 C 共享库即可从零生成全部数据池与基线结果。
 
-### 从零运行纯 Python 基线（`policykf baselines`）
+### 从零运行纯 Python 基线（`policykf-bench baselines`）
 
 CLI 提供三档预设（`--profile`），将快速验真与占总算力约 75% 的昂贵贝叶斯理论界（`R-prior`、`R-gen`）解耦：
 

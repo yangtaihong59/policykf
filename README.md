@@ -38,10 +38,10 @@ python -m http.server -d web 8000
 
 | Path | Description |
 |---|---|
-| [`src/policykf/`](src/policykf/) | Python package (`core`, `train`, `accel`, `bench`, `datagen`, `baselines`, `tune`, `l96`, `paths.py`) |
+| [`src/policykf/`](src/policykf/) | Method package: policy filter (`core`), training (`train`, 15-family training data in `datagen`), GPU acceleration (`accel`); needs only PyTorch, NumPy, SciPy, PyYAML |
+| [`src/policykf_bench/`](src/policykf_bench/) | Benchmark package built on `policykf`: B1–B8 generators and pools (`datagen`), baselines, evaluation/statistics/reports, tuning, fixed-pool fine-tuning (`finetune`), Lorenz-96 (`l96`) |
 | [`configs/`](configs/) | Model/pool/baseline registries, training recipes, paper & tuning experiment YAMLs ([`configs/README.md`](configs/README.md)) |
-| [`scripts/`](scripts/) | Out-of-family / temporal pool generation, Bayesian-reference helpers, and tuning-transfer scripts |
-| [`tools/`](tools/) | Release asset downloader (`fetch_assets.py`, `release-assets.json`), confirmation-pool checker (`confirm_check.py`), and 15-family table builder (`prior15_table.py`) |
+| [`tools/`](tools/) | Release asset downloader (`fetch_assets.py`, `release-assets.json`), confirmation-pool checker (`confirm_check.py`), 15-family table builder (`prior15_table.py`); out-of-family / temporal pool scripts (`pools/`), Bayesian-reference helpers (`bayes_ref/`), tuning transfer (`tuning/`) |
 | [`tests/`](tests/) | Unified pytest suite (`unit`, `parity`, `regression`, `matlab_compare`, `datagen`, `gpu`, `fixtures`) |
 | [`c/`](c/) | Portable standalone C99 library, `.pkfnet` weight exporter, ctypes parity tests, and PC timing suite ([`c/README.md`](c/README.md)) |
 | [`firmware/`](firmware/) | Bare-metal STM32H743 & STM32F411 firmware, QEMU verification, host checks, and capture kits ([`firmware/README.md`](firmware/README.md)) |
@@ -57,14 +57,14 @@ python -m venv .venv && . .venv/bin/activate
 # Optionally install a specific PyTorch build first (CPU-only or matching your CUDA driver, e.g. cu128):
 # pip install torch --index-url https://download.pytorch.org/whl/cpu
 # pip install torch --index-url https://download.pytorch.org/whl/cu128
-pip install -e ".[dev]"
+pip install -e ".[bench,dev]"
 ```
 
-Optional extras: `[tune]` (`optuna`, `matplotlib`) and `[bayes]` (`numba`).
+`pip install .` alone installs the method package `policykf` (training and inference; PyTorch, NumPy, SciPy, PyYAML). The `[bench]` extra adds what only `policykf_bench` needs: `optuna` and `matplotlib` (tuning, Lorenz-96 comparison, plots), `numba` (Bayesian reference kernels), and `threadpoolctl` (statistics). `[dev]` adds `pytest`, `pytest-xdist`, and `ruff`.
 
 ## Quick Start
 
-All CLI workflows use `policykf` (or `python -m policykf`) from the repository root and support zero-write `--dry-run`:
+Training uses `policykf train` (or `python -m policykf train`); evaluation, statistics, reports, tuning, pools, data generation, baselines, and fixed-pool fine-tuning use `policykf-bench <cmd>` (or `python -m policykf_bench <cmd>`). Run from the repository root; all commands support zero-write `--dry-run`:
 
 ```bash
 # 1. Inspect the main training recipe without writing files
@@ -159,7 +159,7 @@ The baseline numbers reported in the paper were computed using the **original au
 
 In addition, this repository provides **independent, aligned pure-Python (vectorized NumPy/FP64) implementations** of all 26 algorithm keys covering all 54 frozen baseline configurations in [`configs/pool54.yaml`](configs/pool54.yaml), alongside in-repo Bayesian references (`GPB1`/`GPB2`/`R-prior`/`R-gen`), learned baselines, and nonlinear baselines. Combined with `python -m policykf_bench pools` / `datagen`, all data pools and baseline results can be generated from scratch without MATLAB, Octave, or external C shared libraries.
 
-### Computing Baselines from Scratch (`policykf baselines`)
+### Computing Baselines from Scratch (`policykf-bench baselines`)
 
 Three presets (`--profile`) separate fast checks from expensive exact-Bayesian bounds (`R-prior` and `R-gen` account for ~75% of full-table CPU time):
 

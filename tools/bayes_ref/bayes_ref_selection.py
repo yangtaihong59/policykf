@@ -2,10 +2,10 @@
 """High-precision Bayesian reference: selection1000 formal evaluation (A) and breadth diagnostic (C).
 
 Usage:
-    python scripts/bayes_ref/bayes_ref_selection.py plan
-    python scripts/bayes_ref/bayes_ref_selection.py run --group sel --workers 16
-    python scripts/bayes_ref/bayes_ref_selection.py run --group breadth --workers 8
-    python scripts/bayes_ref/bayes_ref_selection.py compare
+    python tools/bayes_ref/bayes_ref_selection.py plan
+    python tools/bayes_ref/bayes_ref_selection.py run --group sel --workers 16
+    python tools/bayes_ref/bayes_ref_selection.py run --group breadth --workers 8
+    python tools/bayes_ref/bayes_ref_selection.py compare
 """
 
 from __future__ import annotations

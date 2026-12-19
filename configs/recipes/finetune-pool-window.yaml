@@ -1,4 +1,5 @@
 # Pool fine-tuning recipe with windowed sub-trajectories.
+# Run with: python -m policykf_bench finetune --recipe configs/recipes/finetune-pool-window.yaml --seed SEED --out DIR
 schema: policykf.recipe.v1
 name: finetune-pool-window
 compile: fused-kf
