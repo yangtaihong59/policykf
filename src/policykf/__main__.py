@@ -77,12 +77,29 @@ def main(argv=None):
 def bench_main(argv: list[str] | None = None) -> int:
     from pathlib import Path
 
-    from policykf.bench.rollout import load_experiment, plan
+    from policykf.bench.rollout import apply_extra_ckpts, load_experiment, plan
 
     parser = argparse.ArgumentParser(description="Fixed PolicyKF bench experiment")
     parser.add_argument("command", choices=("eval", "stats", "report"))
     parser.add_argument("--exp", required=True)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--extra-ckpt",
+        action="append",
+        default=[],
+        metavar="NAME=PATH",
+        help="Evaluate an ad-hoc local PolicyKF checkpoint without editing configs/models.yaml (repeatable)",
+    )
+    parser.add_argument(
+        "--only-extra-ckpts",
+        action="store_true",
+        help="Evaluate only the --extra-ckpt checkpoints instead of the models listed in --exp",
+    )
+    parser.add_argument(
+        "--out-name",
+        default=None,
+        help="Override the experiment output directory name under $POLICYKF_OUTPUT_ROOT",
+    )
     parser.add_argument(
         "--baselines-dir",
         type=Path,
@@ -96,7 +113,12 @@ def bench_main(argv: list[str] | None = None) -> int:
         help="Baseline resolution policy: auto (local-first, default), local, or release",
     )
     args = parser.parse_args(argv)
-    spec = load_experiment(args.exp)
+    spec = apply_extra_ckpts(
+        load_experiment(args.exp),
+        args.extra_ckpt,
+        only_extra=args.only_extra_ckpts,
+        name=args.out_name,
+    )
     jobs = plan(spec)
     if args.dry_run:
         print(

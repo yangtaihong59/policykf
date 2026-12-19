@@ -10,12 +10,17 @@ sha256-confirm-python.txt (B1/B2/B3/B5/B6), so every file is verified on load.
 Example::
 
     python -m policykf datagen --bench B2 --split confirm --out $POLICYKF_ASSETS/pool-confirm-B2-native
-    git worktree add ../policykf-confirm-check
+    git worktree add --detach ../policykf-confirm-check
     python tools/confirm_check.py --repo ../policykf-confirm-check
     cd ../policykf-confirm-check
     python -m policykf eval   --exp configs/experiments/paper/confirm-check.yaml
     python -m policykf stats  --exp configs/experiments/paper/confirm-check.yaml
     python -m policykf report --exp configs/experiments/paper/confirm-check.yaml
+
+To evaluate your own freshly trained checkpoint without manually editing ``configs/models.yaml``::
+
+    python tools/confirm_check.py --repo ../policykf-confirm-check --no-baselines \
+        --extra-ckpt my-w32=outputs/train-w32/epoch_200.pt --only-extra-ckpts
 """
 
 from __future__ import annotations
@@ -58,7 +63,21 @@ def main(argv: list[str] | None = None) -> int:
         choices=("auto", "local", "release"),
         help="baseline resolution policy to record under compare.baseline_source",
     )
+    parser.add_argument(
+        "--extra-ckpt",
+        action="append",
+        default=[],
+        metavar="NAME=PATH",
+        help="register a local PolicyKF checkpoint into <repo>/configs/models.yaml and add it to confirm-check.yaml (repeatable)",
+    )
+    parser.add_argument(
+        "--only-extra-ckpts",
+        action="store_true",
+        help="evaluate only --extra-ckpt models in confirm-check.yaml (requires --extra-ckpt)",
+    )
     args = parser.parse_args(argv)
+    if args.only_extra_ckpts and not args.extra_ckpt:
+        parser.error("--only-extra-ckpts requires at least one --extra-ckpt NAME=PATH")
     benches = [b for b in BENCHES if not args.bench or b in args.bench]
     root = args.repo.resolve()
     manifest_src = args.manifest or (
@@ -89,6 +108,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     exp["name"] = "confirm-check"
     exp["pools"] = list(benches)
+    if args.extra_ckpt:
+        from policykf.bench.pools import model_record_from_checkpoint, parse_extra_ckpt
+
+        models_path = root / "configs/models.yaml"
+        models_reg = yaml.safe_load(models_path.read_text(encoding="utf-8"))
+        added_names: list[str] = []
+        for item in args.extra_ckpt:
+            ckpt_name, ckpt_path = parse_extra_ckpt(item)
+            if ckpt_name in added_names:
+                raise ValueError(f"Duplicate --extra-ckpt name: {ckpt_name!r}")
+            record = model_record_from_checkpoint(
+                ckpt_path,
+                default_recipe=str(exp.get("recipe") or "push03"),
+                config_dir=root / "configs",
+            )
+            record.pop("path_resolved", None)
+            models_reg["models"][ckpt_name] = record
+            added_names.append(ckpt_name)
+            print(f"registered {ckpt_name} -> {record['path']} (sha256={record['sha256'][:12]}...)")
+        models_path.write_text(yaml.safe_dump(models_reg, sort_keys=False), encoding="utf-8")
+        if args.only_extra_ckpts:
+            exp["models"] = added_names
+        else:
+            existing = list(exp["models"])
+            exp["models"] = existing + [m for m in added_names if m not in existing]
     compare = exp.setdefault("compare", {})
     if args.no_baselines:
         compare["baselines"] = {}

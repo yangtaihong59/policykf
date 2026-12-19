@@ -179,6 +179,57 @@ def record_digests(record: dict[str, Any]) -> tuple[str, ...]:
     return (record["sha256"],) + ((extra,) if extra else ())
 
 
+def parse_extra_ckpt(spec: str) -> tuple[str, Path]:
+    """Parse a CLI ``NAME=PATH`` checkpoint specification."""
+    if "=" not in spec:
+        raise ValueError(f"Expected NAME=PATH for --extra-ckpt, got: {spec!r}")
+    name, raw_path = spec.split("=", 1)
+    name = name.strip()
+    raw_path = raw_path.strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        raise ValueError(f"Invalid checkpoint name for --extra-ckpt: {name!r}")
+    if not raw_path:
+        raise ValueError(f"Empty checkpoint path for --extra-ckpt {name!r}")
+    return name, Path(raw_path).expanduser().resolve()
+
+
+def model_record_from_checkpoint(
+    path: str | os.PathLike,
+    *,
+    default_recipe: str = "push03",
+    config_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Build a models-registry record directly from a local PolicyKF ``.pt`` checkpoint."""
+    from policykf.core.checkpoint import load_checkpoint
+
+    actual = check_forbidden(path, config_dir)
+    if not actual.is_file():
+        raise FileNotFoundError(f"Checkpoint file not found: {actual}")
+    sha = file_sha256(actual)
+    net, payload = load_checkpoint(actual, map_location="cpu")
+    cfg = payload.get("config") or {}
+    rec_cfg = cfg.get("recipe")
+    recipe = (
+        str(rec_cfg["name"])
+        if isinstance(rec_cfg, dict) and rec_cfg.get("name")
+        else (str(rec_cfg) if isinstance(rec_cfg, str) and rec_cfg else default_recipe)
+    )
+    seed = cfg.get("seed", payload.get("seed", 0))
+    record: dict[str, Any] = {
+        "path": str(actual),
+        "path_resolved": str(actual),
+        "sha256": sha,
+        "width": int(net.hidden),
+        "layers": int(net.layers),
+        "seed": int(seed) if isinstance(seed, (int, float)) else seed,
+        "recipe": recipe,
+        "status": "local",
+    }
+    if payload.get("updates") is not None:
+        record["updates"] = int(payload["updates"])
+    return record
+
+
 def get_model(name: str, config_dir: str | Path | None = None) -> dict[str, Any]:
     """Fetch a checkpoint record by name, preserving original paths and adding resolved locations."""
     record = dict(load_registry("models", config_dir)["models"][name])

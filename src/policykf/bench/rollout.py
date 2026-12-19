@@ -29,6 +29,8 @@ from policykf.bench.pools import (
     file_sha256,
     get_model,
     get_pool,
+    model_record_from_checkpoint,
+    parse_extra_ckpt,
     record_digests,
     verify_file,
 )
@@ -107,12 +109,54 @@ def load_experiment(path: str | Path) -> dict:
     return spec
 
 
+def apply_extra_ckpts(
+    spec: dict,
+    extra_ckpts: list[str] | tuple[str, ...],
+    *,
+    only_extra: bool = False,
+    name: str | None = None,
+) -> dict:
+    """Attach ad-hoc local checkpoints (``NAME=PATH``) to an experiment spec in memory."""
+    if only_extra and not extra_ckpts:
+        raise ValueError("--only-extra-ckpts requires at least one --extra-ckpt NAME=PATH")
+    if not extra_ckpts and not name:
+        return spec
+    spec = dict(spec)
+    if name is not None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+            raise ValueError(f"Invalid experiment name: {name!r}")
+        spec["name"] = name
+        spec["output"] = str(
+            check_forbidden(Path(spec.get("output_root", default_output_root())) / name)
+        )
+    if extra_ckpts:
+        extra_models = dict(spec.get("extra_models", {}))
+        added: list[str] = []
+        default_recipe = str(spec.get("recipe") or "push03")
+        for item in extra_ckpts:
+            ckpt_name, ckpt_path = parse_extra_ckpt(item)
+            if ckpt_name in extra_models:
+                raise ValueError(f"Duplicate --extra-ckpt name: {ckpt_name!r}")
+            extra_models[ckpt_name] = model_record_from_checkpoint(
+                ckpt_path, default_recipe=default_recipe
+            )
+            added.append(ckpt_name)
+        spec["extra_models"] = extra_models
+        if only_extra:
+            spec["models"] = added
+        else:
+            existing = list(spec["models"])
+            spec["models"] = existing + [m for m in added if m not in existing]
+    return spec
+
+
 def plan(spec: dict) -> list[dict]:
     """Expand all shard jobs without scientific input I/O; explicit shard_starts is for sampled regression only."""
     jobs = []
     size = spec["resources"].get("shard_size", 64)
+    extra_models = spec.get("extra_models", {})
     for model_name in spec["models"]:
-        model = get_model(model_name)
+        model = extra_models[model_name] if model_name in extra_models else get_model(model_name)
         if spec.get("recipe") and model["recipe"] != spec["recipe"]:
             raise ValueError("Experiment recipe does not match checkpoint registered recipe")
         for cell in spec["pools"]:
