@@ -4,7 +4,8 @@ Recipe -> network (zero-initialized heads) -> AdamW + cosine -> per batch: on-de
 -> core.run (TBPTT, training push) ->
 loss.policykf_loss -> backward (optional microbatch accumulation) -> separate filter/cal grad clipping -> step.
 Before training, evaluates the zero-initialized network (nominal KF) on the validation set; logs one line to
-train_log.jsonl after each epoch; saves checkpoints (core.checkpoint) every 5 epochs and on the final epoch.
+train_log.jsonl after each epoch and prints one human-readable progress line to stdout; saves checkpoints
+(core.checkpoint) every 5 epochs and on the final epoch. Plot the log with `python -m policykf plot-train DIR`.
 When POLICYKF_PROGRESS_PATH is set, writes progress JSON on every update.
 """
 
@@ -15,6 +16,7 @@ import json
 import math
 import os
 import time
+import warnings
 from dataclasses import replace
 from pathlib import Path
 
@@ -40,6 +42,11 @@ from policykf.datagen.noise import FAMILY_IDS
 from policykf.paths import resource_path, with_resource_locations
 from policykf.train.loss import NLL_DELTA, LossWeights, nll_terms, policykf_loss
 from policykf.train.recipe import load_recipe
+
+# Inductor's decompositions still call the deprecated torch._prims_common.check; silence only that one.
+warnings.filterwarnings(
+    "ignore", message=r"`torch\._prims_common\.check` is deprecated", category=FutureWarning
+)
 
 CAL_PREFIXES = ("cal_mlp.", "head_cal.")
 
@@ -223,6 +230,23 @@ def _make_batch_source(model, dc, seed: int, epochs: int, device: torch.device):
     return None, numpy_batch, {}
 
 
+def mean_val_rmse(row: dict) -> float:
+    """Mean over validation families of the per-family median position RMSE (m), from a train_log row."""
+    return float(np.mean([f["rmse_pos_median_m"] for f in row["val"]["per_family"].values()]))
+
+
+def progress_line(row: dict, epochs: int, epoch_seconds: float, elapsed_seconds: float) -> str:
+    """One human-readable stdout line per epoch; the full record goes to train_log.jsonl."""
+    eta = elapsed_seconds / row["epoch"] * (epochs - row["epoch"])
+    eta_text = f"{eta / 60:.0f} min" if eta >= 60 else f"{eta:.0f} s"
+    return (
+        f"epoch {row['epoch']}/{epochs} | train {row['train_loss']['total']:.0f}"
+        f" | val {row['val']['loss']['total']:.0f}"
+        f" | val pos RMSE {mean_val_rmse(row):.1f} m"
+        f" | {epoch_seconds:.1f} s/epoch | ETA {eta_text}"
+    )
+
+
 def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
     if recipe["data"].get("source") == "pool":
         raise SystemExit(
@@ -290,6 +314,7 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
 
     progress, updates, history, ckpt = os.environ.get("POLICYKF_PROGRESS_PATH"), 0, [], None
     (out / "train_log.jsonl").write_text("")
+    train_t0 = time.time()
     for epoch in range(1, epochs + 1):
         t0, acc, gn, gc = time.time(), {}, [], []
         for step in range(dc["steps_per_epoch"]):
@@ -386,12 +411,7 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
             }
         with open(out / "train_log.jsonl", "a") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(
-            json.dumps(
-                {"epoch": epoch, "train_total": acc["total"], "val_total": ev["loss"]["total"]}
-            ),
-            flush=True,
-        )
+        print(progress_line(row, epochs, time.time() - t0, time.time() - train_t0), flush=True)
     summary = {
         "updates": updates,
         "epochs_completed": epochs,
