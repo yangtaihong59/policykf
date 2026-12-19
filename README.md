@@ -60,7 +60,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -e ".[bench,dev]"
 ```
 
-`pip install .` alone installs the method package `policykf` (training and inference; PyTorch, NumPy, SciPy, PyYAML). The `[bench]` extra adds what only `policykf_bench` needs: `optuna` and `matplotlib` (tuning, Lorenz-96 comparison, plots), `numba` (Bayesian reference kernels), and `threadpoolctl` (statistics). `[dev]` adds `pytest`, `pytest-xdist`, and `ruff`.
+`pip install .` alone installs the method package `policykf` (training and inference; PyTorch, NumPy, SciPy, PyYAML). The `[bench]` extra adds what only `policykf_bench` needs: `optuna` and `matplotlib` (tuning, Lorenz-96 comparison, plots), `numba` (Bayesian reference kernels), and `threadpoolctl` (statistics). `[plot]` adds only `matplotlib`, for training-curve plots (`policykf plot-train`). `[dev]` adds `pytest`, `pytest-xdist`, and `ruff`.
 
 ## Quick Start
 
@@ -91,6 +91,8 @@ python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml
 python -m policykf_bench stats  --exp configs/experiments/paper/demo-lamcap.yaml
 python -m policykf_bench report --exp configs/experiments/paper/demo-lamcap.yaml
 ```
+
+**Watching training.** Each epoch prints one line such as `epoch 5/200 | train 9686 | val 9667 | val pos RMSE 15.2 m | 15.1 s/epoch | ETA 49 min`; the full per-epoch record (loss terms, gradient norms, per-family validation RMSE and ANEES) goes to `OUT/train_log.jsonl`. Plot loss and validation RMSE curves with `python -m policykf plot-train OUT [OUT2 ...] [--ref-ckpt CKPT] [--out PNG]` (needs `pip install "policykf[plot]"`); field list and an example figure are in [`docs/reproduce.md`](docs/reproduce.md#monitoring-training-terminal-output-train_logjsonl-and-curves).
 
 Minimal Python inference API (see [`docs/architecture.md`](docs/architecture.md)):
 

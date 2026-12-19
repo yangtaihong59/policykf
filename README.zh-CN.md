@@ -60,7 +60,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -e ".[bench,dev]"
 ```
 
-只执行 `pip install .` 时安装方法包 `policykf`（训练与推理，依赖 PyTorch、NumPy、SciPy、PyYAML）。`[bench]` 补充仅 `policykf_bench` 需要的依赖：`optuna` 与 `matplotlib`（调参、Lorenz-96 对比与绘图）、`numba`（贝叶斯参考核函数）、`threadpoolctl`（统计）。`[dev]` 补充 `pytest`、`pytest-xdist` 与 `ruff`。
+只执行 `pip install .` 时安装方法包 `policykf`（训练与推理，依赖 PyTorch、NumPy、SciPy、PyYAML）。`[bench]` 补充仅 `policykf_bench` 需要的依赖：`optuna` 与 `matplotlib`（调参、Lorenz-96 对比与绘图）、`numba`（贝叶斯参考核函数）、`threadpoolctl`（统计）。`[plot]` 只补充 `matplotlib`，用于画训练曲线（`policykf plot-train`）。`[dev]` 补充 `pytest`、`pytest-xdist` 与 `ruff`。
 
 ## 快速上手
 
@@ -91,6 +91,8 @@ python -m policykf_bench eval   --exp configs/experiments/paper/demo-lamcap.yaml
 python -m policykf_bench stats  --exp configs/experiments/paper/demo-lamcap.yaml
 python -m policykf_bench report --exp configs/experiments/paper/demo-lamcap.yaml
 ```
+
+**查看训练过程。** 训练时每个 epoch 在终端打印一行，例如 `epoch 5/200 | train 9686 | val 9667 | val pos RMSE 15.2 m | 15.1 s/epoch | ETA 49 min`（依次为训练损失、验证损失、各验证族位置 RMSE 中位数的平均、每 epoch 耗时与预计剩余时间）；逐 epoch 的完整记录（各损失项、梯度范数、分族验证 RMSE 与 ANEES）写入 `OUT/train_log.jsonl`。用 `python -m policykf plot-train OUT [OUT2 ...] [--ref-ckpt CKPT] [--out PNG]` 画损失与验证 RMSE 曲线（需 `pip install "policykf[plot]"`）；字段说明与示例图见 [`docs/reproduce.md`](docs/reproduce.md#monitoring-training-terminal-output-train_logjsonl-and-curves)。
 
 最简 Python 推理调用（详见 [`docs/architecture.md`](docs/architecture.md)）：
 

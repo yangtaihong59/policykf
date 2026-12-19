@@ -53,8 +53,43 @@ For a quick smoke test (8 epochs / 256 updates), append `--max-updates 256`.
 Notes:
 - **Multi-GPU hosts**: `device: auto` resolves to `cuda:0` when CUDA is available; select another GPU with `CUDA_VISIBLE_DEVICES=<id>` (or `--override device=cuda:<id>`).
 - **Single-stage from-scratch training**: `push03.yaml` trains the model end-to-end with no pretraining, pool fine-tuning, or post-training calibration. The `.gate.pkl` files referenced by `gate_policy` in [`configs/models.yaml`](../configs/models.yaml) are used only by the `static`/`gate_policy` ablation arms and are not read by the main paper arm (`c100_fb`).
-- **Compiler warnings**: Enabling `compile=fused-kf` on PyTorch 2.7 may print `torch._prims_common.check` `FutureWarning` lines during compilation; these are benign PyTorch internals and do not affect numerical outputs.
+- **Compiler warnings**: With `compile=fused-kf`, PyTorch's Inductor decompositions call the deprecated `torch._prims_common.check`; the training loop filters exactly that `FutureWarning` (it is benign and does not affect numerical outputs). Other warnings are still shown.
 - **Equivalence with released `.config.json` files**: See [data.md](data.md#legacy-assets-v1-config-files) for the mapping between historical `assets-v1` `.config.json` fields and `configs/recipes/push03.yaml`.
+
+### Monitoring Training: Terminal Output, `train_log.jsonl`, and Curves
+
+The terminal shows one line per epoch:
+
+```text
+epoch 5/200 | train 9686 | val 9667 | val pos RMSE 15.2 m | 15.1 s/epoch | ETA 49 min
+```
+
+`train` and `val` are the epoch-mean training loss and the validation loss (`train_loss.total` and `val.loss.total` below), `val pos RMSE` is the mean over validation families of the per-family median position RMSE, and `ETA` extrapolates the average epoch time so far.
+
+The full record is `OUT/train_log.jsonl`, one JSON object per epoch:
+
+| Field | Meaning |
+|---|---|
+| `epoch`, `updates`, `lr` | Epoch index (1-based), cumulative optimizer updates, learning rate at the end of the epoch |
+| `train_loss.{total,nll,mse,label,reg,scale,cal}` | Training loss and its terms, averaged over the epoch's updates |
+| `grad_norm_mean`, `grad_norm_cal_mean` | Epoch-mean gradient norm before clipping, for the policy-filter parameters and for the calibration parameters |
+| `val.loss.{total,nll,mse,label,reg,scale,cal}` | Validation loss on the fixed validation set |
+| `val.per_family.<F>.{n, rmse_pos_median_m, rmse_pos_mean_m, rmse_vel_median_mps, rmse_vel_mean_mps, anees, anees_rep}` | Per-family validation metrics (runs, position/velocity RMSE median and mean, ANEES) |
+| `sec_per_update` | Wall-clock seconds of the epoch (including validation) divided by its updates |
+| `checkpoint.{path,sha256}` | Present on epochs that saved a checkpoint (every 5th epoch and the last) |
+
+Plot the curves with `plot-train` (needs matplotlib: `pip install "policykf[plot]"`, also included in `[bench]`):
+
+```bash
+# One or more run directories are overlaid; the default output is RUN_DIR/train_curves.png
+python -m policykf plot-train outputs/train-w32 [outputs/train-w32-seed2 ...] \
+  [--ref-ckpt $POLICYKF_ASSETS/model-W32-L2-resln-push03-2026311101.pt] \
+  [--out curves.png]
+```
+
+The figure has three panels: total training and validation loss (log scale), the validation loss zoomed to the last 90% of epochs, and the validation position RMSE. `--ref-ckpt` (repeatable) overlays the per-epoch validation loss stored in a released checkpoint (`val_history`), so a retrain can be compared with the published run. Example for a from-scratch `W32` retrain (seed `2026311101`) against the released checkpoint:
+
+![Training curves of a W32 retrain](figures/train-curves-w32.png)
 
 ## 2. Evaluation, Statistics, and Reporting (Dev & 15 Families)
 
