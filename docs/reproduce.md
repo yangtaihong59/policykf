@@ -190,6 +190,16 @@ python tools/confirm_check.py \
 
 Rounded to two decimal places, all 24 PolicyKF values (`W16`, `W32`, `W64` × `B1`–`B8`) match the paper table.
 
+### README Accuracy-versus-Cost Figure
+
+The figure at the top of the README is drawn only from the B1–B8 table in [`results.md`](results.md) and the per-step cost table in [`hardware.md`](hardware.md); it needs matplotlib but no assets:
+
+```bash
+python tools/figures/pareto.py   # writes docs/figures/pareto.png and docs/figures/pareto.svg
+```
+
+The x-axis uses multiply-accumulates per step; the repository has only family-level MAC ranges for the baselines, so they are drawn as ranges rather than single points.
+
 ## 5. Rebuilding the 40-D Lorenz-96 15-Family Table
 
 ```bash
