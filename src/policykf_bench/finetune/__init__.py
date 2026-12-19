@@ -13,7 +13,9 @@ import json
 def main(argv=None) -> dict:
     from policykf.train.recipe import load_recipe
 
-    p = argparse.ArgumentParser(description="PolicyKF fixed-pool fine-tuning")
+    p = argparse.ArgumentParser(
+        prog="python -m policykf_bench finetune", description="PolicyKF fixed-pool fine-tuning"
+    )
     p.add_argument("--recipe", required=True)
     p.add_argument("--seed", type=int)
     p.add_argument(

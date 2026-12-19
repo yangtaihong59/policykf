@@ -6,10 +6,12 @@ import argparse
 import json
 import sys
 
+PROG = "python -m policykf_bench"
+
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog=PROG, description=__doc__)
     parser.add_argument(
         "command",
         choices=(
@@ -56,7 +58,9 @@ def main(argv=None):
     if args.command == "numbers":
         from policykf_bench.numbers import check_ledger_sources, read_ledger
 
-        p = argparse.ArgumentParser(description="Verify N-key ledger and sources")
+        p = argparse.ArgumentParser(
+            prog=f"{PROG} numbers", description="Verify N-key ledger and sources"
+        )
         p.add_argument("--ledger", required=True)
         p.add_argument("--dry-run", action="store_true")
         a = p.parse_args(rest)
@@ -74,7 +78,7 @@ def bench_main(argv: list[str] | None = None) -> int:
 
     from policykf_bench.rollout import apply_extra_ckpts, load_experiment, plan
 
-    parser = argparse.ArgumentParser(description="Fixed PolicyKF bench experiment")
+    parser = argparse.ArgumentParser(prog=PROG, description="Fixed PolicyKF bench experiment")
     parser.add_argument("command", choices=("eval", "stats", "report"))
     parser.add_argument("--exp", required=True)
     parser.add_argument("--dry-run", action="store_true")

@@ -104,7 +104,9 @@ def evaluate_cell(family, *, checkpoint, out, seed, clean_seed):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="python -m policykf_bench polar-preview", description=__doc__
+    )
     parser.add_argument("--checkpoint", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--seed", type=int, required=True)

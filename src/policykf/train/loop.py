@@ -425,7 +425,8 @@ def train(recipe: dict, seed: int, out, max_updates: int | None = None) -> dict:
 
 def main(argv=None) -> dict:
     p = argparse.ArgumentParser(
-        description="PolicyKF training (all parameters come from recipe YAML)"
+        prog="python -m policykf train",
+        description="PolicyKF training (all parameters come from recipe YAML)",
     )
     p.add_argument("--recipe", required=True)
     p.add_argument("--seed", type=int, required=True)

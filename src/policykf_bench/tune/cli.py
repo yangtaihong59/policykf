@@ -88,7 +88,7 @@ def plan(path: str | Path) -> tuple[dict, dict, dict, dict, Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m policykf_bench tune", description=__doc__)
     parser.add_argument("--exp", required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
