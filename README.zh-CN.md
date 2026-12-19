@@ -2,51 +2,23 @@
 
 # PolicyKF
 
-![Python >=3.10](https://img.shields.io/badge/python-%3E%3D3.10-blue)
-![Paper: under review at IEEE TNNLS](https://img.shields.io/badge/paper-under%20review%20at%20IEEE%20TNNLS-informational)
-[![在线交互演示](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://yangtaihong59.github.io/policykf/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+Python >= 3.10 · 论文在审（IEEE TNNLS） · [在线交互演示](https://yangtaihong59.github.io/policykf/) · [MIT 许可证](LICENSE)
 
-论文 *"PolicyKF: Learning to Control a Kalman Filter"* 的配套研究代码。**PolicyKF**（策略控制的卡尔曼滤波器）使用小型循环神经网络，从无量纲新息证据出发输出有界控制动作，实时调节量测与过程噪声协方差并补偿量测偏置，从而控制保持原样的解析卡尔曼滤波器；网络通过穿过滤波器的有监督、摊销反向传播训练，不使用强化学习。
+用一个小型 GRU 策略根据新息证据控制保持原样的解析卡尔曼滤波器：一套参数、每步计算量固定，可以在单片机上运行。
+
+| 关键数字 | 数值 | 来源 |
+|---|---|---|
+| `W16-L2` 参数量 | **5,146** | 发布的 checkpoint；论文方法一节 |
+| `W16-L2` 在 STM32H743 上每步耗时（480 MHz，设计精度） | **108 µs** | [`docs/hardware.md`](docs/hardware.md) |
+| `W16-L2` 供 C 推理库使用的 FP32 权重文件（`.pkfnet`） | **20,904 B（20.4 KiB）** | `python c/tools/export_weights.py`（320 B 文件头 + 5,146 × 4 B） |
+| B1–B8 中 PolicyKF 优于逐场景调参 VB 滤波器的场景数 | **6 / 8**（`W64-L2`），**3 / 8**（`W16-L2`） | [`docs/results.md`](docs/results.md) 中的 B1–B8 表 |
+| B1–B8 中 PolicyKF 优于 54 种基线配置中位数的场景数 | **8 / 8**（三种规模均是） | [`docs/results.md`](docs/results.md) 中的 B1–B8 表 |
 
 <p align="center">
-  <img src="docs/assets/policykf-concept.png" alt="PolicyKF 概念示意图" width="760">
+  <a href="docs/figures/pareto.svg"><img src="docs/figures/pareto.png" alt="B1-B8 精度与每步计算量" width="720"></a>
 </p>
 
-*PolicyKF 将鲁棒滤波表述为闭环控制：无量纲新息统计量作为传感器，小型 GRU 策略输出有界动作（`λ`、`α`、`b`、`s`、`γ`）控制不变的解析卡尔曼滤波器，滤波误差动力学作为被控对象。*
-
-## 在线交互演示
-
-无需后端部署，直接在浏览器中以 Float64 实时体验 PolicyKF：
-**[https://yangtaihong59.github.io/policykf/](https://yangtaihong59.github.io/policykf/)**
-
-也可以在仓库根目录本地启动 [`web/`](web/) 静态站点：
-
-```bash
-python -m http.server -d web 8000
-```
-
-## 核心亮点
-
-- **解析 KF/EKF 不变 + 有界控制动作**：小型 GRU 策略在不变的解析 KF/EKF 上输出有界动作（`λ`、`α >= 1`、`b`、`s`、`γ`）（[`src/policykf/core/step.py`](src/policykf/core/step.py)），零初始化时与名义滤波器逐位一致，并提供可选推理期影响护栏（[`docs/influence-guard.md`](docs/influence-guard.md)）。
-- **单一参数集覆盖 15 个训练噪声族**：有监督摊销训练配方（[`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)）覆盖 15 个噪声族（`F1`–`F14`、`F10m`），在 8 个公开基准（`B1`–`B8`）、族外（`OOF-A`）及时间相关池上统一评测。
-- **非线性与高维扩展**：同一策略框架嵌入 EKF，支持 7 维协同转弯雷达跟踪（[`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)）和 40 维 Lorenz-96 同化（[`src/policykf_bench/l96/`](src/policykf_bench/l96/)）。
-- **从 PC 到微控制器的固定单步开销**：设计精度下（FP32 网络、FP64 递推），`W16-L2` / `W32-L2` / `W64-L2` 在 Threadripper 7970X（C99 `gcc -O2` 单线程，[`c/`](c/)）上为 **3.95 / 8.77 / 23.91 µs/步**，在 STM32H743（480 MHz，Cortex-M7）上为 **108 / 195 / 553 µs/步**，在 STM32F411（100 MHz，Cortex-M4F，全 FP32，[`firmware/`](firmware/)）上为 **650 / 1,289 / 3,615 µs/步**。
-- **纯 Python 数据生成器与配套文档**：仅需 NumPy 与 SciPy 即可本地复现 B1–B8 与 15 族数据池（[`docs/datagen.md`](docs/datagen.md)），并附对齐的传统/VB/贝叶斯/学习型基线与 [扩展结果 PDF](docs/paper/extended_results.pdf)。
-
-## 目录结构
-
-| 路径 | 说明 |
-|---|---|
-| [`src/policykf/`](src/policykf/) | 方法包：策略滤波器（`core`）、训练（`train`，15 族训练数据在 `datagen`）、GPU 加速（`accel`）；只依赖 PyTorch、NumPy、SciPy、PyYAML |
-| [`src/policykf_bench/`](src/policykf_bench/) | 基于 `policykf` 的评测包：B1–B8 生成器与数据池（`datagen`）、基线、评测/统计/报告、调参、固定池微调（`finetune`）、Lorenz-96（`l96`） |
-| [`configs/`](configs/) | 模型/数据池/基线注册表、训练配方、论文与调参实验配置（[`configs/README.md`](configs/README.md)） |
-| [`tools/`](tools/) | Release 资产下载脚本（`fetch_assets.py`、`release-assets.json`）、确认池核对工具（`confirm_check.py`）、15 族表复算脚本（`prior15_table.py`）；族外/时间相关池脚本（`pools/`）、贝叶斯参考辅助（`bayes_ref/`）与参数迁移（`tuning/`） |
-| [`tests/`](tests/) | 统一 pytest 套件（`unit`、`parity`、`regression`、`matlab_compare`、`datagen`、`gpu`、`fixtures`） |
-| [`c/`](c/) | 可移植独立 C99 库、`.pkfnet` 权重导出工具、ctypes 一致性测试与 PC 计时套件（[`c/README.md`](c/README.md)） |
-| [`firmware/`](firmware/) | STM32H743 与 STM32F411 裸机固件、QEMU 校验、主机测试与上板采集包（[`firmware/README.md`](firmware/README.md)） |
-| [`web/`](web/) | 浏览器端静态 Float64 交互演示（GitHub Pages 源目录）与 Node.js golden 校验 |
-| [`docs/`](docs/) | 架构、影响护栏、调参、数据与资产、论文复现指南、完整结果表、硬件计时与扩展结果 PDF |
+*纵轴为 B1–B8 平均位置 ARMSE，横轴为每步乘加次数（MAC），均为对数坐标。横条表示一类方法的 MAC 区间，不是单个滤波器；VB 指各场景随论文发布的滤波器，灰色虚线为 54 种基线配置逐场景最优值与中位数的 B1–B8 平均。GPB2 在 B6–B8 上的参照不匹配；R-prior（缺 B6–B8）与学习式对照（仓库内没有 B1–B8 数据）未画出。重新生成：`python tools/figures/pareto.py`。*
 
 ## 安装
 
@@ -110,6 +82,49 @@ out = run(net, model, z, x0_hat, RunConfig(influence_cap=100.0))  # out.x [B, T,
 make -C c       # 共享 ctypes 库（fp64/fp32/mixed/o3n/macs）与计时程序
 make -C c lib   # 静态库 c/build/fp64/libpolicykf.a 与 c/build/fp32/libpolicykf.a
 ```
+
+## 概述
+
+论文 *"PolicyKF: Learning to Control a Kalman Filter"* 的配套研究代码。**PolicyKF**（策略控制的卡尔曼滤波器）使用小型循环神经网络，从无量纲新息证据出发输出有界控制动作，实时调节量测与过程噪声协方差并补偿量测偏置，从而控制保持原样的解析卡尔曼滤波器；网络通过穿过滤波器的有监督、摊销反向传播训练，不使用强化学习。
+
+<p align="center">
+  <img src="docs/assets/policykf-concept.png" alt="PolicyKF 概念示意图" width="760">
+</p>
+
+*PolicyKF 将鲁棒滤波表述为闭环控制：无量纲新息统计量作为传感器，小型 GRU 策略输出有界动作（`λ`、`α`、`b`、`s`、`γ`）控制不变的解析卡尔曼滤波器，滤波误差动力学作为被控对象。*
+
+## 在线交互演示
+
+无需后端部署，直接在浏览器中以 Float64 实时体验 PolicyKF：
+**[https://yangtaihong59.github.io/policykf/](https://yangtaihong59.github.io/policykf/)**
+
+也可以在仓库根目录本地启动 [`web/`](web/) 静态站点：
+
+```bash
+python -m http.server -d web 8000
+```
+
+## 核心亮点
+
+- **解析 KF/EKF 不变 + 有界控制动作**：小型 GRU 策略在不变的解析 KF/EKF 上输出有界动作（`λ`、`α >= 1`、`b`、`s`、`γ`）（[`src/policykf/core/step.py`](src/policykf/core/step.py)），零初始化时与名义滤波器逐位一致，并提供可选推理期影响护栏（[`docs/influence-guard.md`](docs/influence-guard.md)）。
+- **单一参数集覆盖 15 个训练噪声族**：有监督摊销训练配方（[`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)）覆盖 15 个噪声族（`F1`–`F14`、`F10m`），在 8 个公开基准（`B1`–`B8`）、族外（`OOF-A`）及时间相关池上统一评测。
+- **非线性与高维扩展**：同一策略框架嵌入 EKF，支持 7 维协同转弯雷达跟踪（[`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)）和 40 维 Lorenz-96 同化（[`src/policykf_bench/l96/`](src/policykf_bench/l96/)）。
+- **从 PC 到微控制器的固定单步开销**：设计精度下（FP32 网络、FP64 递推），`W16-L2` / `W32-L2` / `W64-L2` 在 Threadripper 7970X（C99 `gcc -O2` 单线程，[`c/`](c/)）上为 **3.95 / 8.77 / 23.91 µs/步**，在 STM32H743（480 MHz，Cortex-M7）上为 **108 / 195 / 553 µs/步**，在 STM32F411（100 MHz，Cortex-M4F，全 FP32，[`firmware/`](firmware/)）上为 **650 / 1,289 / 3,615 µs/步**。
+- **纯 Python 数据生成器与配套文档**：仅需 NumPy 与 SciPy 即可本地复现 B1–B8 与 15 族数据池（[`docs/datagen.md`](docs/datagen.md)），并附对齐的传统/VB/贝叶斯/学习型基线与 [扩展结果 PDF](docs/paper/extended_results.pdf)。
+
+## 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| [`src/policykf/`](src/policykf/) | 方法包：策略滤波器（`core`）、训练（`train`，15 族训练数据在 `datagen`）、GPU 加速（`accel`）；只依赖 PyTorch、NumPy、SciPy、PyYAML |
+| [`src/policykf_bench/`](src/policykf_bench/) | 基于 `policykf` 的评测包：B1–B8 生成器与数据池（`datagen`）、基线、评测/统计/报告、调参、固定池微调（`finetune`）、Lorenz-96（`l96`） |
+| [`configs/`](configs/) | 模型/数据池/基线注册表、训练配方、论文与调参实验配置（[`configs/README.md`](configs/README.md)） |
+| [`tools/`](tools/) | Release 资产下载脚本（`fetch_assets.py`、`release-assets.json`）、确认池核对工具（`confirm_check.py`）、15 族表复算脚本（`prior15_table.py`）；族外/时间相关池脚本（`pools/`）、贝叶斯参考辅助（`bayes_ref/`）与参数迁移（`tuning/`） |
+| [`tests/`](tests/) | 统一 pytest 套件（`unit`、`parity`、`regression`、`matlab_compare`、`datagen`、`gpu`、`fixtures`） |
+| [`c/`](c/) | 可移植独立 C99 库、`.pkfnet` 权重导出工具、ctypes 一致性测试与 PC 计时套件（[`c/README.md`](c/README.md)） |
+| [`firmware/`](firmware/) | STM32H743 与 STM32F411 裸机固件、QEMU 校验、主机测试与上板采集包（[`firmware/README.md`](firmware/README.md)） |
+| [`web/`](web/) | 浏览器端静态 Float64 交互演示（GitHub Pages 源目录）与 Node.js golden 校验 |
+| [`docs/`](docs/) | 架构、影响护栏、调参、数据与资产、论文复现指南、完整结果表、硬件计时与扩展结果 PDF |
 
 ## 发布资产与数据池生成
 
@@ -252,7 +267,8 @@ python -m policykf_bench baselines --exp configs/experiments/paper/paper-seeds5.
 | B6 | 15.36 | 38.48 | 37.01 | 19.20 | 19.12 | 13.72 | 13.18 | **12.85** | 12.87* | – | 11.78 |
 | B7 | 16.37 | 50.50 | 31.78 | 24.07 | 16.37 | 16.56† | 15.17 | **14.76** | 18.86* | – | 13.69 |
 | B8 | 2.52 | 4.61 | 5.00 | 2.63 | **2.52** | 3.90 | 3.83 | 3.80 | 3.80* | – | 2.37 |
-| 胜最优 / 胜中位 | | | | | | 3 / 8 | 5 / 8 | 6 / 8 | | | |
+| 胜逐场景最优（场景数） | | | | | | 3 | 5 | 6 | | | |
+| 胜中位数（场景数） | | | | | | 8 | 8 | 8 | | | |
 
 ### 15 个训练先验族（种子 `2026121601`，每族 1,024 条，$T = 400$）
 

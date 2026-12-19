@@ -2,51 +2,23 @@
 
 # PolicyKF
 
-![Python >=3.10](https://img.shields.io/badge/python-%3E%3D3.10-blue)
-![Paper: under review at IEEE TNNLS](https://img.shields.io/badge/paper-under%20review%20at%20IEEE%20TNNLS-informational)
-[![Interactive Web Demo](https://img.shields.io/badge/demo-GitHub%20Pages-orange)](https://yangtaihong59.github.io/policykf/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+Python >= 3.10 · Paper under review at IEEE TNNLS · [Interactive web demo](https://yangtaihong59.github.io/policykf/) · [MIT License](LICENSE)
 
-Research code accompanying the paper *"PolicyKF: Learning to Control a Kalman Filter"*. **PolicyKF** (Policy-Steered Kalman Filter) uses a small recurrent neural network to control an unchanged analytic Kalman filter from dimensionless innovation evidence — outputting bounded actions to scale measurement and process noise covariances and compensate measurement bias — trained via supervised, amortized backpropagation through the filter without reinforcement learning.
+A small GRU policy that steers an unchanged analytic Kalman filter from innovation evidence: one parameter set, fixed per-step cost, and it runs on a microcontroller.
+
+| Key number | Value | Source |
+|---|---|---|
+| Parameters, `W16-L2` | **5,146** | Released checkpoint; manuscript, Method section |
+| STM32H743 time per step, `W16-L2` (480 MHz, design precision) | **108 µs** | [`docs/hardware.md`](docs/hardware.md) |
+| `W16-L2` FP32 weight blob for the C library (`.pkfnet`) | **20,904 B (20.4 KiB)** | `python c/tools/export_weights.py` (320 B header + 5,146 × 4 B) |
+| B1–B8 scenarios where PolicyKF beats the per-scenario tuned VB filter | **6 / 8** (`W64-L2`), **3 / 8** (`W16-L2`) | B1–B8 table in [`docs/results.md`](docs/results.md) |
+| B1–B8 scenarios where PolicyKF beats the median of 54 baseline configs | **8 / 8** (all sizes) | B1–B8 table in [`docs/results.md`](docs/results.md) |
 
 <p align="center">
-  <img src="docs/assets/policykf-concept.png" alt="PolicyKF concept overview" width="760">
+  <a href="docs/figures/pareto.svg"><img src="docs/figures/pareto.png" alt="Accuracy versus per-step cost on B1-B8" width="720"></a>
 </p>
 
-*PolicyKF frames robust filtering as closed-loop control: dimensionless innovation statistics act as sensors, a small GRU policy outputs bounded actions (`λ`, `α`, `b`, `s`, `γ`) to steer an unchanged analytic Kalman filter, and filter error dynamics serve as the plant.*
-
-## Interactive Web Demo
-
-Try PolicyKF directly in your browser (client-side Float64, no backend required):
-**[https://yangtaihong59.github.io/policykf/](https://yangtaihong59.github.io/policykf/)**
-
-Or serve [`web/`](web/) locally from the repository root:
-
-```bash
-python -m http.server -d web 8000
-```
-
-## Highlights
-
-- **Unchanged analytic KF/EKF with bounded actions**: A small GRU policy outputs bounded controls (`λ`, `α >= 1`, `b`, `s`, `γ`) over an unchanged analytic KF/EKF ([`src/policykf/core/step.py`](src/policykf/core/step.py)), matching the nominal filter bitwise at zero initialization with an optional inference-time influence guard ([`docs/influence-guard.md`](docs/influence-guard.md)).
-- **Single parameter set across 15 training noise families**: Supervised, amortized training ([`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)) covers 15 noise families (`F1`–`F14`, `F10m`), evaluated across eight published benchmarks (`B1`–`B8`), out-of-family (`OOF-A`), and temporal pools.
-- **Nonlinear and high-dimensional extensions**: Embeds the same policy framework into an EKF for 7-D coordinated-turn radar tracking ([`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)) and 40-D Lorenz-96 assimilation ([`src/policykf_bench/l96/`](src/policykf_bench/l96/)).
-- **Fixed per-step compute from PC to microcontrollers**: At design precision (FP32 network, FP64 recursion), `W16-L2` / `W32-L2` / `W64-L2` run in **3.95 / 8.77 / 23.91 µs/step** on Threadripper 7970X (C99 `gcc -O2`, single-threaded; [`c/`](c/)), **108 / 195 / 553 µs/step** on STM32H743 (480 MHz, Cortex-M7), and **650 / 1,289 / 3,615 µs/step** on STM32F411 (100 MHz, Cortex-M4F, all-FP32; [`firmware/`](firmware/)).
-- **Pure-Python data generators & companion materials**: Reproduces B1–B8 and 15-family pools locally with NumPy and SciPy ([`docs/datagen.md`](docs/datagen.md)), alongside aligned classical/VB/Bayesian/learned baselines and the companion [extended results PDF](docs/paper/extended_results.pdf).
-
-## Repository Layout
-
-| Path | Description |
-|---|---|
-| [`src/policykf/`](src/policykf/) | Method package: policy filter (`core`), training (`train`, 15-family training data in `datagen`), GPU acceleration (`accel`); needs only PyTorch, NumPy, SciPy, PyYAML |
-| [`src/policykf_bench/`](src/policykf_bench/) | Benchmark package built on `policykf`: B1–B8 generators and pools (`datagen`), baselines, evaluation/statistics/reports, tuning, fixed-pool fine-tuning (`finetune`), Lorenz-96 (`l96`) |
-| [`configs/`](configs/) | Model/pool/baseline registries, training recipes, paper & tuning experiment YAMLs ([`configs/README.md`](configs/README.md)) |
-| [`tools/`](tools/) | Release asset downloader (`fetch_assets.py`, `release-assets.json`), confirmation-pool checker (`confirm_check.py`), 15-family table builder (`prior15_table.py`); out-of-family / temporal pool scripts (`pools/`), Bayesian-reference helpers (`bayes_ref/`), tuning transfer (`tuning/`) |
-| [`tests/`](tests/) | Unified pytest suite (`unit`, `parity`, `regression`, `matlab_compare`, `datagen`, `gpu`, `fixtures`) |
-| [`c/`](c/) | Portable standalone C99 library, `.pkfnet` weight exporter, ctypes parity tests, and PC timing suite ([`c/README.md`](c/README.md)) |
-| [`firmware/`](firmware/) | Bare-metal STM32H743 & STM32F411 firmware, QEMU verification, host checks, and capture kits ([`firmware/README.md`](firmware/README.md)) |
-| [`web/`](web/) | Static client-side Float64 interactive web demo (GitHub Pages source) and Node.js golden tests |
-| [`docs/`](docs/) | Architecture, influence guard, tuning, data/assets, reproduction guide, full results, hardware timing, and extended results PDF |
+*Mean position ARMSE over B1–B8 against multiply-accumulates per step (log axes). Bars show the MAC range of a method family, not single filters; VB are the filters published with each scenario, and grey dashed lines average the per-scenario best and median of the 54 baseline configurations. GPB2 uses a mismatched reference on B6–B8; R-prior (no B6–B8 values) and the learned baselines (no B1–B8 values in this repository) are not plotted. Regenerate with `python tools/figures/pareto.py`.*
 
 ## Installation
 
@@ -110,6 +82,49 @@ Build the portable C99 library and static archives (see [`c/README.md`](c/README
 make -C c       # shared ctypes libraries (fp64/fp32/mixed/o3n/macs) and timing binaries
 make -C c lib   # static archives c/build/fp64/libpolicykf.a and c/build/fp32/libpolicykf.a
 ```
+
+## Overview
+
+Research code accompanying the paper *"PolicyKF: Learning to Control a Kalman Filter"*. **PolicyKF** (Policy-Steered Kalman Filter) uses a small recurrent neural network to control an unchanged analytic Kalman filter from dimensionless innovation evidence — outputting bounded actions to scale measurement and process noise covariances and compensate measurement bias — trained via supervised, amortized backpropagation through the filter without reinforcement learning.
+
+<p align="center">
+  <img src="docs/assets/policykf-concept.png" alt="PolicyKF concept overview" width="760">
+</p>
+
+*PolicyKF frames robust filtering as closed-loop control: dimensionless innovation statistics act as sensors, a small GRU policy outputs bounded actions (`λ`, `α`, `b`, `s`, `γ`) to steer an unchanged analytic Kalman filter, and filter error dynamics serve as the plant.*
+
+## Interactive Web Demo
+
+Try PolicyKF directly in your browser (client-side Float64, no backend required):
+**[https://yangtaihong59.github.io/policykf/](https://yangtaihong59.github.io/policykf/)**
+
+Or serve [`web/`](web/) locally from the repository root:
+
+```bash
+python -m http.server -d web 8000
+```
+
+## Highlights
+
+- **Unchanged analytic KF/EKF with bounded actions**: A small GRU policy outputs bounded controls (`λ`, `α >= 1`, `b`, `s`, `γ`) over an unchanged analytic KF/EKF ([`src/policykf/core/step.py`](src/policykf/core/step.py)), matching the nominal filter bitwise at zero initialization with an optional inference-time influence guard ([`docs/influence-guard.md`](docs/influence-guard.md)).
+- **Single parameter set across 15 training noise families**: Supervised, amortized training ([`configs/recipes/push03.yaml`](configs/recipes/push03.yaml)) covers 15 noise families (`F1`–`F14`, `F10m`), evaluated across eight published benchmarks (`B1`–`B8`), out-of-family (`OOF-A`), and temporal pools.
+- **Nonlinear and high-dimensional extensions**: Embeds the same policy framework into an EKF for 7-D coordinated-turn radar tracking ([`configs/recipes/push03-ct7.yaml`](configs/recipes/push03-ct7.yaml)) and 40-D Lorenz-96 assimilation ([`src/policykf_bench/l96/`](src/policykf_bench/l96/)).
+- **Fixed per-step compute from PC to microcontrollers**: At design precision (FP32 network, FP64 recursion), `W16-L2` / `W32-L2` / `W64-L2` run in **3.95 / 8.77 / 23.91 µs/step** on Threadripper 7970X (C99 `gcc -O2`, single-threaded; [`c/`](c/)), **108 / 195 / 553 µs/step** on STM32H743 (480 MHz, Cortex-M7), and **650 / 1,289 / 3,615 µs/step** on STM32F411 (100 MHz, Cortex-M4F, all-FP32; [`firmware/`](firmware/)).
+- **Pure-Python data generators & companion materials**: Reproduces B1–B8 and 15-family pools locally with NumPy and SciPy ([`docs/datagen.md`](docs/datagen.md)), alongside aligned classical/VB/Bayesian/learned baselines and the companion [extended results PDF](docs/paper/extended_results.pdf).
+
+## Repository Layout
+
+| Path | Description |
+|---|---|
+| [`src/policykf/`](src/policykf/) | Method package: policy filter (`core`), training (`train`, 15-family training data in `datagen`), GPU acceleration (`accel`); needs only PyTorch, NumPy, SciPy, PyYAML |
+| [`src/policykf_bench/`](src/policykf_bench/) | Benchmark package built on `policykf`: B1–B8 generators and pools (`datagen`), baselines, evaluation/statistics/reports, tuning, fixed-pool fine-tuning (`finetune`), Lorenz-96 (`l96`) |
+| [`configs/`](configs/) | Model/pool/baseline registries, training recipes, paper & tuning experiment YAMLs ([`configs/README.md`](configs/README.md)) |
+| [`tools/`](tools/) | Release asset downloader (`fetch_assets.py`, `release-assets.json`), confirmation-pool checker (`confirm_check.py`), 15-family table builder (`prior15_table.py`); out-of-family / temporal pool scripts (`pools/`), Bayesian-reference helpers (`bayes_ref/`), tuning transfer (`tuning/`) |
+| [`tests/`](tests/) | Unified pytest suite (`unit`, `parity`, `regression`, `matlab_compare`, `datagen`, `gpu`, `fixtures`) |
+| [`c/`](c/) | Portable standalone C99 library, `.pkfnet` weight exporter, ctypes parity tests, and PC timing suite ([`c/README.md`](c/README.md)) |
+| [`firmware/`](firmware/) | Bare-metal STM32H743 & STM32F411 firmware, QEMU verification, host checks, and capture kits ([`firmware/README.md`](firmware/README.md)) |
+| [`web/`](web/) | Static client-side Float64 interactive web demo (GitHub Pages source) and Node.js golden tests |
+| [`docs/`](docs/) | Architecture, influence guard, tuning, data/assets, reproduction guide, full results, hardware timing, and extended results PDF |
 
 ## Release Assets and Data Pools
 
@@ -252,7 +267,8 @@ All numbers match the manuscript unchanged. Full tables (including the 15-family
 | B6 | 15.36 | 38.48 | 37.01 | 19.20 | 19.12 | 13.72 | 13.18 | **12.85** | 12.87* | – | 11.78 |
 | B7 | 16.37 | 50.50 | 31.78 | 24.07 | 16.37 | 16.56† | 15.17 | **14.76** | 18.86* | – | 13.69 |
 | B8 | 2.52 | 4.61 | 5.00 | 2.63 | **2.52** | 3.90 | 3.83 | 3.80 | 3.80* | – | 2.37 |
-| Wins vs. best / median | | | | | | 3 / 8 | 5 / 8 | 6 / 8 | | | |
+| Wins vs. best (scen.) | | | | | | 3 | 5 | 6 | | | |
+| Wins vs. median | | | | | | 8 | 8 | 8 | | | |
 
 ### 15 Training-Prior Families (Seed `2026121601`, 1,024 Runs/Family, $T = 400$)
 
