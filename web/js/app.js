@@ -441,7 +441,7 @@ function paramRow(group, name, key, d, value) {
   const commit = (v, rerender) => {
     const st = group === 'noise' ? S.spec.noise.cards : S.spec.faults;
     st[name][key] = v;
-    // 联动约束：调一个量时直接把与之约束的量一起推到合法值，不等校验报错。
+    // Coupled limits: when one value changes, push the values it constrains to a valid range instead of waiting for validation to fail.
     for (const [k2, v2] of Object.entries(coupleParams(name, key, st[name]))) {
       st[name][k2] = v2;
       const sib = row.parentElement && row.parentElement.querySelector(`.prow[data-key="${k2}"]`);
@@ -487,7 +487,7 @@ function paramRow(group, name, key, d, value) {
   return row;
 }
 
-/** 时变噪声的余弦幅度不能超过均值（c1 ≤ c0）：调哪一个就推动另一个。 */
+/** The cosine amplitude of time-varying noise cannot exceed its mean (c1 <= c0); editing either one pushes the other. */
 function coupleParams(name, key, p) {
   if (name !== 'time_varying') return {};
   const pairs = { cq0: ['cq0', 'cq1'], cq1: ['cq0', 'cq1'], cr0: ['cr0', 'cr1'], cr1: ['cr0', 'cr1'] };
@@ -498,7 +498,7 @@ function coupleParams(name, key, p) {
   return key === m ? { [a]: p[m] } : { [m]: p[a] };
 }
 
-/** 故障与偏置的起始步按当前轨迹长度限上界（偏置 ≤ T−1，滤波器故障 ≤ T−2）。 */
+/** Upper-bound fault and bias start steps by the current trajectory length (bias <= T-1, filter fault <= T-2). */
 function stepParamMax(group, key, dmax) {
   if (!S.scen) return dmax;
   if (group === 'noise' && key === 't_s') return Math.min(dmax, S.scen.T - 1);
@@ -506,7 +506,7 @@ function stepParamMax(group, key, dmax) {
   return dmax;
 }
 
-/** 轨迹变短后把超出轨迹的步号收回到轨迹内，而不是让场景告警后忽略。返回是否有改动。 */
+/** After the trajectory shrinks, pull step indices back inside it instead of letting the scenario warn and ignore them. Returns whether anything changed. */
 function clampSpecToTrack(spec, T) {
   let changed = false;
   const lim = (v, hi) => { if (v !== null && v !== undefined && v > hi) { changed = true; return hi; } return v; };
