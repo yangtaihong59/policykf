@@ -76,13 +76,12 @@ python -m policykf train \
   --dry-run
 
 # 2. Short training run (8 epochs / 256 updates); remove --max-updates for full 6,400-update paper training
-#    (on CUDA add --override compile=fused-kf; select GPU via CUDA_VISIBLE_DEVICES=<id>; W32 takes ~51 min on RTX 4090)
+#    (on CUDA add --override compile=fused-kf, which is CUDA-only; select GPU via CUDA_VISIBLE_DEVICES=<id>; W32 takes ~51 min on an RTX 4090)
 python -m policykf train \
   --recipe configs/recipes/push03.yaml \
   --seed 2026311101 \
   --out outputs/train-demo \
   --override net.hidden=32 \
-  --override compile=fused-kf \
   --max-updates 256
 
 # 3. Evaluation, statistics, and reporting (requires $POLICYKF_ASSETS populated via fetch_assets + pools;
@@ -121,7 +120,7 @@ export POLICYKF_ASSETS=/path/to/policykf-assets
 python tools/fetch_assets.py --list
 python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
 
-# Generate all data pools locally and verify against manifests (SHA-256 fast path with cross-CPU array-content ULP fallback)
+# Generate all data pools locally and verify against manifests (whole-file SHA-256, falling back to per-array content checks when CPU round-off changes the archive hash)
 python -m policykf pools --kind all   --out "$POLICYKF_ASSETS" --check
 python -m policykf pools --kind bench --out "$POLICYKF_ASSETS" --check
 python -m policykf datagen --bench B5 --split confirm --check

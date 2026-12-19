@@ -76,13 +76,12 @@ python -m policykf train \
   --dry-run
 
 # 2. 短程训练（8 epoch / 256 步）；去掉 --max-updates 即为论文完整 6400 步训练
-#    （CUDA 上建议加 --override compile=fused-kf，多卡用 CUDA_VISIBLE_DEVICES=<id>；RTX 4090 上 W32 约 51 min）
+#    （CUDA 上建议加 --override compile=fused-kf，该选项仅支持 CUDA；多卡用 CUDA_VISIBLE_DEVICES=<id>；RTX 4090 上 W32 约 51 min）
 python -m policykf train \
   --recipe configs/recipes/push03.yaml \
   --seed 2026311101 \
   --out outputs/train-demo \
   --override net.hidden=32 \
-  --override compile=fused-kf \
   --max-updates 256
 
 # 3. 评测、统计与汇总报告（需先通过 fetch_assets 与 pools 准备 $POLICYKF_ASSETS；
@@ -121,7 +120,7 @@ export POLICYKF_ASSETS=/path/to/policykf-assets
 python tools/fetch_assets.py --list
 python tools/fetch_assets.py --dest "$POLICYKF_ASSETS" --groups models results manifests
 
-# 本地生成全部数据池并按清单校验（优先整文件 SHA-256，跨 CPU 1-2 ULP 差异自动退回逐数组内容校验）
+# 本地生成全部数据池并按清单校验（优先整文件 SHA-256，若不同 CPU 的舍入差异改变了压缩包哈希，自动改为逐数组内容校验）
 python -m policykf pools --kind all   --out "$POLICYKF_ASSETS" --check
 python -m policykf pools --kind bench --out "$POLICYKF_ASSETS" --check
 python -m policykf datagen --bench B5 --split confirm --check

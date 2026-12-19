@@ -34,11 +34,10 @@ python -m policykf train \
   --seed 2026311101 \
   --out outputs/train-dry \
   --override net.hidden=32 \
-  --override compile=fused-kf \
   --dry-run
 ```
 
-Run a full paper training run from scratch (200 epochs × 32 steps = **6,400 updates**; `configs/recipes/push03.yaml` defaults to `net.hidden=64` and `compile=eager`, so pass `--override net.hidden={16,32,64}` and `--override compile=fused-kf` on CUDA; ~51 min for `W32` on an RTX 4090):
+Run a full paper training run from scratch (200 epochs × 32 steps = **6,400 updates**; `configs/recipes/push03.yaml` defaults to `net.hidden=64` and `compile=eager`, so pass `--override net.hidden={16,32,64}`, and on CUDA also `--override compile=fused-kf` (CUDA-only; drop it on CPU); ~51 min for `W32` on an RTX 4090):
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python -m policykf train \
@@ -76,7 +75,7 @@ python -m policykf stats  --exp configs/experiments/paper/paper-seeds5.yaml
 python -m policykf report --exp configs/experiments/paper/paper-seeds5.yaml
 ```
 
-> **Cross-CPU pool verification:** On CPUs without AVX-512 (e.g., AVX2 or ARM64), NumPy SIMD `exp`/`log` can introduce 1–2 ULP differences in a few float arrays (`prior`, `long` F13, `l96d`), changing the compressed `.npz` SHA-256. Both `pools --check` and `eval` verify whole-file SHA-256 first (fast path) and automatically fall back to per-array content verification against [`configs/manifests/pools.content.json`](../configs/manifests/pools.content.json) (bit-exact hashes for unaffected arrays, `rtol=1e-12` sketches for registered ULP-sensitive arrays); see [datagen.md](datagen.md#cross-cpu-pool-verification).
+> **Cross-CPU pool verification:** On a different CPU instruction set (e.g., AVX2-only x86), NumPy's SIMD `exp`/`log` can change a few float arrays in the `prior`, `long` (F13) and `l96d` pools by round-off, which changes the compressed `.npz` SHA-256. Both `pools --check` and `eval` verify whole-file SHA-256 first (fast path) and automatically fall back to per-array content verification against [`configs/manifests/pools.content.json`](../configs/manifests/pools.content.json) (bit-exact hashes for unaffected arrays, `rtol=1e-12` sketches for registered ULP-sensitive arrays); see [datagen.md](datagen.md#cross-cpu-pool-verification).
 
 ### Evaluating Your Own Trained Checkpoint
 

@@ -55,7 +55,7 @@ CLI flags `--baselines-dir` and `--baseline-source` (and experiment YAML `compar
 
 ## Path Verification and Forbidden-Path Guard
 
-At read time, `policykf.paths.resource_path` expands only leading root variables (`$POLICYKF_ASSETS`, `$POLICYKF_DATA`, `$POLICYKF_REPO`) and never searches fallback locations. Registered SHA-256 digests are verified on load; for single-file `.npz` data pools, `verify_file` checks the whole-file SHA-256 first and falls back to per-array content verification against [`configs/manifests/pools.content.json`](../configs/manifests/pools.content.json) when cross-CPU SIMD `exp`/`log` differences (1–2 ULP) or zlib container differences alter the compressed archive hash (checkpoints, baselines, and shared libraries remain strict SHA-256 only). Missing files fail loudly in CLI commands and skip with the exact retrieval command in pytest.
+At read time, `policykf.paths.resource_path` expands only leading root variables (`$POLICYKF_ASSETS`, `$POLICYKF_DATA`, `$POLICYKF_REPO`) and never searches fallback locations. Registered SHA-256 digests are verified on load; for single-file `.npz` data pools, `verify_file` checks the whole-file SHA-256 first and falls back to per-array content verification against [`configs/manifests/pools.content.json`](../configs/manifests/pools.content.json) when CPU-dependent round-off in NumPy's SIMD `exp`/`log` or a different zlib build alters the compressed archive hash (checkpoints, baselines, and shared libraries remain strict SHA-256 only). Missing files fail loudly in CLI commands and skip with the exact retrieval command in pytest.
 
 The `forbidden` rules in [`configs/pools.yaml`](../configs/pools.yaml) block accidental reads from held-out or sealed directory names (`OOF-B`, `test64`, `/confirm/`, `/confirm_sealed/`, `/confirmation/`) across all I/O entry points.
 
@@ -95,6 +95,6 @@ Format loading and C-vs-Python parity are verified by [`tests/parity/test_format
 The `.config.json` sidecar files shipped with `assets-v1` checkpoints were saved by the pre-refactor training script (`schema: lrkf.recipe.v1`) and retain several inactive historical CLI fields—such as `cal_lr`, `lag_gate`, and `gpu_gen_impl`—that were removed from [`configs/recipes/push03.yaml`](../configs/recipes/push03.yaml):
 
 - All 15 released main-table checkpoints (`W16`/`W32`/`W64` × 5 seeds) were trained from scratch in a single pass (`init_from: null`, `resume_from: null`, `cal_only: false`) with a single optimizer parameter group at `lr = 0.001` (`cal_lr` was only active when `cal_only: true`).
-- `lag_gate` and `gpu_gen_impl` were unused legacy switches with no effect on the active training path.
+- `lag_gate` and `gpu_gen_impl` are not read by the current training code.
 - Running `python -m policykf train --recipe configs/recipes/push03.yaml --seed <SEED> --override net.hidden=<W> --override compile=fused-kf` matches the active training configuration of the released checkpoints.
 - The `.gate.pkl` files linked via `gate_policy` in [`configs/models.yaml`](../configs/models.yaml) are used only by the `static`/`gate_policy` ablation arms and are not used by the main paper arm (`c100_fb`).
