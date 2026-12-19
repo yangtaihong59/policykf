@@ -34,19 +34,28 @@ python -m policykf train \
   --seed 2026311101 \
   --out outputs/train-dry \
   --override net.hidden=32 \
+  --override compile=fused-kf \
   --dry-run
 ```
 
-Run a short training run (`device` defaults to `cuda:0` if CUDA is available, else `cpu`; on CUDA add `--override compile=fused-kf`):
+Run a full paper training run from scratch (200 epochs × 32 steps = **6,400 updates**; `configs/recipes/push03.yaml` defaults to `net.hidden=64` and `compile=eager`, so pass `--override net.hidden={16,32,64}` and `--override compile=fused-kf` on CUDA; ~51 min for `W32` on an RTX 4090):
 
 ```bash
-python -m policykf train \
+CUDA_VISIBLE_DEVICES=0 python -m policykf train \
   --recipe configs/recipes/push03.yaml \
   --seed 2026311101 \
   --out outputs/train-w32 \
   --override net.hidden=32 \
-  --max-updates 256
+  --override compile=fused-kf
 ```
+
+For a quick smoke test (8 epochs / 256 updates), append `--max-updates 256`.
+
+Notes:
+- **Multi-GPU hosts**: `device: auto` resolves to `cuda:0` when CUDA is available; select another GPU with `CUDA_VISIBLE_DEVICES=<id>` (or `--override device=cuda:<id>`).
+- **Single-stage from-scratch training**: `push03.yaml` trains the model end-to-end with no pretraining, pool fine-tuning, or post-training calibration. The `.gate.pkl` files referenced by `gate_policy` in [`configs/models.yaml`](../configs/models.yaml) are used only by the `static`/`gate_policy` ablation arms and are not read by the main paper arm (`c100_fb`).
+- **Compiler warnings**: Enabling `compile=fused-kf` on PyTorch 2.7 may print `torch._prims_common.check` `FutureWarning` lines during compilation; these are benign PyTorch internals and do not affect numerical outputs.
+- **Equivalence with released `.config.json` files**: See [data.md](data.md#legacy-assets-v1-config-files) for the mapping between historical `assets-v1` `.config.json` fields and `configs/recipes/push03.yaml`.
 
 ## 2. Evaluation, Statistics, and Reporting (Dev & 15 Families)
 
@@ -66,6 +75,22 @@ python -m policykf eval   --exp configs/experiments/paper/paper-seeds5.yaml
 python -m policykf stats  --exp configs/experiments/paper/paper-seeds5.yaml
 python -m policykf report --exp configs/experiments/paper/paper-seeds5.yaml
 ```
+
+> **Cross-CPU pool verification:** On CPUs without AVX-512 (e.g., AVX2 or ARM64), NumPy SIMD `exp`/`log` can introduce 1–2 ULP differences in a few float arrays (`prior`, `long` F13, `l96d`), changing the compressed `.npz` SHA-256. Both `pools --check` and `eval` verify whole-file SHA-256 first (fast path) and automatically fall back to per-array content verification against [`configs/manifests/pools.content.json`](../configs/manifests/pools.content.json) (bit-exact hashes for unaffected arrays, `rtol=1e-12` sketches for registered ULP-sensitive arrays); see [datagen.md](datagen.md#cross-cpu-pool-verification).
+
+### Evaluating Your Own Trained Checkpoint
+
+Pass `--extra-ckpt NAME=PATH` (repeatable) to `eval`, `stats`, or `report` to evaluate a locally trained checkpoint without editing `configs/models.yaml`. Combine with `--only-extra-ckpts` and `--out-name` to run only your checkpoint into a dedicated output folder (e.g., on the 15-family prior pool):
+
+```bash
+python -m policykf eval \
+  --exp configs/experiments/paper/paper-prior15.yaml \
+  --extra-ckpt my-w32=outputs/train-w32/epoch_200.pt \
+  --only-extra-ckpts \
+  --out-name my-w32-prior15
+```
+
+(`policykf eval` runs shard evaluation, `stats`, and `report` in one pass, writing `csv/cells.csv`, `seed-summary.json`, and `REPORT.md` under `$POLICYKF_OUTPUT_ROOT/my-w32-prior15`.) To evaluate your checkpoint on the B1–B8 confirmation pools, pass `--extra-ckpt` to `tools/confirm_check.py` as shown in Section 4 below, or register it in a scratch worktree's `configs/models.yaml` with `status: local`.
 
 ## 3. Computing Baselines Locally in Pure Python
 
@@ -97,20 +122,35 @@ Options and dual-source loading:
 
 ## 4. Recomputing the 24 Confirmation-Pool Numbers (B1–B8 Main Table)
 
-The main table in [results.md](results.md) reports B1–B8 on the $n = 1000$ confirmation pools (`confirm` column of `tables/tab_main.csv` in `result-p3-tables`). Because `configs/pools.yaml` registers development pools by default, [`tools/confirm_check.py`](../tools/confirm_check.py) rewrites a scratch `git worktree` checkout to point B1–B8 at the locally generated confirmation pools (pass `--no-baselines`, `--baselines-dir`, or `--baseline-source` to run without Release result arrays or against locally computed baselines):
+The main table in [results.md](results.md) reports B1–B8 on the $n = 1000$ confirmation pools (`confirm` column of `tables/tab_main.csv` in `result-p3-tables`). Because `configs/pools.yaml` registers development pools by default, [`tools/confirm_check.py`](../tools/confirm_check.py) rewrites a scratch `git worktree` checkout to point B1–B8 at the locally generated confirmation pools. Use `--detach` so repeated runs do not collide on branch names, and pass `--no-baselines` if you downloaded only `--groups models manifests` (without `--groups results` or locally computed baselines; alternatively pass `--baselines-dir` / `--baseline-source`):
 
 ```bash
 export POLICYKF_ASSETS=/path/to/policykf-assets
 for b in B1 B2 B3 B4 B5 B6 B7 B8; do
   python -m policykf datagen --bench "$b" --split confirm --check
 done
-git worktree add ../policykf-confirm-check
+git worktree add --detach ../policykf-confirm-check
 python tools/confirm_check.py --repo ../policykf-confirm-check
+# If you only unpacked `--groups models manifests` (no baseline results), add `--no-baselines`.
 (
   cd ../policykf-confirm-check
   python -m policykf eval   --exp configs/experiments/paper/confirm-check.yaml
   python -m policykf stats  --exp configs/experiments/paper/confirm-check.yaml
   python -m policykf report --exp configs/experiments/paper/confirm-check.yaml
+)
+```
+
+To evaluate a freshly trained checkpoint on B1–B8 confirmation pools, pass `--extra-ckpt` (and optionally `--only-extra-ckpts` to skip the 15 released models):
+
+```bash
+python tools/confirm_check.py \
+  --repo ../policykf-confirm-check \
+  --no-baselines \
+  --extra-ckpt my-w32=outputs/train-w32/epoch_200.pt \
+  --only-extra-ckpts
+(
+  cd ../policykf-confirm-check
+  python -m policykf eval --exp configs/experiments/paper/confirm-check.yaml
 )
 ```
 

@@ -9,6 +9,7 @@ All commands are run from the repository root and reference paths under `configs
 | `baselines.yaml` | Baseline reference registry (summaries and stored error arrays) |
 | `pool54.yaml` | Frozen hyperparameter specification for the 54 classic/VB/model-based baselines, B1–B8 home comparators, and temporal/OOF-A grids (`policykf baselines`) |
 | `manifests/baselines.manifest.json` | Detailed per-baseline digests and asset paths |
+| `manifests/pools.content.json` | Array-level content digests and ULP-tolerance sketches for cross-CPU `.npz` pool verification |
 | `l96-pools.sha256` | SHA-256 reference digests for Lorenz-96 40D pools |
 | `recipes/*.yaml` | Training and fine-tuning recipes (`policykf train --recipe ...`) |
 | `experiments/paper/*.yaml` | Paper evaluation and regression experiment specs |

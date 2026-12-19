@@ -1,6 +1,14 @@
 # PolicyKF checkpoint registry (50 registered checkpoints).
 # All paths point to release assets in $POLICYKF_ASSETS (fetched via tools/fetch_assets.py).
 # Benchmark naming uses B1-B8; internal ID mapping is documented in docs/data.md.
+#
+# Notes:
+# - gate_policy (*.gate.pkl) is used only by the `static` and `gate_policy` ablation arms.
+#   The main paper evaluation arm (`c100_fb`, influence_cap=100.0) never reads `.gate.pkl`,
+#   and `python -m policykf train` trains models from scratch in one stage without generating one.
+# - When adding a locally trained checkpoint to a scratch copy of this file, set `status: local`
+#   (keeping exactly 5 `status: active` seeds per width for gate ablations), or pass
+#   `--extra-ckpt NAME=PATH` directly to `policykf eval` / `tools/confirm_check.py`.
 schema_version: 1
 models:
   W64-L2-resln-push03-2026311101:
