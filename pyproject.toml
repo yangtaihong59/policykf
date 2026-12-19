@@ -69,6 +69,8 @@ markers = [
 line-length = 100
 target-version = "py310"
 src = ["src", "tests"]
+# Markdown code blocks are documentation, not lint/format targets.
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
